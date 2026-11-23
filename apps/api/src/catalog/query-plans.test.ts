@@ -9,8 +9,8 @@ import {
   facets,
   listForYouCandidates,
   listLibrary,
-  LANGUAGE_SET_THRESHOLD,
   listTitles,
+  SPARSE_SET_THRESHOLD,
 } from "./query.js";
 import { applyMigrations, TMDB_HYDRATION_PENDING_SQL } from "./schema.js";
 import type { TitleQuery } from "./types.js";
@@ -126,7 +126,7 @@ test("an original-language filter reads a sparse language's titles and walks the
   );
   db.transaction(() => {
     position0.run("tt1", "is");
-    for (let index = 0; index <= LANGUAGE_SET_THRESHOLD; index++) {
+    for (let index = 0; index <= SPARSE_SET_THRESHOLD; index++) {
       title.run(`tt${index + 10}`);
       position0.run(`tt${index + 10}`, "en");
     }
@@ -141,6 +141,31 @@ test("an original-language filter reads a sparse language's titles and walks the
   const [dense] = plans(db, () =>
     listTitles(db, { ...search, languages: ["en"] }),
   );
+  assert.match(dense!.plan, /titles_kind_rating_idx \(kind=\?\)/);
+  db.close();
+});
+
+test("an age-rating filter reads a sparse rating's titles and walks the sort index for a dense one", () => {
+  const db = catalogue();
+  const title = db.prepare(
+    "INSERT INTO titles(id, title, kind, year, imdb_rating, imdb_votes, certification, updated_at) VALUES (?, 'Rated', 'movie', 2000, 6, 5000, ?, '2026-01-01')",
+  );
+  db.transaction(() => {
+    title.run("tt5", "NC-17");
+    for (let index = 0; index <= SPARSE_SET_THRESHOLD; index++)
+      title.run(`tt${index + 10}`, "R");
+  })();
+  const search = { ...page, sort: "rating", kind: "movie" } as const;
+  // The first statement counts the matches; the page read follows it.
+  const pageRead = (certification: string) =>
+    plans(db, () =>
+      listTitles(db, { ...search, certifications: [certification] }),
+    ).find(({ sql }) => sql.startsWith("SELECT t.*"));
+  const sparse = pageRead("NC17");
+  assert.match(sparse!.plan, /titles_certification_idx \(<expr>=\?\)/);
+  assert.doesNotMatch(sparse!.plan, /titles_kind_rating_idx/);
+  assert.doesNotMatch(sparse!.plan, FULL_TABLE_SCAN);
+  const dense = pageRead("R");
   assert.match(dense!.plan, /titles_kind_rating_idx \(kind=\?\)/);
   db.close();
 });

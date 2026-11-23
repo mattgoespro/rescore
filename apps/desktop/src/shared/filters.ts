@@ -1,4 +1,5 @@
 import type { TitleKind } from "./movie";
+import type { AgeRating } from "./certifications";
 import type { LanguageCode } from "./languages";
 
 export type AppView = "discover" | "foryou" | "library" | "settings";
@@ -11,6 +12,8 @@ export interface DiscoverFilters {
   /** Original languages a title must have one of; empty means any. */
   languages: LanguageCode[];
   excludeLanguages: LanguageCode[];
+  /** Age ratings a title must have one of; empty means any. */
+  ageRatings: AgeRating[];
   yearMin: number | null;
   yearMax: number | null;
   ratingMin: number;
@@ -152,6 +155,7 @@ export function defaultFilters(): DiscoverFilters {
     runtimeMin: null,
     runtimeMax: null,
     languages: [],
+    ageRatings: [],
     excludeLanguages: [...SOUTH_ASIAN_LANGUAGES],
     sortBy: "match",
     hideWatched: true,

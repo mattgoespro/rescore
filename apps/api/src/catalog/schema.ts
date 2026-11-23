@@ -183,7 +183,26 @@ export const migrations = [
   // position 0 is the title's original language.
   `CREATE INDEX IF NOT EXISTS title_languages_original_idx
      ON title_languages(language, title_id) WHERE position = 0;`,
+  // Discover's age-rating filter reads a rating's titles from here.
+  `CREATE INDEX IF NOT EXISTS titles_certification_idx
+     ON titles(${certificationKeySql("certification")}) WHERE certification != '';`,
 ];
+
+/**
+ * An age rating as the filter compares it: spaces and hyphens dropped and
+ * ASCII letters upper-cased, so "PG13", "pg-13" and "PG-13" are one rating.
+ * SQLite's upper() changes only ASCII letters, as `certificationKey` does.
+ */
+export function certificationKeySql(column: string): string {
+  return `upper(replace(replace(${column}, ' ', ''), '-', ''))`;
+}
+
+/** `certificationKeySql` for a value the filter receives. */
+export function certificationKey(value: string): string {
+  return value
+    .replace(/[ -]/g, "")
+    .replace(/[a-z]+/g, (letters) => letters.toUpperCase());
+}
 
 export const FTS_INSERT_TRIGGER = `CREATE TRIGGER IF NOT EXISTS titles_fts_ai AFTER INSERT ON titles BEGIN
     INSERT INTO titles_fts(rowid, title, original_title, id)

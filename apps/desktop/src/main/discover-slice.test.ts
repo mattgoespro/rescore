@@ -203,3 +203,20 @@ test("original languages are sent with their alias codes, and only when chosen",
   );
   assert.equal(params.language, "ja,cn,yue");
 });
+
+test("age ratings are sent with their equivalents, and only when chosen", () => {
+  const names = { genres: [], withoutGenres: [] };
+  assert.equal(
+    "certification" in discoverQueryParams(defaultFilters(), names),
+    false,
+  );
+  const params = discoverQueryParams(
+    { ...defaultFilters(), ageRatings: ["R", "NC-17"] },
+    names,
+  );
+  const sent = String(params.certification).split(",");
+  for (const rating of ["R", "16", "TV-MA", "18", "NC-17", "R21"])
+    assert.ok(sent.includes(rating), rating);
+  for (const rating of ["PG-13", "14", "NR"])
+    assert.ok(!sent.includes(rating), rating);
+});

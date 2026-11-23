@@ -13,7 +13,13 @@ import {
 } from "../components/filter-panel/constants";
 
 export type FilterFieldId =
-  "genres" | "languages" | "released" | "quality" | "runtime" | "hiding";
+  | "genres"
+  | "languages"
+  | "ageRatings"
+  | "released"
+  | "quality"
+  | "runtime"
+  | "hiding";
 
 /**
  * One filter in the Discover bar, shown as a pill that opens its editor.
@@ -98,6 +104,14 @@ export const FILTER_FIELDS: readonly FilterFieldSpec[] = [
     summary: (f) =>
       f.languages.length ? f.languages.map(languageName).join(", ") : "Any",
     clear: () => ({ languages: [] }),
+  },
+  {
+    id: "ageRatings",
+    label: "Age rating",
+    name: "Age rating",
+    changed: (f) => f.ageRatings.length > 0,
+    summary: (f) => (f.ageRatings.length ? f.ageRatings.join(", ") : "Any"),
+    clear: () => ({ ageRatings: [] }),
   },
   {
     id: "released",

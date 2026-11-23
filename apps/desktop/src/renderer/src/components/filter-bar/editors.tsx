@@ -3,7 +3,11 @@ import { languageName, searchLanguages } from "../../../../shared/languages";
 import type { DiscoverFilters, Genre } from "../../../../shared/types";
 import { mediaTypeOf } from "../../../../shared/types";
 import type { FilterFieldId } from "../../lib/filter-fields";
-import { btn } from "../../lib/ui";
+import {
+  AGE_RATINGS,
+  EQUIVALENT_RATINGS,
+} from "../../../../shared/certifications";
+import { btn, chipClass } from "../../lib/ui";
 import GenreChips from "../filter-panel/genre-chips";
 import { YEAR_CEILING } from "../filter-panel/constants";
 import RatingSlider from "../filter-panel/rating-slider";
@@ -43,6 +47,8 @@ export default function FieldEditor({
       );
     case "languages":
       return <OriginalLanguagesEditor filters={filters} patch={patch} />;
+    case "ageRatings":
+      return <AgeRatingsEditor filters={filters} patch={patch} />;
     case "released":
       return <ReleasedEditor filters={filters} patch={patch} />;
     case "quality":
@@ -336,5 +342,49 @@ function OriginalLanguagesEditor({
       }
       search={search}
     />
+  );
+}
+
+/** One chip per MPA rating; each stands for its equivalents elsewhere. */
+function AgeRatingsEditor({
+  filters,
+  patch,
+}: {
+  filters: DiscoverFilters;
+  patch: Patch;
+}): JSX.Element {
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap gap-1.5">
+        {AGE_RATINGS.map((rating) => {
+          const chosen = filters.ageRatings.includes(rating);
+          return (
+            <button
+              type="button"
+              key={rating}
+              aria-pressed={chosen}
+              title={EQUIVALENT_RATINGS[rating].join(", ")}
+              className={chipClass(chosen)}
+              onClick={() =>
+                patch({
+                  ageRatings: chosen
+                    ? filters.ageRatings.filter((other) => other !== rating)
+                    : [...filters.ageRatings, rating],
+                })
+              }
+            >
+              {rating}
+            </button>
+          );
+        })}
+      </div>
+      <p className={hintClass}>
+        Each rating includes its closest equivalents from TV and other
+        countries.
+        {filters.ageRatings.length
+          ? " Titles TMDb has no rating for are left out."
+          : ""}
+      </p>
+    </div>
   );
 }

@@ -45,6 +45,8 @@ export interface TitleQuery {
   /** Original languages, any of which a title must have. */
   languages?: string[];
   withoutLanguages?: string[];
+  /** Age-rating keys (`certificationKey`), any of which a title must have. */
+  certifications?: string[];
   runtimeMin?: number;
   runtimeMax?: number;
   includeTotal?: boolean;

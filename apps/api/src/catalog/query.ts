@@ -10,6 +10,7 @@ import { queryCache } from "./query-cache.js";
 import { getMetaValue } from "./meta.js";
 import { hydrateTitles } from "./hydrate.js";
 import { excludedLibraryStatuses } from "./library-visibility.js";
+import { certificationKeySql } from "./schema.js";
 import {
   IMDB_ID,
   type ForYouHints,
@@ -290,20 +291,20 @@ const sortIndex: Partial<Record<TitleQuery["sort"], string>> = {
 export const FTS_SET_THRESHOLD = 2000;
 
 /**
- * Original-language matches up to which a page reads every match and sorts
- * them, instead of walking the sort index. A sparse language made the walk
- * cross most of the index (about 250 ms on a 500k-title catalogue) where
- * reading its matches took under 4 ms; past this many, matches are dense
- * enough for the walk to fill a page quickly.
+ * Original-language or age-rating matches up to which a page reads every
+ * match and sorts them, instead of walking the sort index. A sparse language
+ * made the walk cross most of the index (about 250 ms on a 500k-title
+ * catalogue) where reading its matches took under 4 ms; past this many,
+ * matches are dense enough for the walk to fill a page quickly.
  */
-export const LANGUAGE_SET_THRESHOLD = 10_000;
+export const SPARSE_SET_THRESHOLD = 10_000;
 
 export function listTitles(
   db: Database.Database,
   query: TitleQuery,
 ): TitleListResponse {
   const index = query.kind ? sortIndex[query.sort] : undefined;
-  const { condition, params, fts, narrow } = buildWhere(
+  const { condition, params, fts, driver } = buildWhere(
     query,
     db,
     Boolean(index),
@@ -322,16 +323,14 @@ export function listTitles(
   const counts = queryCache(db).counts;
   const cached = counts.get(cacheKey);
 
-  // CROSS JOIN pins the full-text hits, or a sparse language's titles, as the
+  // CROSS JOIN pins the full-text hits, or a sparse filter's titles, as the
   // outer loop. Otherwise the planner can walk a sort index over every title
   // and test each one, which depends on statistics it may not have.
   const from = fts
     ? "titles_fts f CROSS JOIN titles t ON t.rowid = f.rowid"
-    : narrow
-      ? "title_languages tl INDEXED BY title_languages_original_idx CROSS JOIN titles t ON t.id = tl.title_id"
-      : "titles t";
+    : (driver ?? "titles t");
   const rowFrom =
-    index && !fts && !narrow && params.id === undefined
+    index && !fts && !driver && params.id === undefined
       ? `titles t INDEXED BY ${index}`
       : from;
   // One row past the page answers whether another page exists.
@@ -714,15 +713,16 @@ function buildWhere(
   params: Record<string, string | number>;
   fts: boolean;
   /**
-   * The original-language filter matches few enough titles to read them all
-   * and sort; the query then reads from `title_languages tl`.
+   * The rows a sparse filter matches, read in full and sorted instead of
+   * walking the sort index (see SPARSE_SET_THRESHOLD); null when no filter
+   * is sparse.
    */
-  narrow: boolean;
+  driver: string | null;
 } {
   const where: string[] = [];
   const params: Record<string, string | number> = {};
   let fts = false;
-  let narrow = false;
+  let driver: string | null = null;
   const raw = query.query?.trim();
   if (raw) {
     if (IMDB_ID.test(raw)) {
@@ -794,14 +794,41 @@ function buildWhere(
     const list = placeholders.join(",");
     const matches = `SELECT title_id FROM title_languages INDEXED BY title_languages_original_idx WHERE position = 0 AND language IN (${list})`;
     Object.assign(params, codes);
-    // A sparse language drives the page (see LANGUAGE_SET_THRESHOLD): its
+    // A sparse language drives the page (see SPARSE_SET_THRESHOLD): its
     // titles join in as the outer loop. A dense one is a filter on the walk.
-    narrow = !fts && fewMatches(db, matches, codes);
+    const sparse = !fts && fewMatches(db, matches, codes);
+    if (sparse)
+      driver =
+        "title_languages tl INDEXED BY title_languages_original_idx CROSS JOIN titles t ON t.id = tl.title_id";
     where.push(
-      narrow
+      sparse
         ? `tl.position = 0 AND tl.language IN (${list})`
         : `t.id IN (${matches})`,
     );
+  }
+  if (query.certifications?.length) {
+    const keys: Record<string, string> = {};
+    const placeholders = query.certifications.map((certification, index) => {
+      const key = `certification${index}`;
+      keys[key] = certification;
+      return `@${key}`;
+    });
+    // Matches the partial index exactly, so a sparse rating reads its titles
+    // from it; a title TMDb has not rated yet has nothing to match.
+    const condition = `t.certification != '' AND ${certificationKeySql("t.certification")} IN (${placeholders.join(",")})`;
+    Object.assign(params, keys);
+    where.push(condition);
+    if (
+      !fts &&
+      !driver &&
+      params.id === undefined &&
+      fewMatches(
+        db,
+        `SELECT 1 FROM titles t INDEXED BY titles_certification_idx WHERE ${condition}`,
+        keys,
+      )
+    )
+      driver = "titles t INDEXED BY titles_certification_idx";
   }
   if (query.kind) {
     where.push("t.kind=@kind");
@@ -844,7 +871,7 @@ function buildWhere(
     condition: where.length ? `WHERE ${where.join(" AND ")}` : "",
     params,
     fts,
-    narrow,
+    driver,
   };
 }
 
@@ -855,10 +882,10 @@ function fewMatches(
 ): boolean {
   const { n } = db
     .prepare(
-      `SELECT count(*) AS n FROM (${matches} LIMIT ${LANGUAGE_SET_THRESHOLD + 1})`,
+      `SELECT count(*) AS n FROM (${matches} LIMIT ${SPARSE_SET_THRESHOLD + 1})`,
     )
     .get(params) as { n: number };
-  return n <= LANGUAGE_SET_THRESHOLD;
+  return n <= SPARSE_SET_THRESHOLD;
 }
 
 function commonMatch(db: Database.Database, match: string): boolean {

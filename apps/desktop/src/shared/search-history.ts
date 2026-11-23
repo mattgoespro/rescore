@@ -1,3 +1,4 @@
+import { isAgeRating } from "./certifications";
 import {
   defaultFilters,
   SORT_OPTIONS,
@@ -39,6 +40,7 @@ export function searchHistoryKey(entry: {
     [...full.withoutGenres].sort((a, b) => a - b),
     [...full.excludeLanguages].sort(),
     [...full.languages].sort(),
+    [...full.ageRatings].sort(),
     full.ratingMax,
     full.voteCountMin,
     full.runtimeMin,
@@ -104,6 +106,7 @@ export function applySearchHistory(
     genres: entry.genres.map((genre) => genre.id),
     withoutGenres: [...(entry.filters?.withoutGenres ?? [])],
     languages: [...(entry.filters?.languages ?? [])],
+    ageRatings: [...(entry.filters?.ageRatings ?? [])],
     excludeLanguages: [...(entry.filters?.excludeLanguages ?? [])],
     yearMin: entry.yearMin,
     yearMax: entry.yearMax,
@@ -215,6 +218,7 @@ function historyFilters(
     genres: [...rest.genres],
     withoutGenres: [...rest.withoutGenres],
     languages: [...rest.languages],
+    ageRatings: [...rest.ageRatings],
     excludeLanguages: [...rest.excludeLanguages],
   };
 }
@@ -253,6 +257,8 @@ function normalizeHistoryFilters(raw: unknown): SearchHistoryEntry["filters"] {
     if (Array.isArray(input[key]))
       filters[key] = input[key].filter(isLanguageCode);
   }
+  if (Array.isArray(input.ageRatings))
+    filters.ageRatings = input.ageRatings.filter(isAgeRating);
   return historyFilters(filters);
 }
 

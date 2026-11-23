@@ -389,24 +389,25 @@ From `defaultFilters()`:
 
 ### 6.3 Wired vs unwired filters
 
-| `DiscoverFilters` field                         | Sent to API? | Mapping                                                                          |
-| ----------------------------------------------- | ------------ | -------------------------------------------------------------------------------- |
-| `query`                                         | yes          | `query` (omitted if empty)                                                       |
-| `titleKind`                                     | yes          | `kind` (`movie` \| `tv` \| `miniseries`)                                         |
-| `genres` (numeric ids)                          | yes          | comma-separated **names** via `/v1/facets` + `genreId` hash                      |
-| `yearMin` / `yearMax`                           | yes          | same names                                                                       |
-| `ratingMin`                                     | yes          | omitted if `0`                                                                   |
-| `voteCountMin`                                  | yes          | `votesMin`; omitted if `0`                                                       |
-| `runtimeMin` / `runtimeMax`                     | yes          | omitted if null                                                                  |
-| `hideWatched` / `hideWatchlist`                 | yes          | `"true"` only when true                                                          |
-| `hideMissingPoster` / `hideMissingSynopsis`     | yes          | `"true"` only when true; hides `''` (TMDb has none), keeps `NULL` (not hydrated) |
-| `sortBy`                                        | yes          | see sort map                                                                     |
-| `page`                                          | yes          | `page`; `includeTotal` is `"false"` when `page > 1` else `"true"`                |
-| `withoutGenres`                                 | **no**       | unused                                                                           |
-| `ratingMax`                                     | **no**       | type default `10`; `matchesRatingFilters` exists but is not on the discover path |
-| `languages`                                     | yes          | `language`, alias codes added; matches the original language (TMDb position 0)   |
-| `excludeLanguages`                              | yes          | `withoutLanguage`, alias codes added; drops a title when any language matches    |
-| `cast` / `directors` / `keywords` / `providers` | **no**       | IPC stubs return `[]`                                                            |
+| `DiscoverFilters` field                         | Sent to API? | Mapping                                                                                  |
+| ----------------------------------------------- | ------------ | ---------------------------------------------------------------------------------------- |
+| `query`                                         | yes          | `query` (omitted if empty)                                                               |
+| `titleKind`                                     | yes          | `kind` (`movie` \| `tv` \| `miniseries`)                                                 |
+| `genres` (numeric ids)                          | yes          | comma-separated **names** via `/v1/facets` + `genreId` hash                              |
+| `yearMin` / `yearMax`                           | yes          | same names                                                                               |
+| `ratingMin`                                     | yes          | omitted if `0`                                                                           |
+| `voteCountMin`                                  | yes          | `votesMin`; omitted if `0`                                                               |
+| `runtimeMin` / `runtimeMax`                     | yes          | omitted if null                                                                          |
+| `hideWatched` / `hideWatchlist`                 | yes          | `"true"` only when true                                                                  |
+| `hideMissingPoster` / `hideMissingSynopsis`     | yes          | `"true"` only when true; hides `''` (TMDb has none), keeps `NULL` (not hydrated)         |
+| `sortBy`                                        | yes          | see sort map                                                                             |
+| `page`                                          | yes          | `page`; `includeTotal` is `"false"` when `page > 1` else `"true"`                        |
+| `withoutGenres`                                 | **no**       | unused                                                                                   |
+| `ratingMax`                                     | **no**       | type default `10`; `matchesRatingFilters` exists but is not on the discover path         |
+| `languages`                                     | yes          | `language`, alias codes added; matches the original language (TMDb position 0)           |
+| `excludeLanguages`                              | yes          | `withoutLanguage`, alias codes added; drops a title when any language matches            |
+| `ageRatings`                                    | yes          | `certification`; each MPA choice expands to its equivalents (`shared/certifications.ts`) |
+| `cast` / `directors` / `keywords` / `providers` | **no**       | IPC stubs return `[]`                                                                    |
 
 **Always-on catalogue rule (not a UI toggle):** search `WHERE` excludes skipped titles. The `NOT EXISTS (… status = 'skipped')` subquery is omitted when there are zero skipped library rows.
 
@@ -517,25 +518,26 @@ Base: `http://127.0.0.1:3847`. v1 mounted at `/v1`.
 
 **`listQuery` (GET `/v1/titles`):**
 
-| Param                                       | Constraint                                             | Default                     |
-| ------------------------------------------- | ------------------------------------------------------ | --------------------------- |
-| `page`                                      | int 1–100000                                           | 1                           |
-| `pageSize`                                  | int 1–100                                              | 25                          |
-| `limit`                                     | int 1–100                                              | overrides `pageSize` if set |
-| `sort`                                      | `title\|year\|rating\|votes\|updatedAt`                | `title`                     |
-| `order`                                     | `asc\|desc`                                            | `asc`                       |
-| `query`                                     | trim, 1–200 chars                                      | omitted                     |
-| `genre`                                     | string or array, split commas, max 30 names × 60 chars | → `genres`                  |
-| `language`                                  | ISO codes, split commas, max 400; original language    | → `languages`               |
-| `withoutLanguage`                           | ISO codes, split commas, max 400; any title language   | → `withoutLanguages`        |
-| `kind`                                      | 1–40 chars                                             | omitted                     |
-| `yearMin` / `yearMax`                       | int 1870–3000; min ≤ max                               | omitted                     |
-| `ratingMin`                                 | 0–10                                                   | omitted                     |
-| `votesMin`                                  | 0–2_000_000_000                                        | omitted                     |
-| `runtimeMin` / `runtimeMax`                 | 1–2000                                                 | omitted                     |
-| `hideWatched` / `hideWatchlist`             | `"true"` / `"false"`                                   | omitted                     |
-| `hideMissingPoster` / `hideMissingSynopsis` | `"true"` / `"false"`; drop only `''` media             | omitted                     |
-| `includeTotal`                              | `"true"` / `"false"`                                   | true                        |
+| Param                                       | Constraint                                                           | Default                     |
+| ------------------------------------------- | -------------------------------------------------------------------- | --------------------------- |
+| `page`                                      | int 1–100000                                                         | 1                           |
+| `pageSize`                                  | int 1–100                                                            | 25                          |
+| `limit`                                     | int 1–100                                                            | overrides `pageSize` if set |
+| `sort`                                      | `title\|year\|rating\|votes\|updatedAt`                              | `title`                     |
+| `order`                                     | `asc\|desc`                                                          | `asc`                       |
+| `query`                                     | trim, 1–200 chars                                                    | omitted                     |
+| `genre`                                     | string or array, split commas, max 30 names × 60 chars               | → `genres`                  |
+| `language`                                  | ISO codes, split commas, max 400; original language                  | → `languages`               |
+| `withoutLanguage`                           | ISO codes, split commas, max 400; any title language                 | → `withoutLanguages`        |
+| `certification`                             | age ratings, split commas, max 400; spaces, hyphens and case ignored | → `certifications`          |
+| `kind`                                      | 1–40 chars                                                           | omitted                     |
+| `yearMin` / `yearMax`                       | int 1870–3000; min ≤ max                                             | omitted                     |
+| `ratingMin`                                 | 0–10                                                                 | omitted                     |
+| `votesMin`                                  | 0–2_000_000_000                                                      | omitted                     |
+| `runtimeMin` / `runtimeMax`                 | 1–2000                                                               | omitted                     |
+| `hideWatched` / `hideWatchlist`             | `"true"` / `"false"`                                                 | omitted                     |
+| `hideMissingPoster` / `hideMissingSynopsis` | `"true"` / `"false"`; drop only `''` media                           | omitted                     |
+| `includeTotal`                              | `"true"` / `"false"`                                                 | true                        |
 
 **HealthResponse:**
 

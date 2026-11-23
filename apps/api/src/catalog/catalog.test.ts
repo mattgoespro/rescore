@@ -12,7 +12,7 @@ import { CatalogDatabase } from "./database.js";
 import type { TitleQuery } from "./types.js";
 import Database from "better-sqlite3";
 import { FTS_SET_THRESHOLD, libraryListSql } from "./query.js";
-import { applyMigrations, migrations } from "./schema.js";
+import { applyMigrations, certificationKey, migrations } from "./schema.js";
 
 const dirs: string[] = [];
 
@@ -1488,6 +1488,82 @@ test("included languages keep titles whose original language matches", () => {
     "tt0000001",
   ]);
   catalog.close();
+});
+
+test("age ratings keep titles rated any of them, however TMDb spelled it", () => {
+  const catalog = openCatalog();
+  catalog.upsertTitles([
+    { id: "tt0000001", title: "Rated R", kind: "movie" },
+    { id: "tt0000002", title: "Rated 16", kind: "movie" },
+    { id: "tt0000003", title: "Rated PG13", kind: "movie" },
+    { id: "tt0000004", title: "Rated 16+", kind: "movie" },
+    { id: "tt0000005", title: "No rating", kind: "movie" },
+    { id: "tt0000006", title: "Not asked", kind: "movie" },
+  ]);
+  catalog.updatePosterUrls([
+    { id: "tt0000001", certification: "R" },
+    { id: "tt0000002", certification: "16" },
+    { id: "tt0000003", certification: "PG13" },
+    { id: "tt0000004", certification: "16+" },
+    { id: "tt0000005", certification: "" },
+  ]);
+  const ids = (query: Partial<TitleQuery>) =>
+    catalog
+      .listTitles({
+        page: 1,
+        pageSize: 10,
+        sort: "title",
+        order: "asc",
+        includeTotal: true,
+        ...query,
+      })
+      .data.map((row) => row.id);
+  assert.deepEqual(ids({ certifications: ["R", "16"] }), [
+    "tt0000002",
+    "tt0000001",
+  ]);
+  assert.deepEqual(ids({ certifications: [certificationKey("pg-13")] }), [
+    "tt0000003",
+  ]);
+  // The sort-index path (a kind and an indexed sort) agrees.
+  assert.deepEqual(
+    ids({ certifications: ["16"], kind: "movie", sort: "votes" }),
+    ["tt0000002"],
+  );
+  catalog.close();
+});
+
+test("the titles route reads age ratings as keys", async () => {
+  const catalog = openCatalog();
+  catalog.upsertTitles([
+    { id: "tt0000001", title: "Rated PG-13", kind: "movie" },
+    { id: "tt0000002", title: "Rated MA 15+", kind: "movie" },
+    { id: "tt0000003", title: "Rated R", kind: "movie" },
+  ]);
+  catalog.updatePosterUrls([
+    { id: "tt0000001", certification: "PG-13" },
+    { id: "tt0000002", certification: "MA 15+" },
+    { id: "tt0000003", certification: "R" },
+  ]);
+  const server = createApp(new RatingsStore(catalog), catalog).listen(
+    0,
+    "127.0.0.1",
+  );
+  await new Promise<void>((resolve) => server.once("listening", resolve));
+  try {
+    const response = await fetch(
+      `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1/titles?sort=title&certification=${encodeURIComponent("pg13,MA15+")}`,
+    );
+    assert.equal(response.status, 200);
+    const body = (await response.json()) as { data: Array<{ id: string }> };
+    assert.deepEqual(
+      body.data.map((row) => row.id),
+      ["tt0000002", "tt0000001"],
+    );
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    catalog.close();
+  }
 });
 
 test("the titles route accepts an exclusion of every language", async () => {

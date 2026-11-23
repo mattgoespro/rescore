@@ -13,6 +13,7 @@ import type { RatingsStore } from "../services/ratings-store.js";
 import { mediaHandler } from "./media.js";
 import { forYouHandler } from "./for-you.js";
 import { queryList } from "./query-list.js";
+import { certificationKey } from "../catalog/schema.js";
 import {
   admitTitleHydration,
   fillTitles,
@@ -49,6 +50,8 @@ const listQuery = z
     withoutLanguage: queryList(z.string().regex(/^[a-z]{2,3}$/), 400, (value) =>
       value.toLowerCase(),
     ),
+    // Above every rating the desktop can send, so any selection is accepted.
+    certification: queryList(z.string().min(1).max(40), 400, certificationKey),
     kind: z.string().trim().min(1).max(40).optional(),
     yearMin: optionalInteger(1870, 3000),
     yearMax: optionalInteger(1870, 3000),
@@ -71,13 +74,22 @@ const listQuery = z
     { message: "yearMin must be less than or equal to yearMax" },
   )
   .transform(
-    ({ limit, genre, withoutGenre, language, withoutLanguage, ...query }) => ({
+    ({
+      limit,
+      genre,
+      withoutGenre,
+      language,
+      withoutLanguage,
+      certification,
+      ...query
+    }) => ({
       ...query,
       pageSize: limit ?? query.pageSize,
       genres: genre,
       withoutGenres: withoutGenre,
       languages: language,
       withoutLanguages: withoutLanguage,
+      certifications: certification,
       includeTotal: query.includeTotal ?? true,
     }),
   );

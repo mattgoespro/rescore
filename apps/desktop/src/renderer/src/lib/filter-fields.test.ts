@@ -24,7 +24,15 @@ test("a fresh search has no active filters", () => {
 test("the bar shows every filter, runtime included", () => {
   assert.deepEqual(
     FILTER_FIELDS.map((f) => f.id),
-    ["genres", "languages", "released", "quality", "runtime", "hiding"],
+    [
+      "genres",
+      "languages",
+      "ageRatings",
+      "released",
+      "quality",
+      "runtime",
+      "hiding",
+    ],
   );
 });
 
@@ -162,4 +170,16 @@ test("the language pill reads the chosen original languages and clears to any", 
   assert.equal(field("languages").summary(filters, genres), "Japanese, Korean");
   assert.equal(activeFilterCount(filters), 1);
   assert.deepEqual(resetFilters(filters).languages, []);
+});
+
+test("the age rating pill reads the chosen ratings and clears to any", () => {
+  const filters = {
+    ...defaultFilters(),
+    ageRatings: ["R" as const, "NC-17" as const],
+  };
+  assert.equal(field("ageRatings").summary(defaultFilters(), genres), "Any");
+  assert.equal(field("ageRatings").changed(defaultFilters()), false);
+  assert.equal(field("ageRatings").summary(filters, genres), "R, NC-17");
+  assert.equal(activeFilterCount(filters), 1);
+  assert.deepEqual(resetFilters(filters).ageRatings, []);
 });

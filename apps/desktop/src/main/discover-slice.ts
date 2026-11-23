@@ -1,3 +1,4 @@
+import { equivalentRatings } from "../shared/certifications";
 import { languageQueryCodes } from "../shared/languages";
 import type {
   DiscoverFilters,
@@ -41,6 +42,9 @@ export function discoverQueryParams(
       : undefined,
     withoutLanguage: filters.excludeLanguages.length
       ? languageQueryCodes(filters.excludeLanguages).join(",")
+      : undefined,
+    certification: filters.ageRatings.length
+      ? equivalentRatings(filters.ageRatings).join(",")
       : undefined,
     hideWatched: filters.hideWatched ? "true" : undefined,
     hideWatchlist: filters.hideWatchlist ? "true" : undefined,
