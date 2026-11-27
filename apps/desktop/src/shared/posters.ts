@@ -1,12 +1,11 @@
-import { DEFAULT_CATALOG_API_URL } from "./settings";
+let mediaProxyOrigin = "rescore-media://catalog";
 
-let mediaProxyOrigin = DEFAULT_CATALOG_API_URL;
-
+/**
+ * Posters load through the main process, which adds the catalogue's
+ * credentials: the service token here or a device key for a remote API.
+ */
 export function setMediaProxyOrigin(origin: string): void {
-  mediaProxyOrigin = origin.trim().replace(/\/+$/, "");
-  if (/^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$/.test(mediaProxyOrigin)) {
-    mediaProxyOrigin = "rescore-media://catalog";
-  }
+  mediaProxyOrigin = origin.trim() ? "rescore-media://catalog" : "";
 }
 
 export function posterUrl(

@@ -16,6 +16,7 @@ import type {
 import CatalogLoader from "../components/catalog-loader";
 import { useNotify } from "../components/notifications";
 import BackgroundService from "../components/background-service";
+import RemoteAccess from "../components/remote-access";
 import Select from "../components/select";
 import { applyAppearance } from "../lib/appearance";
 import { catalogRebuildFeedback, tmdbHealthPercent } from "../lib/catalog-busy";
@@ -617,6 +618,7 @@ export default function SettingsView({
               {saving ? "Saving…" : "Save settings"}
             </button>
           </form>
+          <RemoteAccess settings={settings} onSave={onSave} />
         </div>
       </div>
     </section>

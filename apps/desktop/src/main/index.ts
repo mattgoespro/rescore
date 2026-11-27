@@ -13,7 +13,9 @@ import {
   catalogFetch,
   effectiveCatalogUrl,
   noteSystemResume,
+  setRemoteConnection,
 } from "./catalog-connection";
+import { remoteCatalog } from "../shared/settings";
 import { join } from "path";
 import icon from "../../assets/icon.png?asset";
 import {
@@ -129,6 +131,7 @@ app.whenReady().then(async () => {
   });
 
   const store = new AppStore();
+  setRemoteConnection(remoteCatalog(store.getSettings()));
   protocol.handle("rescore-media", async (request) => {
     const url = new URL(request.url);
     if (

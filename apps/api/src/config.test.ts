@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { tmdbApiKeys, tmdbMaxConcurrency } from "./config.js";
+import { remotePort, tmdbApiKeys, tmdbMaxConcurrency } from "./config.js";
 import { BAKED_TMDB_API_KEYS } from "./tmdb-keys.local.js";
 
 test("parses newline-delimited TMDb keys without duplicates", () => {
@@ -44,4 +44,13 @@ test("baked TMDb keys stay out of source control", () => {
 test("caps combined TMDb worker concurrency", () => {
   assert.equal(tmdbMaxConcurrency("12"), 12);
   assert.equal(tmdbMaxConcurrency("0"), 32);
+});
+
+test("the network port defaults to 3848 and 0 turns it off", () => {
+  assert.equal(remotePort(undefined), 3848);
+  assert.equal(remotePort(""), 3848);
+  assert.equal(remotePort("0"), 0);
+  assert.equal(remotePort("4000"), 4000);
+  assert.throws(() => remotePort("70000"), /0 to 65535/);
+  assert.throws(() => remotePort("abc"), /0 to 65535/);
 });

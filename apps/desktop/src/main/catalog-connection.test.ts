@@ -7,6 +7,7 @@ import {
   effectiveCatalogUrl,
   matchesServiceHealth,
   serviceConnection,
+  setRemoteConnection,
   setServiceConnection,
   whenCatalogConnectionOpen,
   type ServiceConnection,
@@ -21,6 +22,7 @@ const connection: ServiceConnection = {
 
 afterEach(() => {
   setServiceConnection(null);
+  setRemoteConnection(null);
   blockCatalogConnection(false);
 });
 
@@ -157,4 +159,27 @@ test("catalogue calls wait out a data transfer instead of failing", async () => 
   await waiting;
   assert.equal(open, true);
   await whenCatalogConnectionOpen();
+});
+
+test("a remote catalogue gets its key, ignores service holds, and keeps the service token", async (t) => {
+  setServiceConnection(connection);
+  blockCatalogConnection(true);
+  setRemoteConnection({
+    url: "https://rescore.example.test/api",
+    key: "rsk_k",
+  });
+  assert.equal(
+    effectiveCatalogUrl("http://127.0.0.1:3847"),
+    "https://rescore.example.test/api",
+  );
+  await whenCatalogConnectionOpen();
+  const seen: Array<string | null> = [];
+  t.mock.method(globalThis, "fetch", async (_input: URL, init: RequestInit) => {
+    seen.push(new Headers(init.headers).get("Authorization"));
+    return new Response("ok");
+  });
+  await catalogFetch("https://rescore.example.test/api/health");
+  await catalogFetch("http://127.0.0.1:3848/health");
+  await catalogFetch("https://elsewhere.example.test/health");
+  assert.deepEqual(seen, ["Bearer rsk_k", null, null]);
 });

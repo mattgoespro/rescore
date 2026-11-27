@@ -1,8 +1,13 @@
 import {
   effectiveCatalogUrl,
+  remoteConnection,
   serviceConnection,
+  setRemoteConnection,
   whenCatalogConnectionOpen,
 } from "./catalog-connection";
+import QRCode from "qrcode";
+import { pairingUri } from "../shared/devices";
+import { remoteCatalog } from "../shared/settings";
 import { sendToWindow } from "./window-lifecycle";
 import { catalogOwner, catalogUrlChangeAllowed } from "./catalog-owner";
 import {
@@ -143,8 +148,17 @@ export function registerIpc(
       throw new Error(
         "Packaged Windows builds require the local catalogue service.",
       );
+    const previousRemote = remoteCatalog(store.getSettings());
     const next = store.setSettings(patch);
-    if (next.catalogApiUrl !== previousUrl) catalog.retry();
+    const nextRemote = remoteCatalog(next);
+    if (
+      previousRemote?.url !== nextRemote?.url ||
+      previousRemote?.key !== nextRemote?.key
+    ) {
+      setRemoteConnection(nextRemote);
+      workflow.invalidate();
+      catalog.retry();
+    } else if (next.catalogApiUrl !== previousUrl) catalog.retry();
     else if (!isAppearanceOnlyPatch(patch))
       void getClient()
         .genres()
@@ -214,6 +228,33 @@ export function registerIpc(
   );
   ipcMain.handle("search-history:remove", (_event, id: string) =>
     store.removeSearchHistory(id),
+  );
+  // Pairing runs against this PC's catalogue only: a paired device cannot
+  // pair others, so a remote catalogue refuses these calls anyway.
+  const localDevices = () => {
+    if (remoteConnection())
+      throw new Error(
+        "Devices are paired on the machine that hosts the catalogue. Switch to this PC to pair devices here.",
+      );
+    return getClient();
+  };
+  ipcMain.handle("devices:list", () =>
+    whenReady(() => localDevices().devices()),
+  );
+  ipcMain.handle("devices:pair", (_event, name: string) =>
+    whenReady(() => localDevices().pairDevice(String(name ?? ""))),
+  );
+  ipcMain.handle("devices:revoke", (_event, id: string) =>
+    whenReady(() => localDevices().revokeDevice(String(id ?? ""))),
+  );
+  ipcMain.handle(
+    "devices:pairingCode",
+    (_event, payload: { url: string; key: string }) =>
+      QRCode.toString(pairingUri(String(payload.url), String(payload.key)), {
+        type: "svg",
+        margin: 2,
+        errorCorrectionLevel: "M",
+      }),
   );
   ipcMain.handle("ranking:forYou", () => whenReady(() => workflow.forYou()));
   ipcMain.handle("ranking:profile", () => whenReady(() => workflow.profile()));

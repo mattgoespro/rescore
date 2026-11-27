@@ -14,6 +14,24 @@ export const SYNC_INTERVAL_MS = 24 * 60 * 60 * 1000;
 export const MAX_RATING_IDS = 200;
 export const CATALOG_DB_PATH =
   process.env.CATALOG_DB_PATH ?? join(DATA_DIR, "catalog.sqlite");
+/** Keys of the devices allowed to connect over the network. */
+export const CLIENTS_FILE =
+  process.env.RESCORE_CLIENTS_FILE ?? join(DATA_DIR, "clients.json");
+
+/** Port paired devices connect on; 0 turns network access off. */
+export function remotePort(
+  raw: string | undefined = process.env.RESCORE_REMOTE_PORT,
+): number {
+  if (raw === undefined || raw.trim() === "") return 3848;
+  const port = Number(raw);
+  if (!Number.isInteger(port) || port < 0 || port > 65535)
+    throw new Error(`RESCORE_REMOTE_PORT must be 0 to 65535, not ${raw}.`);
+  return port;
+}
+export const REMOTE_PORT = remotePort();
+/** Interface paired devices connect on; every interface by default. */
+export const REMOTE_HOST = process.env.RESCORE_REMOTE_HOST?.trim() || undefined;
+
 export const POSTER_CACHE_DIR =
   process.env.POSTER_CACHE_DIR ?? join(DATA_DIR, "posters");
 export const TMDB_API_BASE =

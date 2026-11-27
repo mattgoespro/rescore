@@ -23,6 +23,7 @@ import {
 import {
   blockCatalogConnection,
   matchesServiceHealth,
+  remoteConnection,
   setServiceConnection,
   type ServiceConnection,
 } from "./catalog-connection";
@@ -39,11 +40,12 @@ interface Installation {
 }
 
 let managed = false;
+/** A packaged Windows build uses the service unless a remote catalogue is chosen. */
 export function serviceRequired(): boolean {
-  return process.platform === "win32" && app.isPackaged;
+  return process.platform === "win32" && app.isPackaged && !remoteConnection();
 }
 export function serviceOwnsCatalog(): boolean {
-  return serviceRequired() || managed;
+  return !remoteConnection() && (serviceRequired() || managed);
 }
 
 function powershell(code: string): Promise<string> {

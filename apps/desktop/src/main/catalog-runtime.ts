@@ -23,6 +23,7 @@ import {
   catalogFetch,
   effectiveCatalogUrl,
   matchesServiceHealth,
+  remoteConnection,
   serviceConnection,
 } from "./catalog-connection";
 import { createCatalogLifecycle } from "./catalog-lifecycle";
@@ -98,6 +99,10 @@ export function createCatalogRuntime(
       };
     },
     spawn: async () => {
+      if (remoteConnection())
+        throw new Error(
+          `Cannot reach the remote catalogue at ${url()}. Check its address in Settings, or switch back to this PC.`,
+        );
       if (
         catalogUnreachableStep(catalogOwner(serviceOwnsCatalog())) === "refuse"
       )
@@ -331,11 +336,22 @@ async function readHealth(
   baseUrl: string,
   signal: AbortSignal,
 ): Promise<HealthPayload | null> {
+  let response: Response;
   try {
-    const response = await catalogFetch(new URL("/health", `${baseUrl}/`), {
+    response = await catalogFetch(new URL("/health", `${baseUrl}/`), {
       headers: { Accept: "application/json" },
       signal: AbortSignal.any([signal, AbortSignal.timeout(4000)]),
     });
+  } catch {
+    return null;
+  }
+  // A refused key is a settings problem that waiting cannot fix.
+  if (response.status === 401 && remoteConnection())
+    throw new Error(
+      "The remote catalogue refused this PC's device key. Pair this PC again on the machine that hosts it, then update the key in Settings.",
+    );
+  try {
+    if (!response.ok) return null;
     const health = await response.json();
     const expected = serviceConnection();
     if (

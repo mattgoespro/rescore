@@ -124,3 +124,15 @@ test("a call whose timeout fired across a sleep of the computer is sent again", 
     globalThis.fetch = fetch;
   }
 });
+
+test("a delete answered with 204 and no body succeeds", async () => {
+  const fetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(null, { status: 204 });
+  try {
+    const client = new CatalogClient("http://127.0.0.1:3847");
+    await client.removeLibrary("tt100");
+    await client.revokeDevice("4c1e7f1a-0000-4000-8000-000000000000");
+  } finally {
+    globalThis.fetch = fetch;
+  }
+});

@@ -20,6 +20,7 @@ import type {
 } from "../shared/types";
 import type { SearchHistoryInput } from "../shared/search-history";
 import type { ServiceLogRead } from "../shared/service-log";
+import type { DeviceList, PairingResult } from "../shared/devices";
 
 const api = {
   backgroundService: {
@@ -31,6 +32,16 @@ const api = {
       ipcRenderer.invoke("background-service:logs"),
     readLog: (cursor: string | null): Promise<ServiceLogRead> =>
       ipcRenderer.invoke("service-log:read", cursor),
+  },
+  devices: {
+    list: (): Promise<DeviceList> => ipcRenderer.invoke("devices:list"),
+    pair: (name: string): Promise<PairingResult> =>
+      ipcRenderer.invoke("devices:pair", name),
+    revoke: (id: string): Promise<void> =>
+      ipcRenderer.invoke("devices:revoke", id),
+    /** An SVG QR code the Android app scans to pair. */
+    pairingCode: (url: string, key: string): Promise<string> =>
+      ipcRenderer.invoke("devices:pairingCode", { url, key }),
   },
   getSettings: (): Promise<Settings> => ipcRenderer.invoke("settings:get"),
   setSettings: (patch: Partial<Settings>): Promise<Settings> =>

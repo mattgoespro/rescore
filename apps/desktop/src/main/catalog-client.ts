@@ -19,6 +19,12 @@ import type {
   TitleListResponse,
 } from "../shared/catalog-dto";
 import { genreId, movieFromTitle } from "../shared/movie";
+import type {
+  DeviceList,
+  NetworkAccess,
+  PairedDevice,
+  PairingResult,
+} from "../shared/devices";
 
 type QueryValue = string | number | ReadonlyArray<string | number> | undefined;
 
@@ -149,6 +155,8 @@ export class CatalogClient {
           response.status,
         );
       }
+      // A delete answers 204 with no body to parse.
+      if (response.status === 204) return undefined as T;
       return response.json() as Promise<T>;
     }
     throw (
@@ -271,6 +279,37 @@ export class CatalogClient {
       );
     } catch (error) {
       // A retried delete finds the entry already gone.
+      if (error instanceof CatalogError && error.status === 404) return;
+      throw error;
+    }
+  }
+
+  async devices(): Promise<DeviceList> {
+    const body = await this.request<{
+      data: PairedDevice[];
+      remote: NetworkAccess;
+    }>("/v1/devices");
+    return { devices: body.data, network: body.remote };
+  }
+
+  async pairDevice(name: string): Promise<PairingResult> {
+    const body = await this.request<{
+      data: { device: PairedDevice; key: string };
+      remote: NetworkAccess;
+    }>("/v1/devices", undefined, "write", { method: "POST", body: { name } });
+    return { ...body.data, network: body.remote };
+  }
+
+  async revokeDevice(id: string): Promise<void> {
+    try {
+      await this.request(
+        `/v1/devices/${encodeURIComponent(id)}`,
+        undefined,
+        "write",
+        { method: "DELETE" },
+      );
+    } catch (error) {
+      // A retried revoke finds the device already gone.
       if (error instanceof CatalogError && error.status === 404) return;
       throw error;
     }

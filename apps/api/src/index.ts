@@ -1,5 +1,16 @@
-import { CATALOG_DB_PATH, DATA_DIR, PORT, SYNC_INTERVAL_MS } from "./config.js";
+import {
+  CATALOG_DB_PATH,
+  CLIENTS_FILE,
+  DATA_DIR,
+  PORT,
+  REMOTE_HOST,
+  REMOTE_PORT,
+  SYNC_INTERVAL_MS,
+} from "./config.js";
 import { createApp } from "./app.js";
+import { ClientKeys } from "./services/client-keys.js";
+import { createRemoteAccess } from "./services/remote-access.js";
+import { clientKeyAuth, runtimeAuth } from "./services/runtime-auth.js";
 import { syncDataset } from "./services/dataset.js";
 import { CatalogDatabase } from "./services/catalog-db.js";
 import {
@@ -55,9 +66,22 @@ const catalog = timeSlowCalls(
 );
 cleanupIncompleteDownloads(DATA_DIR);
 const store = new RatingsStore(catalog);
-const app = createApp(store, catalog, () => {
-  void shutdown("service control");
+const clientKeys = new ClientKeys(CLIENTS_FILE);
+const remote = createRemoteAccess({
+  port: REMOTE_PORT,
+  host: REMOTE_HOST,
+  handler: () => createApp(store, catalog, { auth: clientKeyAuth(clientKeys) }),
 });
+const app = createApp(store, catalog, {
+  // The service token proves the caller can read the service configuration.
+  // A development API has no token and listens on loopback only.
+  auth: serviceConfig ? runtimeAuth(serviceConfig.token) : undefined,
+  stop: () => {
+    void shutdown("service control");
+  },
+  devices: { keys: clientKeys, remote },
+});
+if (clientKeys.count() > 0) remote.open();
 const onListen = (): void => {
   emit({
     channel: "api",
@@ -67,9 +91,8 @@ const onListen = (): void => {
   });
   watchEventLoopStalls(CATALOG_DB_PATH);
 };
-const server = serviceConfig
-  ? app.listen(PORT, "127.0.0.1", onListen)
-  : app.listen(PORT, onListen);
+// Other machines reach the catalogue only through the paired-device listener.
+const server = app.listen(PORT, "127.0.0.1", onListen);
 server.on("error", (error: NodeJS.ErrnoException) => {
   if (error.code === "EADDRINUSE") {
     emit({
@@ -153,7 +176,10 @@ async function shutdown(signal: string): Promise<void> {
   clearInterval(refreshTimer);
   requestShutdown();
   closeHydrationEventStreams();
-  const closed = new Promise<void>((resolve) => server.close(() => resolve()));
+  const closed = Promise.all([
+    new Promise<void>((resolve) => server.close(() => resolve())),
+    remote.close(),
+  ]);
   const deadline = setTimeout(() => process.exit(1), 29_000);
   try {
     await drainWork();
