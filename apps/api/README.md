@@ -34,6 +34,33 @@ rebuild. Poster URLs already stored on matching titles are restored as well.
 Use `--force` to rebuild SQLite even when a catalog already exists. Dumps are
 still skipped when ETag, size, and gzip checks match.
 
+## Paired devices and remote access
+
+The loopback port serves Rescore on this PC. Phones and other PCs connect on a
+second port, `RESCORE_REMOTE_PORT` (default 3848, `0` turns it off), which opens
+once a device is paired and accepts only per-device keys (`rsk_…`). Pair and
+revoke devices in desktop Settings, or, where no desktop manages the API (a web
+server), with the clients script:
+
+```bash
+npm run clients --workspace=@rescore/api -- add "Pixel 9"
+npm run clients --workspace=@rescore/api -- list
+npm run clients --workspace=@rescore/api -- revoke "Pixel 9"
+```
+
+The script edits `clients.json` in the data directory (set `IMDB_DATA_DIR` or
+`RESCORE_SERVICE_CONFIG` to target an installed catalogue); a running API applies
+the change on its next request. Keys are stored only as SHA-256 hashes.
+
+On Windows, allow the port through the firewall once, from an elevated shell:
+
+```powershell
+New-NetFirewallRule -DisplayName "Rescore paired devices" -Direction Inbound -Protocol TCP -LocalPort 3848 -Action Allow -Profile Private
+```
+
+Plain HTTP is fine on a home network or Tailscale. On the internet, put the API
+behind a TLS reverse proxy and give devices the `https://` address.
+
 ## Tooling and lifecycle entry points
 
 Development and validation commands live in `scripts/`, beside `src/`:

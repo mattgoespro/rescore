@@ -497,6 +497,14 @@ Then `hydrateTitles`. Desktop scores the union and slices to 40 **before** poste
 
 Base: `http://127.0.0.1:3847`. v1 mounted at `/v1`.
 
+Two listeners serve the same routes. The loopback listener (`PORT`) takes the service token, or nothing for a development API, and is the only one with `/v1/devices` and `/internal/shutdown`. The network listener (`RESCORE_REMOTE_PORT`, default 3848, `0` turns it off; `RESCORE_REMOTE_HOST` picks the interface) opens once a device is paired and admits only `Authorization: Bearer rsk_…` device keys. Keys are stored as SHA-256 hashes in `clients.json` beside `catalog.sqlite` (`RESCORE_CLIENTS_FILE` overrides) and are read again when that file changes. Refused requests are logged.
+
+| Method   | Path               | Status          | Request          | Response                                                                          |
+| -------- | ------------------ | --------------- | ---------------- | --------------------------------------------------------------------------------- |
+| `GET`    | `/v1/devices`      | 200             | —                | `{ data: [{ id, name, createdAt }], remote: { port, listening, urls } }`          |
+| `POST`   | `/v1/devices`      | 201 / 400 / 409 | `{ name }` 1–60  | `{ data: { device, key }, remote }`; the key is shown once; opens the listener    |
+| `DELETE` | `/v1/devices/:id`  | 204 / 404       | uuid             | empty                                                                             |
+
 | Method   | Path                         | Status                | Request                                                                         | Response                                                                                                                                                                                                         |
 | -------- | ---------------------------- | --------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET`    | `/health`                    | 200                   | —                                                                               | `HealthResponse` below                                                                                                                                                                                           |
@@ -611,6 +619,10 @@ Invoke (renderer → main):
 | `imdb:authStatus`        | `imdbAuthStatus()`     | stored IMDb email; whether a password is saved   |
 | `imdb:setCredentials`    | `setImdbCredentials()` | main-process IMDb email/password store           |
 | `imdb:importWatched`     | `importImdbWatched()`  | scrape Check-ins, `PUT` watched, no score        |
+| `devices:list`           | `devices.list()`       | `GET /v1/devices` on this PC's catalogue         |
+| `devices:pair`           | `devices.pair()`       | `POST /v1/devices`                               |
+| `devices:revoke`         | `devices.revoke()`     | `DELETE /v1/devices/:id`                         |
+| `devices:pairingCode`    | `devices.pairingCode()`| SVG QR of `rescore://pair?url=…&key=…`           |
 
 Push (main → renderer): `catalog:status` with `CatalogStatus`.
 
@@ -622,6 +634,7 @@ Runtime poll: `POLL_MS = 250`, start timeout `30_000`. Rebuild 409 is treated as
 | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm run dev:api`                  | API with `tsx watch`                                                                                                                                                    |
 | `npm run build:catalog`            | HEAD dumps; skip parse when fingerprints match; otherwise reconcile titles then **wait** for credits. `--force` re-downloads dumps then reconciles (never wipe-rebuild) |
+| `npm run clients -w @rescore/api`  | `list`, `add <name>`, `revoke <name or id>` device keys in the data directory; for an API no desktop manages                                                         |
 | `npm run enrich:posters`           | TMDB backfill                                                                                                                                                           |
 | `npm run migrate -w @imdbrain/api` | apply SQLite migrations                                                                                                                                                 |
 | `npm test`                         | `@imdbrain/api` tests including `catalog.test.ts`                                                                                                                       |

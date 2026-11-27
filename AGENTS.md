@@ -1,6 +1,6 @@
 # Rescore
 
-Windows desktop app that searches a local IMDb-linked catalogue and ranks titles from the user's ratings. Two workspaces: `@rescore/api` in `apps/api` (Express and SQLite) and `rescore` in `apps/desktop` (Electron).
+Windows desktop app that searches a local IMDb-linked catalogue and ranks titles from the user's ratings. Two workspaces: `@rescore/api` in `apps/api` (Express and SQLite) and `rescore` in `apps/desktop` (Electron). `apps/android` is a Kotlin and Compose client of the same API, built with Gradle, not npm (`apps/android/README.md`).
 
 ## Rename
 
@@ -14,7 +14,9 @@ Names and browsing readiness follow the code. Browsing starts once IMDb titles a
 
 The API is the only process that downloads IMDb dumps or calls TMDb. TMDb keys stay in gitignored `apps/api/src/tmdb-keys.local.ts`.
 
-Catalogue search, ingest, schema, and HTTP live in the API. Taste ranking runs in the desktop main process after that query (`apps/desktop/src/main/ranking.ts`).
+Catalogue search, ingest, schema, and HTTP live in the API. Taste ranking runs in the desktop main process after that query (`apps/desktop/src/main/ranking.ts`). Android runs a Kotlin port (`Ranking.kt`). After changing ranking, languages, age ratings or default filters, run `npm run export:android --workspace=rescore`; `android-export.test.ts` fails until the Android copies match, and the Android `RankingParityTest` checks the port against the exported fixture.
+
+Other machines reach the API only through the paired-device listener (`RESCORE_REMOTE_PORT`), which admits per-device keys and cannot pair devices. Desktop Settings pairs devices and can switch to a remote catalogue API.
 
 The renderer reaches the catalogue through `window.api`. The main process is the only desktop side that calls the catalogue HTTP API. Types used by main, preload, and renderer live in `apps/desktop/src/shared`.
 

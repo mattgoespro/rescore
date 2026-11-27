@@ -126,7 +126,7 @@ const COMMON_LANGUAGES: readonly LanguageOption[] = [
 // Preserve existing display names and preferred aliases while offering every
 // IMDb language, including dialects, sign languages, and titles without speech.
 const commonCodes = new Set<string>(COMMON_LANGUAGES.map(({ id }) => id));
-const LANGUAGES: readonly LanguageOption[] = [
+export const LANGUAGES: readonly LanguageOption[] = [
   ...COMMON_LANGUAGES,
   ...IMDB_LANGUAGES.filter(({ id }) => !commonCodes.has(id)),
 ];

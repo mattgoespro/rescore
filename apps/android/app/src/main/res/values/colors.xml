@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The desktop dark theme canvas and accent tokens. -->
+    <color name="canvas">#161616</color>
+    <color name="accent">#CEAA34</color>
+</resources>

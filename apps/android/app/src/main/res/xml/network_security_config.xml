@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The catalogue on a home PC answers plain HTTP on the local network or a
+  Tailscale address, so cleartext is allowed. A catalogue on the internet
+  should be reached over HTTPS; Settings warns when it is not.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

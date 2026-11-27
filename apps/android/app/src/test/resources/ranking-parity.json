@@ -1,0 +1,1282 @@
+{
+  "library": [
+    {
+      "imdbId": "tt0000001",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000001",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "1994-01-01",
+      "year": 1994,
+      "genreIds": [
+        296249024,
+        295333195
+      ],
+      "originalLanguage": "en",
+      "languages": [
+        "en"
+      ],
+      "popularity": 0,
+      "voteAverage": 9.3,
+      "voteCount": 2900000,
+      "adult": false,
+      "runtime": 142,
+      "directorIds": [
+        2563462868
+      ],
+      "directorNames": [
+        "Frank Darabont"
+      ],
+      "castIds": [
+        1315454370,
+        2109879513
+      ],
+      "castNames": [
+        "Tim Robbins",
+        "Morgan Freeman"
+      ],
+      "status": "watched",
+      "rating": 10,
+      "updatedAt": "2026-01-03T10:00:00.000Z",
+      "ratedAt": "2026-01-03T10:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000002",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000002",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "1995-01-01",
+      "year": 1995,
+      "genreIds": [
+        295333195,
+        1710376287
+      ],
+      "originalLanguage": "en",
+      "languages": [
+        "en"
+      ],
+      "popularity": 0,
+      "voteAverage": 8.6,
+      "voteCount": 1800000,
+      "adult": false,
+      "runtime": 127,
+      "directorIds": [
+        3391003658
+      ],
+      "directorNames": [
+        "David Fincher"
+      ],
+      "castIds": [
+        1783829919,
+        2109879513
+      ],
+      "castNames": [
+        "Brad Pitt",
+        "Morgan Freeman"
+      ],
+      "status": "watched",
+      "rating": 9,
+      "updatedAt": "2026-02-11T10:00:00.000Z",
+      "ratedAt": "2026-02-11T10:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000003",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000003",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "2004-01-01",
+      "year": 2004,
+      "genreIds": [
+        562735456,
+        692473144
+      ],
+      "originalLanguage": "en",
+      "languages": [
+        "en"
+      ],
+      "popularity": 0,
+      "voteAverage": 6.1,
+      "voteCount": 80000,
+      "adult": false,
+      "runtime": 97,
+      "directorIds": [
+        92607633
+      ],
+      "directorNames": [
+        "Some Director"
+      ],
+      "castIds": [
+        600638857
+      ],
+      "castNames": [
+        "Comic Actor"
+      ],
+      "status": "watched",
+      "rating": 4,
+      "updatedAt": "2026-03-01T10:00:00.000Z",
+      "ratedAt": "2026-03-01T10:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000004",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000004",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "1999-01-01",
+      "year": 1999,
+      "genreIds": [
+        296249024,
+        842312536
+      ],
+      "originalLanguage": "en",
+      "languages": [
+        "en",
+        "fr"
+      ],
+      "popularity": 0,
+      "voteAverage": 8.8,
+      "voteCount": 2400000,
+      "adult": false,
+      "runtime": 139,
+      "directorIds": [
+        3391003658
+      ],
+      "directorNames": [
+        "David Fincher"
+      ],
+      "castIds": [
+        1783829919,
+        126277728
+      ],
+      "castNames": [
+        "Brad Pitt",
+        "Edward Norton"
+      ],
+      "status": "watched",
+      "rating": 9.5,
+      "updatedAt": "2026-03-20T10:00:00.000Z",
+      "ratedAt": "2026-03-20T10:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000005",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000005",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "2012-01-01",
+      "year": 2012,
+      "genreIds": [
+        706042993
+      ],
+      "originalLanguage": "es",
+      "languages": [
+        "es"
+      ],
+      "popularity": 0,
+      "voteAverage": 5.4,
+      "voteCount": 30000,
+      "adult": false,
+      "runtime": 88,
+      "directorIds": [
+        645044897
+      ],
+      "directorNames": [
+        "Fright Maker"
+      ],
+      "castIds": [
+        4125829440
+      ],
+      "castNames": [
+        "Scream Queen"
+      ],
+      "status": "watched",
+      "rating": 3,
+      "updatedAt": "2026-04-02T10:00:00.000Z",
+      "ratedAt": "2026-04-02T10:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000006",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000006",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "2015-01-01",
+      "year": 2015,
+      "genreIds": [
+        706042993,
+        562735456
+      ],
+      "originalLanguage": "en",
+      "languages": [
+        "en"
+      ],
+      "popularity": 0,
+      "voteAverage": 7,
+      "voteCount": 10000,
+      "adult": false,
+      "runtime": 110,
+      "directorIds": [],
+      "directorNames": [],
+      "castIds": [],
+      "castNames": [],
+      "status": "skipped",
+      "updatedAt": "2026-04-03T10:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000007",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000007",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "2016-01-01",
+      "year": 2016,
+      "genreIds": [
+        706042993
+      ],
+      "originalLanguage": "en",
+      "languages": [
+        "en"
+      ],
+      "popularity": 0,
+      "voteAverage": 7,
+      "voteCount": 10000,
+      "adult": false,
+      "runtime": 110,
+      "directorIds": [],
+      "directorNames": [],
+      "castIds": [],
+      "castNames": [],
+      "status": "skipped",
+      "updatedAt": "2026-04-04T10:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000008",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000008",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "2017-01-01",
+      "year": 2017,
+      "genreIds": [
+        706042993,
+        1710376287
+      ],
+      "originalLanguage": "en",
+      "languages": [
+        "en"
+      ],
+      "popularity": 0,
+      "voteAverage": 7,
+      "voteCount": 10000,
+      "adult": false,
+      "runtime": 110,
+      "directorIds": [],
+      "directorNames": [],
+      "castIds": [],
+      "castNames": [],
+      "status": "skipped",
+      "updatedAt": "2026-04-05T10:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000009",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000009",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "2014-01-01",
+      "year": 2014,
+      "genreIds": [
+        1009546686,
+        296249024
+      ],
+      "originalLanguage": "en",
+      "languages": [
+        "en"
+      ],
+      "popularity": 0,
+      "voteAverage": 7,
+      "voteCount": 10000,
+      "adult": false,
+      "runtime": 110,
+      "directorIds": [
+        4031413416
+      ],
+      "directorNames": [
+        "Christopher Nolan"
+      ],
+      "castIds": [],
+      "castNames": [],
+      "status": "watchlist",
+      "updatedAt": "2026-05-01T10:00:00.000Z"
+    }
+  ],
+  "genres": [
+    {
+      "id": 296249024,
+      "name": "Drama"
+    },
+    {
+      "id": 295333195,
+      "name": "Crime"
+    },
+    {
+      "id": 1710376287,
+      "name": "Thriller"
+    },
+    {
+      "id": 562735456,
+      "name": "Comedy"
+    },
+    {
+      "id": 692473144,
+      "name": "Romance"
+    },
+    {
+      "id": 842312536,
+      "name": "Mystery"
+    },
+    {
+      "id": 706042993,
+      "name": "Horror"
+    },
+    {
+      "id": 1009546686,
+      "name": "Sci-Fi"
+    },
+    {
+      "id": 494607613,
+      "name": "Action"
+    }
+  ],
+  "candidates": [
+    {
+      "id": "tt0000010",
+      "title": "Title tt0000010",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 1997,
+      "runtimeMinutes": 130,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 8.1,
+      "imdbVotes": 600000,
+      "directors": [
+        "David Fincher"
+      ],
+      "cast": [
+        "Morgan Freeman",
+        "Unknown Actor"
+      ],
+      "languages": [
+        "en"
+      ],
+      "genres": [
+        "Crime",
+        "Drama"
+      ]
+    },
+    {
+      "id": "tt0000011",
+      "title": "Title tt0000011",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 2019,
+      "runtimeMinutes": 92,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 6.5,
+      "imdbVotes": 4500,
+      "directors": [],
+      "cast": [],
+      "languages": [
+        "en"
+      ],
+      "genres": [
+        "Horror",
+        "Comedy"
+      ]
+    },
+    {
+      "id": "tt0000012",
+      "title": "Title tt0000012",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 2023,
+      "runtimeMinutes": 175,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 7.9,
+      "imdbVotes": 120,
+      "directors": [],
+      "cast": [],
+      "languages": [],
+      "genres": [
+        "Action"
+      ]
+    },
+    {
+      "id": "tt0000013",
+      "title": "Title tt0000013",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": null,
+      "runtimeMinutes": null,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": null,
+      "imdbVotes": null,
+      "directors": [],
+      "cast": [],
+      "languages": [],
+      "genres": []
+    },
+    {
+      "id": "tt0000014",
+      "title": "Title tt0000014",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 1999,
+      "runtimeMinutes": 139,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 8.8,
+      "imdbVotes": 2400000,
+      "directors": [
+        "David Fincher"
+      ],
+      "cast": [
+        "Brad Pitt",
+        "Edward Norton",
+        "Morgan Freeman"
+      ],
+      "languages": [
+        "fr"
+      ],
+      "genres": [
+        "Drama",
+        "Mystery",
+        "Horror"
+      ]
+    },
+    {
+      "id": "tt0000005",
+      "title": "Title tt0000005",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 2012,
+      "runtimeMinutes": 110,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 5.4,
+      "imdbVotes": 10000,
+      "directors": [],
+      "cast": [],
+      "languages": [
+        "en"
+      ],
+      "genres": [
+        "Horror"
+      ]
+    },
+    {
+      "id": "tt0000003",
+      "title": "Title tt0000003",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 2004,
+      "runtimeMinutes": 110,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 7,
+      "imdbVotes": 1234567,
+      "directors": [],
+      "cast": [],
+      "languages": [
+        "en"
+      ],
+      "genres": [
+        "Comedy",
+        "Romance"
+      ]
+    }
+  ],
+  "profile": {
+    "ratedCount": 5,
+    "watchedCount": 5,
+    "watchlistCount": 1,
+    "skippedCount": 3,
+    "globalAvg": 7.1,
+    "runtimeMean": 119,
+    "topGenres": [
+      {
+        "id": "296249024",
+        "name": "Drama",
+        "weight": 0.41,
+        "count": 2,
+        "avg": 9.8
+      },
+      {
+        "id": "295333195",
+        "name": "Crime",
+        "weight": 0.4,
+        "count": 2,
+        "avg": 9.5
+      },
+      {
+        "id": "842312536",
+        "name": "Mystery",
+        "weight": 0.25,
+        "count": 1,
+        "avg": 9.5
+      },
+      {
+        "id": "1710376287",
+        "name": "Thriller",
+        "weight": 0.23,
+        "count": 1,
+        "avg": 9
+      },
+      {
+        "id": "562735456",
+        "name": "Comedy",
+        "weight": -0.27,
+        "count": 1,
+        "avg": 4
+      },
+      {
+        "id": "692473144",
+        "name": "Romance",
+        "weight": -0.27,
+        "count": 1,
+        "avg": 4
+      }
+    ],
+    "topDecades": [
+      {
+        "id": "1990",
+        "name": "1990s",
+        "weight": 0.5,
+        "count": 3,
+        "avg": 9.5
+      },
+      {
+        "id": "2000",
+        "name": "2000s",
+        "weight": -0.27,
+        "count": 1,
+        "avg": 4
+      },
+      {
+        "id": "2010",
+        "name": "2010s",
+        "weight": -0.28,
+        "count": 1,
+        "avg": 3
+      }
+    ],
+    "topDirectors": [
+      {
+        "id": "3391003658",
+        "name": "David Fincher",
+        "weight": 0.38,
+        "count": 2,
+        "avg": 9.3
+      },
+      {
+        "id": "2563462868",
+        "name": "Frank Darabont",
+        "weight": 0.27,
+        "count": 1,
+        "avg": 10
+      },
+      {
+        "id": "92607633",
+        "name": "Some Director",
+        "weight": -0.27,
+        "count": 1,
+        "avg": 4
+      },
+      {
+        "id": "645044897",
+        "name": "Fright Maker",
+        "weight": -0.28,
+        "count": 1,
+        "avg": 3
+      }
+    ],
+    "topCast": [
+      {
+        "id": "2109879513",
+        "name": "Morgan Freeman",
+        "weight": 0.4,
+        "count": 2,
+        "avg": 9.5
+      },
+      {
+        "id": "1783829919",
+        "name": "Brad Pitt",
+        "weight": 0.38,
+        "count": 2,
+        "avg": 9.3
+      },
+      {
+        "id": "1315454370",
+        "name": "Tim Robbins",
+        "weight": 0.27,
+        "count": 1,
+        "avg": 10
+      },
+      {
+        "id": "126277728",
+        "name": "Edward Norton",
+        "weight": 0.25,
+        "count": 1,
+        "avg": 9.5
+      },
+      {
+        "id": "600638857",
+        "name": "Comic Actor",
+        "weight": -0.27,
+        "count": 1,
+        "avg": 4
+      }
+    ],
+    "topLanguages": [
+      {
+        "id": "en",
+        "name": "en",
+        "weight": 0.35,
+        "count": 4,
+        "avg": 8.1
+      },
+      {
+        "id": "es",
+        "name": "es",
+        "weight": -0.28,
+        "count": 1,
+        "avg": 3
+      }
+    ],
+    "recentGenreIds": [
+      296249024,
+      295333195,
+      706042993,
+      842312536
+    ],
+    "ready": true
+  },
+  "insights": [
+    "You score Drama / Crime / Mystery highest — those genres carry the most weight.",
+    "Your ratings lean 1990s and 2000s.",
+    "David Fincher is a strong signal (avg 9.3 across 2 films).",
+    "Lately your watch pattern has been clustering around Drama and Crime.",
+    "Typical runtime you finish: ~119 minutes. Community rating baseline vs you: 7.1/10."
+  ],
+  "hints": {
+    "genres": [
+      "Drama",
+      "Crime",
+      "Mystery"
+    ],
+    "directors": [
+      "David Fincher",
+      "Frank Darabont"
+    ],
+    "decades": [
+      1990
+    ]
+  },
+  "emptyInsights": [
+    "Rate a handful of movies you have already seen so Rescore can learn your taste."
+  ],
+  "ranked": {
+    "balanced": [
+      {
+        "imdbId": "tt0000014",
+        "match": 83.9,
+        "reasons": [
+          {
+            "label": "Public rating",
+            "detail": "8.8 from 2.4M votes",
+            "weight": 1
+          },
+          {
+            "label": "Runtime",
+            "detail": "139 min vs your ~119 min",
+            "weight": 0.69
+          },
+          {
+            "label": "Era",
+            "detail": "1990s",
+            "weight": 0.5
+          },
+          {
+            "label": "Director",
+            "detail": "David Fincher",
+            "weight": 0.38
+          }
+        ]
+      },
+      {
+        "imdbId": "tt0000010",
+        "match": 80.7,
+        "reasons": [
+          {
+            "label": "Runtime",
+            "detail": "130 min vs your ~119 min",
+            "weight": 0.9
+          },
+          {
+            "label": "Public rating",
+            "detail": "8.1 from 600k votes",
+            "weight": 0.79
+          },
+          {
+            "label": "Era",
+            "detail": "1990s",
+            "weight": 0.5
+          },
+          {
+            "label": "Genre taste",
+            "detail": "Crime, Drama",
+            "weight": 0.41
+          }
+        ]
+      },
+      {
+        "imdbId": "tt0000012",
+        "match": 69.8,
+        "reasons": [
+          {
+            "label": "Runtime",
+            "detail": "175 min vs your ~119 min",
+            "weight": -0.45
+          },
+          {
+            "label": "Public rating",
+            "detail": "7.9 from 120 votes",
+            "weight": 0.31
+          },
+          {
+            "label": "Watch pattern",
+            "detail": "Balanced against recent watches",
+            "weight": 0.04
+          },
+          {
+            "label": "Genre taste",
+            "detail": "Action",
+            "weight": 0
+          }
+        ]
+      },
+      {
+        "imdbId": "tt0000003",
+        "match": 69.4,
+        "reasons": [
+          {
+            "label": "Watch pattern",
+            "detail": "Balanced against recent watches",
+            "weight": -0.96
+          },
+          {
+            "label": "Runtime",
+            "detail": "110 min vs your ~119 min",
+            "weight": 0.94
+          },
+          {
+            "label": "Public rating",
+            "detail": "7.0 from 1.2M votes",
+            "weight": 0.33
+          },
+          {
+            "label": "Genre taste",
+            "detail": "Comedy, Romance clashes with your taste",
+            "weight": -0.27
+          }
+        ]
+      },
+      {
+        "imdbId": "tt0000013",
+        "match": 69.2,
+        "reasons": [
+          {
+            "label": "Public rating",
+            "detail": "0.0 from 0 votes",
+            "weight": 0.25
+          },
+          {
+            "label": "Watch pattern",
+            "detail": "Balanced against recent watches",
+            "weight": 0.04
+          },
+          {
+            "label": "Genre taste",
+            "detail": "Limited genre overlap",
+            "weight": 0
+          },
+          {
+            "label": "Era",
+            "detail": "Unknown year",
+            "weight": 0
+          }
+        ]
+      },
+      {
+        "imdbId": "tt0000011",
+        "match": 67,
+        "reasons": [
+          {
+            "label": "Runtime",
+            "detail": "92 min vs your ~119 min",
+            "weight": 0.5
+          },
+          {
+            "label": "Genre taste",
+            "detail": "Horror, Comedy clashes with your taste",
+            "weight": -0.28
+          },
+          {
+            "label": "Era",
+            "detail": "2010s",
+            "weight": -0.28
+          },
+          {
+            "label": "Public rating",
+            "detail": "6.5 from 4.5k votes",
+            "weight": 0.14
+          }
+        ]
+      },
+      {
+        "imdbId": "tt0000005",
+        "match": 60.1,
+        "reasons": [
+          {
+            "label": "Watch pattern",
+            "detail": "Balanced against recent watches",
+            "weight": -0.96
+          },
+          {
+            "label": "Runtime",
+            "detail": "110 min vs your ~119 min",
+            "weight": 0.94
+          },
+          {
+            "label": "Public rating",
+            "detail": "5.4 from 10k votes",
+            "weight": -0.29
+          },
+          {
+            "label": "Genre taste",
+            "detail": "Horror clashes with your taste",
+            "weight": -0.28
+          }
+        ]
+      }
+    ],
+    "same": [
+      {
+        "imdbId": "tt0000014",
+        "match": 84.5,
+        "reasons": [
+          {
+            "label": "Public rating",
+            "detail": "8.8 from 2.4M votes",
+            "weight": 1
+          },
+          {
+            "label": "Watch pattern",
+            "detail": "Continues your recent streak",
+            "weight": 0.92
+          },
+          {
+            "label": "Runtime",
+            "detail": "139 min vs your ~119 min",
+            "weight": 0.69
+          },
+          {
+            "label": "Era",
+            "detail": "1990s",
+            "weight": 0.5
+          }
+        ]
+      },
+      {
+        "imdbId": "tt0000010",
+        "match": 81.3,
+        "reasons": [
+          {
+            "label": "Watch pattern",
+            "detail": "Continues your recent streak",
+            "weight": 1
+          },
+          {
+            "label": "Runtime",
+            "detail": "130 min vs your ~119 min",
+            "weight": 0.9
+          },
+          {
+            "label": "Public rating",
+            "detail": "8.1 from 600k votes",
+            "weight": 0.79
+          },
+          {
+            "label": "Era",
+            "detail": "1990s",
+            "weight": 0.5
+          }
+        ]
+      },
+      {
+        "imdbId": "tt0000012",
+        "match": 69.7,
+        "reasons": [
+          {
+            "label": "Runtime",
+            "detail": "175 min vs your ~119 min",
+            "weight": -0.45
+          },
+          {
+            "label": "Public rating",
+            "detail": "7.9 from 120 votes",
+            "weight": 0.31
+          },
+          {
+            "label": "Watch pattern",
+            "detail": "Continues your recent streak",
+            "weight": -0.15
+          },
+          {
+            "label": "Genre taste",
+            "detail": "Action",
+            "weight": 0
+          }
+        ]
+      },
+      {
+        "imdbId": "tt0000003",
+        "match": 69.2,
+        "reasons": [
+          {
+            "label": "Watch pattern",
+            "detail": "Continues your recent streak",
+            "weight": -1.15
+          },
+          {
+            "label": "Runtime",
+            "detail": "110 min vs your ~119 min",
+            "weight": 0.94
+          },
+          {
+            "label": "Public rating",
+            "detail": "7.0 from 1.2M votes",
+            "weight": 0.33
+          },
+          {
+            "label": "Genre taste",
+            "detail": "Comedy, Romance clashes with your taste",
+            "weight": -0.27
+          }
+        ]
+      },
+      {
+        "imdbId": "tt0000013",
+        "match": 69.1,
+        "reasons": [
+          {
+            "label": "Public rating",
+            "detail": "0.0 from 0 votes",
+            "weight": 0.25
+          },
+          {
+            "label": "Watch pattern",
+            "detail": "Continues your recent streak",
+            "weight": -0.15
+          },
+          {
+            "label": "Genre taste",
+            "detail": "Limited genre overlap",
+            "weight": 0
+          },
+          {
+            "label": "Era",
+            "detail": "Unknown year",
+            "weight": 0
+          }
+        ]
+      },
+      {
+        "imdbId": "tt0000011",
+        "match": 67.2,
+        "reasons": [
+          {
+            "label": "Runtime",
+            "detail": "92 min vs your ~119 min",
+            "weight": 0.5
+          },
+          {
+            "label": "Watch pattern",
+            "detail": "Continues your recent streak",
+            "weight": 0.42
+          },
+          {
+            "label": "Genre taste",
+            "detail": "Horror, Comedy clashes with your taste",
+            "weight": -0.28
+          },
+          {
+            "label": "Era",
+            "detail": "2010s",
+            "weight": -0.28
+          }
+        ]
+      },
+      {
+        "imdbId": "tt0000005",
+        "match": 60.4,
+        "reasons": [
+          {
+            "label": "Runtime",
+            "detail": "110 min vs your ~119 min",
+            "weight": 0.94
+          },
+          {
+            "label": "Watch pattern",
+            "detail": "Continues your recent streak",
+            "weight": -0.58
+          },
+          {
+            "label": "Public rating",
+            "detail": "5.4 from 10k votes",
+            "weight": -0.29
+          },
+          {
+            "label": "Genre taste",
+            "detail": "Horror clashes with your taste",
+            "weight": -0.28
+          }
+        ]
+      }
+    ],
+    "diverse": [
+      {
+        "imdbId": "tt0000014",
+        "match": 83.1,
+        "reasons": [
+          {
+            "label": "Watch pattern",
+            "detail": "Surprise mix vs recent watches",
+            "weight": -1.13
+          },
+          {
+            "label": "Public rating",
+            "detail": "8.8 from 2.4M votes",
+            "weight": 1
+          },
+          {
+            "label": "Runtime",
+            "detail": "139 min vs your ~119 min",
+            "weight": 0.69
+          },
+          {
+            "label": "Era",
+            "detail": "1990s",
+            "weight": 0.5
+          }
+        ]
+      },
+      {
+        "imdbId": "tt0000010",
+        "match": 80.1,
+        "reasons": [
+          {
+            "label": "Runtime",
+            "detail": "130 min vs your ~119 min",
+            "weight": 0.9
+          },
+          {
+            "label": "Public rating",
+            "detail": "8.1 from 600k votes",
+            "weight": 0.79
+          },
+          {
+            "label": "Watch pattern",
+            "detail": "Surprise mix vs recent watches",
+            "weight": -0.7
+          },
+          {
+            "label": "Era",
+            "detail": "1990s",
+            "weight": 0.5
+          }
+        ]
+      },
+      {
+        "imdbId": "tt0000012",
+        "match": 69.9,
+        "reasons": [
+          {
+            "label": "Runtime",
+            "detail": "175 min vs your ~119 min",
+            "weight": -0.45
+          },
+          {
+            "label": "Public rating",
+            "detail": "7.9 from 120 votes",
+            "weight": 0.31
+          },
+          {
+            "label": "Watch pattern",
+            "detail": "Surprise mix vs recent watches",
+            "weight": 0.25
+          },
+          {
+            "label": "Genre taste",
+            "detail": "Action",
+            "weight": 0
+          }
+        ]
+      },
+      {
+        "imdbId": "tt0000003",
+        "match": 69.5,
+        "reasons": [
+          {
+            "label": "Runtime",
+            "detail": "110 min vs your ~119 min",
+            "weight": 0.94
+          },
+          {
+            "label": "Watch pattern",
+            "detail": "Surprise mix vs recent watches",
+            "weight": -0.75
+          },
+          {
+            "label": "Public rating",
+            "detail": "7.0 from 1.2M votes",
+            "weight": 0.33
+          },
+          {
+            "label": "Genre taste",
+            "detail": "Comedy, Romance clashes with your taste",
+            "weight": -0.27
+          }
+        ]
+      },
+      {
+        "imdbId": "tt0000013",
+        "match": 69.3,
+        "reasons": [
+          {
+            "label": "Public rating",
+            "detail": "0.0 from 0 votes",
+            "weight": 0.25
+          },
+          {
+            "label": "Watch pattern",
+            "detail": "Surprise mix vs recent watches",
+            "weight": 0.25
+          },
+          {
+            "label": "Genre taste",
+            "detail": "Limited genre overlap",
+            "weight": 0
+          },
+          {
+            "label": "Era",
+            "detail": "Unknown year",
+            "weight": 0
+          }
+        ]
+      },
+      {
+        "imdbId": "tt0000011",
+        "match": 66.7,
+        "reasons": [
+          {
+            "label": "Runtime",
+            "detail": "92 min vs your ~119 min",
+            "weight": 0.5
+          },
+          {
+            "label": "Watch pattern",
+            "detail": "Surprise mix vs recent watches",
+            "weight": -0.43
+          },
+          {
+            "label": "Genre taste",
+            "detail": "Horror, Comedy clashes with your taste",
+            "weight": -0.28
+          },
+          {
+            "label": "Era",
+            "detail": "2010s",
+            "weight": -0.28
+          }
+        ]
+      },
+      {
+        "imdbId": "tt0000005",
+        "match": 59.8,
+        "reasons": [
+          {
+            "label": "Watch pattern",
+            "detail": "Surprise mix vs recent watches",
+            "weight": -1.43
+          },
+          {
+            "label": "Runtime",
+            "detail": "110 min vs your ~119 min",
+            "weight": 0.94
+          },
+          {
+            "label": "Public rating",
+            "detail": "5.4 from 10k votes",
+            "weight": -0.29
+          },
+          {
+            "label": "Genre taste",
+            "detail": "Horror clashes with your taste",
+            "weight": -0.28
+          }
+        ]
+      }
+    ]
+  }
+}

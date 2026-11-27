@@ -1,0 +1,190 @@
+package app.rescore.domain
+
+import app.rescore.data.LibraryEntryDto
+import app.rescore.data.TitleDto
+import java.net.URLEncoder
+
+/** Port of apps/desktop/src/shared/movie.ts. */
+enum class WatchStatus(val wire: String, val label: String) {
+    WATCHED("watched", "Watched"),
+    WATCHLIST("watchlist", "Watchlist"),
+    SKIPPED("skipped", "Not for me");
+
+    companion object {
+        fun from(wire: String): WatchStatus =
+            entries.firstOrNull { it.wire == wire } ?: WATCHED
+    }
+}
+
+enum class TitleKind(val wire: String, val label: String, val singular: String) {
+    MOVIE("movie", "Movies", "Movie"),
+    TV("tv", "TV Series", "TV Series"),
+    MINISERIES("miniseries", "Mini-Series", "Mini-Series"),
+}
+
+enum class RankingMode(val wire: String, val label: String) {
+    BALANCED("balanced", "Balanced: taste plus a little recent context"),
+    SAME("same", "More of the same: lean into your current streak"),
+    DIVERSE("diverse", "Surprise me: downrank genres you just watched");
+
+    companion object {
+        fun from(wire: String?): RankingMode = entries.firstOrNull { it.wire == wire } ?: BALANCED
+    }
+}
+
+data class Genre(val id: Long, val name: String)
+
+data class MovieSummary(
+    val imdbId: String,
+    val titleKind: TitleKind,
+    val title: String,
+    val originalTitle: String? = null,
+    val overview: String = "",
+    val posterPath: String? = null,
+    val posterStatus: String = "pending",
+    val year: Int? = null,
+    val genreIds: List<Long> = emptyList(),
+    val genreNames: List<String> = emptyList(),
+    val originalLanguage: String = "",
+    val languages: List<String> = emptyList(),
+    val voteAverage: Double = 0.0,
+    val voteCount: Long = 0,
+    val runtime: Int? = null,
+    val certification: String? = null,
+    val directorIds: List<Long> = emptyList(),
+    val directorNames: List<String> = emptyList(),
+    val castIds: List<Long> = emptyList(),
+    val castNames: List<String> = emptyList(),
+) {
+    val releaseDate: String get() = year?.let { "$it-01-01" } ?: ""
+    val isMovie: Boolean get() = titleKind == TitleKind.MOVIE
+}
+
+data class LibraryEntry(
+    val movie: MovieSummary,
+    val status: WatchStatus,
+    val rating: Double? = null,
+    val ratedAt: String? = null,
+    val updatedAt: String,
+)
+
+data class RankReason(val label: String, val detail: String, val weight: Double)
+
+data class RankedMovie(
+    val movie: MovieSummary,
+    val match: Double = 0.0,
+    val reasons: List<RankReason> = emptyList(),
+)
+
+/** The desktop's name hash, so ids agree across both apps. */
+fun genreId(name: String): Long {
+    var hash = 7L
+    val lower = name.lowercase()
+    var index = 0
+    while (index < lower.length) {
+        val codePoint = lower.codePointAt(index)
+        // JS spreads a string by code point and reads each one's first unit.
+        hash = (hash * 31 + lower[index].code) and 0xFFFFFFFFL
+        index += Character.charCount(codePoint)
+    }
+    return hash
+}
+
+fun movieFromTitle(title: TitleDto): MovieSummary {
+    val kind = title.kind.lowercase()
+    val titleKind = when {
+        "mini" in kind -> TitleKind.MINISERIES
+        "tv" in kind || "series" in kind -> TitleKind.TV
+        else -> TitleKind.MOVIE
+    }
+    return MovieSummary(
+        imdbId = title.id.lowercase(),
+        titleKind = titleKind,
+        title = title.title,
+        originalTitle = title.originalTitle,
+        overview = title.synopsis ?: "",
+        posterPath = title.posterUrl,
+        posterStatus = title.posterStatus ?: if (title.posterUrl != null) "available" else "pending",
+        year = title.year,
+        genreIds = title.genres.map(::genreId),
+        genreNames = title.genres,
+        originalLanguage = title.languages.firstOrNull() ?: "",
+        languages = title.languages,
+        voteAverage = title.imdbRating ?: 0.0,
+        voteCount = title.imdbVotes ?: 0,
+        runtime = title.runtimeMinutes,
+        certification = title.certification?.ifEmpty { null },
+        directorIds = title.directors.map(::genreId),
+        directorNames = title.directors,
+        castIds = title.cast.map(::genreId),
+        castNames = title.cast,
+    )
+}
+
+fun libraryEntryFromDto(row: LibraryEntryDto): LibraryEntry = LibraryEntry(
+    movie = movieFromTitle(row.title),
+    status = WatchStatus.from(row.status),
+    rating = row.personalRating,
+    ratedAt = row.ratedAt,
+    updatedAt = row.updatedAt,
+)
+
+private fun ratingTenths(value: Double): Long = Math.round(value * 10)
+
+/** The desktop's sortMovies comparators. */
+fun sortRanked(movies: List<RankedMovie>, sortBy: String): List<RankedMovie> {
+    val byId = compareBy<RankedMovie> { it.movie.imdbId }
+    val comparator: Comparator<RankedMovie> = when (sortBy) {
+        "match" -> compareByDescending<RankedMovie> { it.match }
+            .thenByDescending { it.movie.voteAverage }
+            .thenByDescending { it.movie.voteCount }
+            .then(byId)
+        "vote_average.desc" -> compareByDescending<RankedMovie> { ratingTenths(it.movie.voteAverage) }
+            .thenByDescending { it.movie.voteCount }
+            .thenByDescending { it.movie.voteAverage }
+            .then(byId)
+        "vote_count.desc" -> compareByDescending<RankedMovie> { it.movie.voteCount }
+            .thenByDescending { it.movie.voteAverage }
+            .then(byId)
+        "popularity.desc" -> compareByDescending<RankedMovie> { it.movie.voteCount }.then(byId)
+        "primary_release_date.desc" -> compareByDescending<RankedMovie> { it.movie.releaseDate }.then(byId)
+        "primary_release_date.asc" -> compareBy<RankedMovie> { it.movie.releaseDate }.then(byId)
+        else -> return movies
+    }
+    return movies.sortedWith(comparator)
+}
+
+fun formatRuntime(minutes: Int?): String? {
+    if (minutes == null || minutes <= 0) return null
+    val hours = minutes / 60
+    val mins = minutes % 60
+    return when {
+        hours > 0 && mins > 0 -> "${hours}h ${mins}m"
+        hours > 0 -> "${hours}h"
+        else -> "${mins}m"
+    }
+}
+
+fun formatVotes(n: Long): String = when {
+    n >= 1_000_000 -> "${jsFixed(n / 1_000_000.0, 1)}M"
+    n >= 1_000 -> "${jsNumber(Math.round(n / 100.0) / 10.0)}k"
+    else -> "$n"
+}
+
+fun imdbUrl(imdbId: String): String = "https://www.imdb.com/title/$imdbId/"
+
+/**
+ * A TMDb poster at the given size, loaded through the catalogue's media
+ * route, which caches it and keeps TMDb calls on the API.
+ */
+fun posterUrl(path: String?, apiUrl: String, size: String = "w342"): String? {
+    if (path.isNullOrBlank() || apiUrl.isBlank()) return null
+    val tmdb = Regex("^https://(?:image|media)\\.tmdb\\.org/t/p/[^/]+(/.+)$").find(path)
+    val remote = when {
+        tmdb != null -> "https://image.tmdb.org/t/p/$size${tmdb.groupValues[1]}"
+        path.startsWith("http://") || path.startsWith("https://") -> return path
+        path.startsWith("/") -> "https://image.tmdb.org/t/p/$size$path"
+        else -> return null
+    }
+    return "${apiUrl.trimEnd('/')}/v1/media?src=${URLEncoder.encode(remote, "UTF-8")}"
+}
