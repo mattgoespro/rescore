@@ -10,6 +10,7 @@ import {
 } from "../services/ensure-catalog.js";
 import type { RatingsStore } from "../services/ratings-store.js";
 import type { HealthResponse } from "../types.js";
+import type { CatalogHealth } from "@rescore/core/wire";
 
 export function healthRouter(
   store: RatingsStore,
@@ -50,7 +51,7 @@ export function healthRouter(
       }),
       tmdbHydration: hydration,
     };
-    res.status(200).json(body);
+    res.status(200).json(body satisfies CatalogHealth);
   });
 
   return router;

@@ -1,6 +1,6 @@
 import { useEffect, useState, type JSX } from "react";
 import type { CatalogSource, Settings } from "../../../shared/settings";
-import type { DeviceList, PairingResult } from "../../../shared/devices";
+import type { DeviceList, PairingResult } from "@rescore/core/devices";
 import { errorMessage } from "../lib/error-message";
 import { cn } from "../lib/cn";
 import { btn, segmentedCell, segmentedGroup } from "../lib/ui";

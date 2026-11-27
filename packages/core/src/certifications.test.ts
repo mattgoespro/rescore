@@ -4,7 +4,7 @@ import {
   AGE_RATINGS,
   EQUIVALENT_RATINGS,
   equivalentRatings,
-} from "./certifications";
+} from "./certifications.js";
 
 // The catalogue's comparison (certificationKey in the API).
 const key = (rating: string) =>

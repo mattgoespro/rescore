@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { defaultFilters, type DiscoverFilters } from "./filters";
+import { defaultFilters, type DiscoverFilters } from "@rescore/core/filters";
 import {
   snapshotSearchHistory,
   applySearchHistory,

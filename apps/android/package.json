@@ -1,0 +1,13 @@
+{
+  "name": "@rescore/android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Rescore for Android, built with Gradle; npm scripts wrap the wrapper",
+  "scripts": {
+    "build": "node ../../scripts/gradle.mjs :app:assembleDebug",
+    "build:release": "node ../../scripts/gradle.mjs :app:assembleRelease",
+    "install:device": "node ../../scripts/gradle.mjs :app:installDebug",
+    "test": "node ../../scripts/gradle.mjs :app:testDebugUnitTest",
+    "lint": "node ../../scripts/gradle.mjs :app:lintDebug"
+  }
+}

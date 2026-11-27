@@ -4,7 +4,7 @@ import {
   normalizeThemeMode,
   type ThemeMode,
 } from "./appearance";
-import type { RankingMode } from "./ranking-types";
+import type { RankingMode } from "@rescore/core/ranking-types";
 
 export type { ThemeMode } from "./appearance";
 

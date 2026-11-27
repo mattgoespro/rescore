@@ -27,23 +27,34 @@ Revoking a device in desktop Settings locks it out at once.
 
 ## Build
 
-Needs Android Studio's JDK and Android SDK Platform 37.1.
+Needs Android Studio's JDK (or `JAVA_HOME`) and Android SDK Platform 37.1. From the
+repository root:
 
 ```powershell
-$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
-cd apps\android
-.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug
-adb install -r app\build\outputs\apk\debug\app-debug.apk
+npm run build:android
+npm run install:android
+npm run test:android
 ```
+
+The npm scripts run the Gradle wrapper through `scripts/gradle.mjs`; Gradle
+directly (`.\gradlew.bat :app:assembleDebug` in this folder) works too.
 
 An emulator reaches the PC's loopback at `10.0.2.2`, so
 `http://10.0.2.2:3848` with a paired key works without opening the firewall.
 
 ## Shared with desktop
 
-`app/src/main/assets/rescore-shared.json` (languages, age ratings, sort options,
-default filters) and `app/src/test/resources/ranking-parity.json` are written
-by `npm run export:android --workspace=rescore` from the desktop sources. The
-desktop's `android-export.test.ts` fails when they are stale, and
-`RankingParityTest` checks the Kotlin ranker (`domain/Ranking.kt`) gives the
-desktop ranker's matches, reasons and profile in every ranking mode.
+Nothing here is a hand copy of the shared core (`packages/core`).
+`npm run generate:android` writes:
+
+- `generated/Wire.kt`: the API's JSON as kotlinx.serialization classes, from
+  `packages/core/src/wire.ts`.
+- `generated/SharedTables.kt`: languages, language aliases, age ratings, sort
+  options and default filters.
+- `generated/RankingConstants.kt`: the ranker's weights and thresholds.
+- `src/test/resources/ranking-parity.json`: the TypeScript ranker's answers
+  for a fixed library.
+
+The core's `android.test.ts` fails when these fall behind, and
+`RankingParityTest` checks that the Kotlin ranker (`domain/Ranking.kt`) gives
+the TypeScript ranker's matches, reasons and profile in every ranking mode.

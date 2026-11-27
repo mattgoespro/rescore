@@ -7,8 +7,8 @@ import {
   languageQueryCodes,
   searchLanguages,
 } from "./languages.js";
-import { IMDB_LANGUAGES } from "./imdb-languages";
-import type { DiscoverFilters } from "./filters";
+import { IMDB_LANGUAGES } from "./imdb-languages.js";
+import type { DiscoverFilters } from "./filters.js";
 
 test("language search prefers a name or code prefix", () => {
   assert.equal(searchLanguages("fr")[0]?.name, "French");

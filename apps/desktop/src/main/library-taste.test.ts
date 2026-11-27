@@ -1,11 +1,11 @@
-import { defaultFilters } from "../shared/filters";
+import { defaultFilters } from "@rescore/core/filters";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   createLibraryTasteWorkflow,
   type LibraryCatalogue,
 } from "./library-taste";
-import { movieFromTitle } from "../shared/movie";
+import { movieFromTitle } from "@rescore/core/movie";
 import type { LibraryEntry } from "../shared/types";
 const movie = movieFromTitle({
   id: "tt1",

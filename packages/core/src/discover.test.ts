@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { defaultFilters } from "../shared/filters";
-import type { RankedMovie } from "../shared/ranking-types";
+import { defaultFilters } from "./filters.js";
+import type { RankedMovie } from "./ranking-types.js";
 import {
   DISCOVER_PAGE_SIZE,
   discoverQueryParams,
   loadDiscoverSlice,
-} from "./discover-slice";
+} from "./discover.js";
 
 test("discover query omits the rating ceiling and fixes the page size", () => {
   const params = discoverQueryParams(

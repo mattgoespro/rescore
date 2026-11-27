@@ -1,49 +1,12 @@
-export type LibraryStatus = "watched" | "watchlist" | "skipped";
-
-export interface TitleDto {
-  id: string;
-  title: string;
-  originalTitle: string | null;
-  kind: string;
-  year: number | null;
-  runtimeMinutes: number | null;
-  synopsis: string | null;
-  posterUrl: string | null;
-  posterStatus?: "pending" | "available" | "unavailable";
-  certification: string | null;
-  imdbRating: number | null;
-  imdbVotes: number | null;
-  genres: string[];
-  directors: string[];
-  cast: string[];
-  languages: string[];
-}
-
-export interface TitleListResponse {
-  data: TitleDto[];
-  pagination: {
-    page: number;
-    pageSize: number;
-    total: number | null;
-    totalPages: number | null;
-    nextCursor: string | null;
-  };
-}
-
-export interface FacetsResponse {
-  genres: Array<{ value: string; count: number }>;
-  kinds: Array<{ value: string; count: number }>;
-  years: { min: number | null; max: number | null };
-}
-
-export interface LibraryEntryDto {
-  title: TitleDto;
-  status: LibraryStatus;
-  personalRating: number | null;
-  ratedAt?: string | null;
-  note: string | null;
-  updatedAt: string;
-}
+// The JSON the API answers with is defined once in the shared core.
+export type {
+  FacetsResponse,
+  ForYouResponse,
+  LibraryEntryDto,
+  LibraryStatus,
+  TitleDto,
+  TitleListResponse,
+} from "@rescore/core/wire";
 
 export interface ImportStatusDto {
   id: string;
@@ -53,8 +16,4 @@ export interface ImportStatusDto {
   finishedAt: string | null;
   importedTitles: number;
   message: string | null;
-}
-
-export interface ForYouResponse {
-  candidates: TitleDto[];
 }

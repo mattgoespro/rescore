@@ -6,7 +6,7 @@ import {
   whenCatalogConnectionOpen,
 } from "./catalog-connection";
 import QRCode from "qrcode";
-import { pairingUri } from "../shared/devices";
+import { pairingUri } from "@rescore/core/devices";
 import { remoteCatalog } from "../shared/settings";
 import { sendToWindow } from "./window-lifecycle";
 import { catalogOwner, catalogUrlChangeAllowed } from "./catalog-owner";
@@ -28,7 +28,7 @@ import {
 } from "../shared/types";
 import { CatalogClient } from "./catalog-client";
 import type { CatalogRuntime } from "./catalog-runtime";
-import { parseImdbRatingsCsv } from "./csv";
+import { parseImdbRatingsCsv } from "@rescore/core/imdb-csv";
 import {
   clearImdbWatchedSession,
   scrapeImdbCheckins,

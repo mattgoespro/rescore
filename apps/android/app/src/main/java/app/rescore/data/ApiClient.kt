@@ -1,5 +1,15 @@
 package app.rescore.data
 
+import app.rescore.generated.CatalogHealth
+import app.rescore.generated.FacetsResponse
+import app.rescore.generated.ForYouResponse
+import app.rescore.generated.LibraryEntryDto
+import app.rescore.generated.LibraryListResponse
+import app.rescore.generated.MediaFill
+import app.rescore.generated.MediaFillResponse
+import app.rescore.generated.TitleDto
+import app.rescore.generated.TitleListResponse
+import app.rescore.generated.TitleResponse
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -47,7 +57,7 @@ class ApiClient(val connection: Connection, http: OkHttpClient) {
     // A media fill waits on TMDb lookups for up to 40 titles.
     private val fills = reads.newBuilder().readTimeout(60, TimeUnit.SECONDS).build()
 
-    suspend fun health(): HealthResponse = get("health")
+    suspend fun health(): CatalogHealth = get("health")
 
     suspend fun titles(params: List<Pair<String, String>>): TitleListResponse = get("v1/titles", params)
 

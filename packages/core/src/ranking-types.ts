@@ -1,4 +1,4 @@
-import type { MovieSummary } from "./movie";
+import type { MovieSummary } from "./movie.js";
 
 export type RankingMode = "balanced" | "same" | "diverse";
 

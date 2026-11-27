@@ -1,5 +1,5 @@
-import type { LibraryEntryDto } from "../shared/catalog-dto";
-import { movieFromTitle, type LibraryEntry } from "../shared/movie";
+import type { LibraryEntryDto } from "@rescore/core/wire";
+import { movieFromTitle, type LibraryEntry } from "@rescore/core/movie";
 
 export function libraryEntryFromDto(row: LibraryEntryDto): LibraryEntry {
   const movie = movieFromTitle(row.title);

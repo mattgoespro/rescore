@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { LibraryEntry } from "../shared/movie";
+import type { LibraryEntry } from "@rescore/core/movie";
 import {
   buildProfile,
   publicProfile,
   tasteRanked,
   tasteReady,
-} from "./ranking";
+} from "@rescore/core/ranking";
 import { createTasteCache, withLibraryWrite } from "./taste-cache";
 
 test("invalidated in-flight reads cannot restore stale taste or clear a newer load", async () => {

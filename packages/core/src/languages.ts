@@ -1,4 +1,4 @@
-import { IMDB_LANGUAGES, type ImdbLanguageCode } from "./imdb-languages";
+import { IMDB_LANGUAGES, type ImdbLanguageCode } from "./imdb-languages.js";
 
 // Retain TMDb identifiers and saved filters that differ from IMDb's vocabulary.
 export const COMPATIBILITY_LANGUAGE_CODES = [

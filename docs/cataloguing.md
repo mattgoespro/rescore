@@ -475,13 +475,13 @@ Tie-breaker always: `t.id ASC`. Order is `ASC` only when `query.order` uppercase
 After a successful discover:
 
 1. Discover itself requests no media. The renderer's visible-media hook sends the IMDb ids on screen to `POST /v1/catalog/fill` (through `catalog:fillMedia`), which hydrates up to 40 of them ahead of background work and answers with what it found.
-2. If `sortBy === "match"` **and** taste profile `ratedCount >= 3`, re-sort the **current page** with `scoreMovie` / `sortMovies("match")` in `apps/desktop/src/main/ranking.ts`. Library and genre facets for match-sort are cached in desktop main until a library upsert/remove/clear. Do not reimplement ranking here. If `ratedCount < 3`, return API vote-desc order unchanged.
+2. If `sortBy === "match"` **and** taste profile `ratedCount >= 3`, re-sort the **current page** with `scoreMovie` / `sortMovies("match")` in `packages/core/src/ranking.ts`. Library and genre facets for match-sort are cached in desktop main until a library upsert/remove/clear. Do not reimplement ranking here. If `ratedCount < 3`, return API vote-desc order unchanged.
 
 Network-down (`CatalogError.status === 0`) on discover returns empty `{ page: 1, totalPages: 0, totalResults: 0, results: [] }` instead of throwing.
 
 ### 6.9 For You catalogue query (not ranking)
 
-`GET /v1/for-you?limit=&genre=&director=&decade=` (limit default 80, max 120) returns `{ candidates }`; the desktop ranks them with the taste profile it already holds. The desktop sends what the user's ratings favour, from `forYouHints` in `apps/desktop/src/main/ranking.ts`: up to 3 genres, 5 director names and 3 decades whose taste weight is positive, and none until the taste model is ready. Each hint repeats its parameter (`director` never splits on commas). Candidates are the union, without duplicates, of up to three pools, each excluding watched and skipped titles:
+`GET /v1/for-you?limit=&genre=&director=&decade=` (limit default 80, max 120) returns `{ candidates }`; the desktop ranks them with the taste profile it already holds. The desktop sends what the user's ratings favour, from `forYouHints` in `packages/core/src/ranking.ts`: up to 3 genres, 5 director names and 3 decades whose taste weight is positive, and none until the taste model is ready. Each hint repeats its parameter (`director` never splits on commas). Candidates are the union, without duplicates, of up to three pools, each excluding watched and skipped titles:
 
 1. **Popular:** `imdb_votes >= 5000`, ordered by `imdb_votes DESC, id`, `LIMIT limit`.
 2. **Taste** (with `genre` or `decade`): `imdb_votes >= 5000`, `genre_mask` matching any genre, `year` inside any decade, ordered by `imdb_rating DESC, id`, `LIMIT limit`. It names every kind and `INDEXED BY titles_kind_votes_cover_idx`, so each kind reads one index range and never the table (about 5 ms on a 480k-title catalogue).

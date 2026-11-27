@@ -1,11 +1,8 @@
-import { equivalentRatings } from "../shared/certifications";
-import { languageQueryCodes } from "../shared/languages";
-import type {
-  DiscoverFilters,
-  PagedMovies,
-  RankedMovie,
-} from "../shared/types";
-import { tasteRanked } from "./ranking";
+import { equivalentRatings } from "./certifications.js";
+import type { DiscoverFilters } from "./filters.js";
+import { languageQueryCodes } from "./languages.js";
+import type { PagedMovies, RankedMovie } from "./ranking-types.js";
+import { tasteRanked } from "./ranking.js";
 
 export const DISCOVER_PAGE_SIZE = 40;
 

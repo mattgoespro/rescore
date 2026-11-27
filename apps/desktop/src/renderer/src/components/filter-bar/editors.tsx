@@ -1,12 +1,9 @@
 import { useCallback, useMemo, useState, type JSX } from "react";
-import { languageName, searchLanguages } from "../../../../shared/languages";
+import { languageName, searchLanguages } from "@rescore/core/languages";
 import type { DiscoverFilters, Genre } from "../../../../shared/types";
 import { mediaTypeOf } from "../../../../shared/types";
 import type { FilterFieldId } from "../../lib/filter-fields";
-import {
-  AGE_RATINGS,
-  EQUIVALENT_RATINGS,
-} from "../../../../shared/certifications";
+import { AGE_RATINGS, EQUIVALENT_RATINGS } from "@rescore/core/certifications";
 import { btn, chipClass } from "../../lib/ui";
 import GenreChips from "../filter-panel/genre-chips";
 import { YEAR_CEILING } from "../filter-panel/constants";

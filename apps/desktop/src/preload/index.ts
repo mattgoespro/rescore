@@ -20,7 +20,7 @@ import type {
 } from "../shared/types";
 import type { SearchHistoryInput } from "../shared/search-history";
 import type { ServiceLogRead } from "../shared/service-log";
-import type { DeviceList, PairingResult } from "../shared/devices";
+import type { DeviceList, PairingResult } from "@rescore/core/devices";
 
 const api = {
   backgroundService: {

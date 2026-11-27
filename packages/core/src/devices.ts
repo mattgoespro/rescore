@@ -1,18 +1,6 @@
-/** A device allowed to call this PC's catalogue over the network. */
-export interface PairedDevice {
-  id: string;
-  name: string;
-  createdAt: string;
-}
+import type { NetworkAccess, PairedDevice } from "./wire.js";
 
-/** The catalogue's listener for paired devices. */
-export interface NetworkAccess {
-  /** 0 when network access is turned off. */
-  port: number;
-  listening: boolean;
-  /** Addresses on this PC's networks, such as http://192.168.1.20:3848. */
-  urls: string[];
-}
+export type { NetworkAccess, PairedDevice };
 
 export interface DeviceList {
   devices: PairedDevice[];

@@ -21,9 +21,7 @@ import okhttp3.OkHttpClient
 /** Everything the screens share, built once per process. */
 class AppContainer(context: Context) {
     val settings = SettingsStore(context)
-    val shared: SharedData = SharedData.parse(
-        context.assets.open("rescore-shared.json").bufferedReader().use { it.readText() },
-    )
+    val shared: SharedData = SharedData.generated()
 
     @Volatile
     private var connection = Connection("", "")

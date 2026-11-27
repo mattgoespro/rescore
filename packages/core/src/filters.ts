@@ -1,6 +1,6 @@
-import type { TitleKind } from "./movie";
-import type { AgeRating } from "./certifications";
-import type { LanguageCode } from "./languages";
+import type { TitleKind } from "./movie.js";
+import type { AgeRating } from "./certifications.js";
+import type { LanguageCode } from "./languages.js";
 
 export type AppView = "discover" | "foryou" | "library" | "settings";
 

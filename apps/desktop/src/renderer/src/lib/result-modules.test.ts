@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createDiscoverResults } from "./discover-results";
 import { createForYouResults } from "./for-you-results";
-import { defaultFilters } from "../../../shared/filters";
+import { defaultFilters } from "@rescore/core/filters";
 import type { PagedMovies, ForYouResult } from "../../../shared/types";
 const page = (id: string, cursor: string | null = null): PagedMovies => ({
   page: 1,

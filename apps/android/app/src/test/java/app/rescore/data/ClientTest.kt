@@ -15,7 +15,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
-import java.io.File
 
 class ClientTest {
     private val server = MockWebServer()
@@ -31,7 +30,13 @@ class ClientTest {
 
     @Test
     fun everyRequestCarriesTheDeviceKey() = runTest {
-        server.enqueue(MockResponse.Builder().body("""{"ready":true,"titleCount":5,"catalogUsable":true}""").build())
+        server.enqueue(
+            MockResponse.Builder().body(
+                """{"ok":true,"ready":true,"building":false,"catalogPhase":"ready","catalogMessage":"",
+                "catalogError":null,"titleCount":5,"catalogUsable":true,"tmdbHydration":{"processed":0,
+                "total":0,"percent":0,"complete":true,"message":""},"ratingsCount":5}""",
+            ).build(),
+        )
         val health = client().health()
         assertEquals(5L, health.titleCount)
         assertEquals("Bearer rsk_test", server.takeRequest().headers["Authorization"])
@@ -84,8 +89,8 @@ class ClientTest {
 
     @Test
     fun discoverQueriesMatchTheDesktopParameters() {
-        val shared = SharedData.parse(File("src/main/assets/rescore-shared.json").readText())
-        val filters = DiscoverFilters.defaults(shared).copy(
+        val shared = SharedData.generated()
+        val filters = DiscoverFilters.defaults().copy(
             query = " heat ",
             genres = setOf("Drama", "Crime"),
             languages = setOf("cn"),

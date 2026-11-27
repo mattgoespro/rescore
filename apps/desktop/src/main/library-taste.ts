@@ -1,5 +1,5 @@
 import type { CatalogClient } from "./catalog-client";
-import { loadDiscoverSlice } from "./discover-slice";
+import { loadDiscoverSlice } from "@rescore/core/discover";
 import { createTasteCache, withLibraryWrite } from "./taste-cache";
 import {
   buildProfile,
@@ -8,8 +8,8 @@ import {
   publicProfile,
   scoreMovie,
   tasteRanked,
-} from "./ranking";
-import { movieFromTitle } from "../shared/movie";
+} from "@rescore/core/ranking";
+import { movieFromTitle } from "@rescore/core/movie";
 import {
   sortMovies,
   titleKey,
@@ -22,7 +22,7 @@ import {
   type RankedMovie,
   type WatchStatus,
 } from "../shared/types";
-import type { ImdbCsvRow } from "./csv";
+import type { ImdbCsvRow } from "@rescore/core/imdb-csv";
 
 export type LibraryCatalogue = Pick<
   CatalogClient,

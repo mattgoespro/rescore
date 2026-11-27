@@ -140,12 +140,12 @@ fun SettingsScreen(model: SettingsViewModel) {
         state.health?.let { health ->
             val count = NumberFormat.getIntegerInstance().format(health.titleCount)
             Text(
-                health.catalogMessage?.takeIf { it.isNotBlank() }
+                health.catalogMessage.takeIf { it.isNotBlank() }
                     ?: if (health.catalogUsable) "Connected. $count titles." else "Connected. The catalogue is still building.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (health.catalogError != null) MaterialTheme.colorScheme.error else OkColor,
             )
-            health.tmdbHydration?.takeIf { !it.complete && it.total > 0 }?.let {
+            health.tmdbHydration.takeIf { !it.complete && it.total > 0 }?.let {
                 Text(
                     "Posters and synopses: ${it.percent.toInt()}% of ${NumberFormat.getIntegerInstance().format(it.total)}",
                     style = MaterialTheme.typography.bodySmall,

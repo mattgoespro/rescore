@@ -6,12 +6,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.rescore.AppContainer
 import app.rescore.data.AppSettings
-import app.rescore.data.HealthResponse
 import app.rescore.data.ImportProgress
-import app.rescore.data.MediaFill
 import app.rescore.data.ThemeMode
 import app.rescore.data.parseImdbRatingsCsv
 import app.rescore.domain.DiscoverFilters
+import app.rescore.generated.CatalogHealth
+import app.rescore.generated.MediaFill
 import app.rescore.domain.Genre
 import app.rescore.domain.LibraryEntry
 import app.rescore.domain.MovieSummary
@@ -75,7 +75,7 @@ data class DiscoverState(
 )
 
 class DiscoverViewModel(private val app: AppContainer) : ViewModel() {
-    private val _state = MutableStateFlow(DiscoverState(DiscoverFilters.defaults(app.shared)))
+    private val _state = MutableStateFlow(DiscoverState(DiscoverFilters.defaults()))
     val state: StateFlow<DiscoverState> = _state.asStateFlow()
     private val _genres = MutableStateFlow<List<Genre>>(emptyList())
     val genres: StateFlow<List<Genre>> = _genres.asStateFlow()
@@ -109,7 +109,7 @@ class DiscoverViewModel(private val app: AppContainer) : ViewModel() {
         search(if (debounce) 350 else 0)
     }
 
-    fun reset() = update(DiscoverFilters.defaults(app.shared))
+    fun reset() = update(DiscoverFilters.defaults())
 
     fun search(delayMs: Long = 0) {
         val ticket = ++generation
@@ -315,7 +315,7 @@ class TitleViewModel(private val app: AppContainer, private val imdbId: String) 
 }
 
 data class SettingsState(
-    val health: HealthResponse? = null,
+    val health: CatalogHealth? = null,
     val checking: Boolean = false,
     val connectionError: String = "",
     val progress: ImportProgress? = null,

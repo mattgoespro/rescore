@@ -1,6 +1,9 @@
 import { libraryEntryFromDto } from "./catalog-mapping";
 import { catalogFetch, systemResumes } from "./catalog-connection";
-import { discoverHasAnotherPage, discoverQueryParams } from "./discover-slice";
+import {
+  discoverHasAnotherPage,
+  discoverQueryParams,
+} from "@rescore/core/discover";
 import type {
   DiscoverFilters,
   Genre,
@@ -17,14 +20,14 @@ import type {
   LibraryEntryDto,
   TitleDto,
   TitleListResponse,
-} from "../shared/catalog-dto";
-import { genreId, movieFromTitle } from "../shared/movie";
+} from "@rescore/core/wire";
+import { genreId, movieFromTitle } from "@rescore/core/movie";
 import type {
   DeviceList,
   NetworkAccess,
   PairedDevice,
   PairingResult,
-} from "../shared/devices";
+} from "@rescore/core/devices";
 
 type QueryValue = string | number | ReadonlyArray<string | number> | undefined;
 

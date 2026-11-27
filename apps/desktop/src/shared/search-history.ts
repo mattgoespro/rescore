@@ -1,4 +1,4 @@
-import { isAgeRating } from "./certifications";
+import { isAgeRating } from "@rescore/core/certifications";
 import {
   defaultFilters,
   SORT_OPTIONS,
@@ -9,7 +9,7 @@ import {
   type SearchHistoryGenre,
   type TitleKind,
 } from "./types";
-import { isLanguageCode } from "./languages";
+import { isLanguageCode } from "@rescore/core/languages";
 
 export const SEARCH_HISTORY_LIMIT = 16;
 

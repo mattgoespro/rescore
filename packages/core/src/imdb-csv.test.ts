@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseImdbRatingsCsv, parseRatingDate } from "./csv";
+import { parseImdbRatingsCsv, parseRatingDate } from "./imdb-csv.js";
 
 test("IMDb imports normalize rating dates without using CSV order as history", () => {
   const rows = parseImdbRatingsCsv(

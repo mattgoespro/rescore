@@ -1,6 +1,6 @@
 export type { ThemeMode } from "./appearance";
-export type { LanguageCode } from "./languages";
-export type { ImdbLanguageCode } from "./imdb-languages";
+export type { LanguageCode } from "@rescore/core/languages";
+export type { ImdbLanguageCode } from "@rescore/core/imdb-languages";
 export type {
   CastMember,
   Genre,
@@ -13,7 +13,7 @@ export type {
   TitleKind,
   WatchProvider,
   WatchStatus,
-} from "./movie";
+} from "@rescore/core/movie";
 export {
   formatRuntime,
   formatSeasons,
@@ -24,19 +24,19 @@ export {
   titleKey,
   titleKindLabel,
   yearOf,
-} from "./movie";
+} from "@rescore/core/movie";
 export type {
   AppView,
   DiscoverFilters,
   SearchHistoryEntry,
   SearchHistoryGenre,
-} from "./filters";
+} from "@rescore/core/filters";
 export {
   TITLE_KIND_OPTIONS,
   SORT_OPTIONS,
   defaultFilters,
   matchesRatingFilters,
-} from "./filters";
+} from "@rescore/core/filters";
 export { posterUrl, setMediaProxyOrigin } from "./posters";
 export type {
   CatalogDownloadProgress,
@@ -54,8 +54,8 @@ export type {
   RankingMode,
   RankReason,
   TasteProfile,
-} from "./ranking-types";
-export { applyMovieEnrichment } from "./ranking-types";
+} from "@rescore/core/ranking-types";
+export { applyMovieEnrichment } from "@rescore/core/ranking-types";
 export type { Settings } from "./settings";
 export type { ImdbAuthStatus } from "./imdb-auth";
 export {

@@ -2,6 +2,7 @@
   "name": "rescore-monorepo",
   "private": true,
   "workspaces": [
+    "packages/*",
     "apps/*"
   ],
   "scripts": {
@@ -13,13 +14,18 @@
     "test": "npm run test --workspaces --if-present",
     "build": "npm run build --workspace=rescore",
     "build:win": "npm run build:win --workspace=rescore",
+    "build:android": "npm run build --workspace=@rescore/android",
+    "build:android:release": "npm run build:release --workspace=@rescore/android",
+    "install:android": "npm run install:device --workspace=@rescore/android",
+    "test:android": "npm run test --workspace=@rescore/android",
+    "generate:android": "npm run generate:android --workspace=@rescore/core",
     "lint": "eslint . --max-warnings 0",
-    "format:check": "prettier --check {apps,scripts}/**/*.{js,jsx,ts,tsx,json,css}",
+    "format:check": "prettier --check {apps,packages,scripts}/**/*.{js,jsx,ts,tsx,json,css}",
     "check": "npm run lint && npm run format:check && npm run typecheck && npm run test",
     "validate:ratings": "tsx scripts/validate-ratings.ts",
     "build:catalog": "npm run build:catalog --workspace=@rescore/api",
     "enrich:posters": "npm run enrich:posters --workspace=@rescore/api",
-    "format:prettier": "prettier --write {apps,scripts}/**/*.{js,jsx,ts,tsx,json,css}"
+    "format:prettier": "prettier --write {apps,packages,scripts}/**/*.{js,jsx,ts,tsx,json,css}"
   },
   "devDependencies": {
     "concurrently": "^9.2.1",

@@ -1,4 +1,4 @@
-import { languageName } from "../../../shared/languages";
+import { languageName } from "@rescore/core/languages";
 import type { DiscoverFilters, Genre } from "../../../shared/types";
 import { defaultFilters, mediaTypeOf } from "../../../shared/types";
 import {

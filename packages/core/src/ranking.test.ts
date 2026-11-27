@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { LibraryEntry } from "../shared/types";
-import { buildProfile, forYouHints } from "./ranking";
+import type { LibraryEntry } from "./movie.js";
+import { buildProfile, forYouHints } from "./ranking.js";
 
 function rated(
   id: number,

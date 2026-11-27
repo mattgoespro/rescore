@@ -57,7 +57,7 @@ const rendererGuards = [
 
 export default defineConfig([
   {
-    files: ["apps/**/*.{ts,tsx}"],
+    files: ["{apps,packages}/**/*.{ts,tsx}"],
   },
   ...tseslint.configs.recommended,
   {
@@ -70,9 +70,29 @@ export default defineConfig([
     },
   },
   {
-    files: ["apps/*/src/**/*.{ts,tsx}"],
+    files: ["{apps,packages}/*/src/**/*.{ts,tsx}"],
     ignores: ["**/*.test.ts"],
     rules: { "no-restricted-syntax": ["error", ...textGuards] },
+  },
+  {
+    // The packaged API runtime ships without the shared core, which is
+    // TypeScript source: the API takes types from it, never values.
+    files: ["apps/api/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@rescore/core", "@rescore/core/*"],
+              allowTypeImports: true,
+              message:
+                "The API may import only types from @rescore/core; its packaged runtime does not include the core.",
+            },
+          ],
+        },
+      ],
+    },
   },
   {
     files: ["apps/desktop/src/renderer/**/*.{ts,tsx}"],
@@ -101,7 +121,7 @@ export default defineConfig([
     },
   },
   {
-    ignores: ["node_modules", "**/out", "apps/**/*.js"],
+    ignores: ["node_modules", "**/out", "apps/**/*.js", "apps/android/**"],
   },
   {
     ...tailwindcss.configs.recommended,

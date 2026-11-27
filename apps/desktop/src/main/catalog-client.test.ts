@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CatalogClient } from "./catalog-client";
 import { noteSystemResume } from "./catalog-connection";
-import { movieFromTitle } from "../shared/movie";
+import { movieFromTitle } from "@rescore/core/movie";
 
 test("watched writes omit absent scores and pass imported dates through to the API", async () => {
   const fetch = globalThis.fetch;

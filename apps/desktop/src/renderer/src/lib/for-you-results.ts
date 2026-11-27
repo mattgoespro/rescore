@@ -4,7 +4,7 @@ import type {
   LibraryEntry,
   RankedMovie,
 } from "../../../shared/types";
-import { titleKey } from "../../../shared/movie";
+import { titleKey } from "@rescore/core/movie";
 
 export function createForYouResults(request: () => Promise<ForYouResult>) {
   let snapshot = {

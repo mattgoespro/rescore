@@ -1,19 +1,17 @@
 package app.rescore.domain
 
+import app.rescore.generated.SharedTables
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import java.time.Year
 
-/** Tables generated from the desktop sources (npm run export:android). */
-@Serializable
-data class SharedData(
+/** The Discover tables generated from the shared core (SharedTables). */
+class SharedData(
     val languages: List<LanguageOption>,
     val languageAliases: Map<String, List<String>>,
     val ageRatings: List<AgeRatingOption>,
     val sortOptions: List<SortOption>,
-    val defaultFilters: SharedDefaults,
 ) {
-    private val names by lazy { languages.associate { it.id to it.name } }
+    private val names = languages.associate { it.id to it.name }
 
     fun languageName(code: String): String = names[code.lowercase()] ?: code.uppercase()
 
@@ -33,31 +31,22 @@ data class SharedData(
     }
 
     companion object {
-        fun parse(text: String): SharedData = Json { ignoreUnknownKeys = true }.decodeFromString(text)
+        fun generated(): SharedData = SharedData(
+            languages = SharedTables.languages.map { (id, name) -> LanguageOption(id, name) },
+            languageAliases = SharedTables.languageAliases,
+            ageRatings = SharedTables.ageRatings.map { (id, equivalents) -> AgeRatingOption(id, equivalents) },
+            sortOptions = SharedTables.sortOptions.map { (value, label) -> SortOption(value, label) },
+        )
     }
 }
 
-@Serializable
 data class LanguageOption(val id: String, val name: String)
 
-@Serializable
 data class AgeRatingOption(val id: String, val equivalents: List<String>)
 
-@Serializable
 data class SortOption(val value: String, val label: String)
 
-@Serializable
-data class SharedDefaults(
-    val titleKind: String,
-    val yearMin: Int?,
-    val ratingMin: Double,
-    val voteCountMin: Long,
-    val excludeLanguages: List<String>,
-    val sortBy: String,
-    val hideWatched: Boolean,
-)
-
-/** Port of DiscoverFilters (apps/desktop/src/shared/filters.ts). */
+/** Port of DiscoverFilters (packages/core/src/filters.ts). */
 @Serializable
 data class DiscoverFilters(
     val query: String = "",
@@ -81,28 +70,28 @@ data class DiscoverFilters(
     val hideMissingSynopsis: Boolean = false,
 ) {
     companion object {
-        fun defaults(shared: SharedData): DiscoverFilters {
-            val d = shared.defaultFilters
+        fun defaults(): DiscoverFilters {
+            val d = SharedTables.Defaults
             return DiscoverFilters(
-                titleKind = TitleKind.entries.firstOrNull { it.wire == d.titleKind } ?: TitleKind.MOVIE,
-                yearMin = d.yearMin,
+                titleKind = TitleKind.entries.firstOrNull { it.wire == d.TITLE_KIND } ?: TitleKind.MOVIE,
+                yearMin = d.YEAR_MIN,
                 yearMax = Year.now().value,
-                ratingMin = d.ratingMin,
-                voteCountMin = d.voteCountMin,
-                excludeLanguages = d.excludeLanguages.toSet(),
-                sortBy = d.sortBy,
-                hideWatched = d.hideWatched,
+                ratingMin = d.RATING_MIN,
+                voteCountMin = d.VOTE_COUNT_MIN,
+                excludeLanguages = d.EXCLUDE_LANGUAGES.toSet(),
+                sortBy = d.SORT_BY,
+                hideWatched = d.HIDE_WATCHED,
             )
         }
     }
 }
 
-const val DISCOVER_PAGE_SIZE = 40
+const val DISCOVER_PAGE_SIZE = SharedTables.DISCOVER_PAGE_SIZE
 
 fun discoverHasAnotherPage(count: Int, nextCursor: String?): Boolean =
     count >= DISCOVER_PAGE_SIZE && nextCursor != null
 
-/** Port of discoverQueryParams (apps/desktop/src/main/discover-slice.ts). */
+/** Port of discoverQueryParams (packages/core/src/discover.ts). */
 fun discoverQueryParams(
     filters: DiscoverFilters,
     shared: SharedData,

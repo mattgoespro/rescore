@@ -1,6 +1,6 @@
 package app.rescore.domain
 
-import app.rescore.data.TitleDto
+import app.rescore.generated.TitleDto
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -17,8 +17,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * The desktop ranker wrote ranking-parity.json (npm run export:android in
- * apps/desktop); this port must give the same matches, reasons and profile.
+ * The shared TypeScript ranker wrote ranking-parity.json (npm run
+ * generate:android); this port must give the same matches, reasons and profile.
  */
 class RankingParityTest {
     private val json = Json { ignoreUnknownKeys = true }

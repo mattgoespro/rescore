@@ -1,10 +1,10 @@
 package app.rescore.domain
 
-import app.rescore.data.LibraryEntryDto
-import app.rescore.data.TitleDto
+import app.rescore.generated.LibraryEntryDto
+import app.rescore.generated.TitleDto
 import java.net.URLEncoder
 
-/** Port of apps/desktop/src/shared/movie.ts. */
+/** Port of packages/core/src/movie.ts. */
 enum class WatchStatus(val wire: String, val label: String) {
     WATCHED("watched", "Watched"),
     WATCHLIST("watchlist", "Watchlist"),

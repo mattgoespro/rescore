@@ -1,14 +1,15 @@
 package app.rescore.domain
 
+import app.rescore.generated.RankingConstants
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.min
 
 /*
- * Port of apps/desktop/src/main/ranking.ts. Keep the two in step: the desktop
- * test android-export.test.ts writes ranking-parity.json from the TypeScript
- * ranker, and RankingParityTest checks this port against it. StrictMath gives
- * the fdlibm results JavaScript engines use.
+ * Port of packages/core/src/ranking.ts, with its tunables generated into
+ * RankingConstants. npm run generate:android writes ranking-parity.json from
+ * the TypeScript ranker, and RankingParityTest checks this port against it.
+ * StrictMath gives the fdlibm results JavaScript engines use.
  */
 
 class Stat(var name: String) {
@@ -66,19 +67,18 @@ class TasteModel(
     var recentGenreIds: List<Long> = emptyList()
 }
 
-private const val W_GENRE = 0.3
-private const val W_DIRECTOR = 0.16
-private const val W_CAST = 0.12
-private const val W_DECADE = 0.1
-private const val W_RUNTIME = 0.06
-private const val W_LANGUAGE = 0.05
-private const val W_PATTERN = 0.07
-private const val PERSONAL_WEIGHT_SUM =
-    W_GENRE + W_DIRECTOR + W_CAST + W_DECADE + W_RUNTIME + W_LANGUAGE + W_PATTERN
-private const val GENRE_VETO_THRESHOLD = -0.25
-private const val GENRE_VETO_PULL = 0.9
-private const val RATING_DELTA = 2.2
-private const val PRIOR_STRENGTH = 8.0
+private const val W_GENRE = RankingConstants.W_GENRE
+private const val W_DIRECTOR = RankingConstants.W_DIRECTOR
+private const val W_CAST = RankingConstants.W_CAST
+private const val W_DECADE = RankingConstants.W_DECADE
+private const val W_RUNTIME = RankingConstants.W_RUNTIME
+private const val W_LANGUAGE = RankingConstants.W_LANGUAGE
+private const val W_PATTERN = RankingConstants.W_PATTERN
+private const val PERSONAL_WEIGHT_SUM = RankingConstants.PERSONAL_WEIGHT_SUM
+private const val GENRE_VETO_THRESHOLD = RankingConstants.GENRE_VETO_THRESHOLD
+private const val GENRE_VETO_PULL = RankingConstants.GENRE_VETO_PULL
+private const val RATING_DELTA = RankingConstants.RATING_DELTA
+private const val PRIOR_STRENGTH = RankingConstants.PRIOR_STRENGTH
 
 fun buildProfile(library: List<LibraryEntry>, genres: List<Genre>): TasteModel {
     val genreNames = genres.associate { it.id to it.name }
@@ -130,7 +130,7 @@ fun buildProfile(library: List<LibraryEntry>, genres: List<Genre>): TasteModel {
     return profile
 }
 
-fun tasteReady(ratedCount: Int): Boolean = ratedCount >= 3
+fun tasteReady(ratedCount: Int): Boolean = ratedCount >= RankingConstants.TASTE_READY_COUNT
 
 fun forYouHints(profile: TasteModel): ForYouHints {
     if (!tasteReady(profile.ratedCount)) return ForYouHints()
@@ -316,8 +316,8 @@ private fun genreAffinity(genreIds: List<Long>, profile: TasteModel): Pair<Doubl
 }
 
 private fun bayesianRating(voteAverage: Double, voteCount: Double): Double {
-    val m = 800.0
-    val c = 6.8
+    val m = RankingConstants.BAYES_VOTES
+    val c = RankingConstants.BAYES_MEAN
     return (voteCount / (voteCount + m)) * voteAverage + (m / (voteCount + m)) * c
 }
 

@@ -1,58 +1,18 @@
-import { AGE_RATINGS, EQUIVALENT_RATINGS } from "../shared/certifications";
-import { defaultFilters, SORT_OPTIONS } from "../shared/filters";
-import { LANGUAGES, languageQueryCodes } from "../shared/languages";
 import {
   genreId,
   movieFromTitle,
   sortMovies,
   type CatalogueTitle,
   type LibraryEntry,
-} from "../shared/movie";
-import type { RankingMode } from "../shared/ranking-types";
+} from "../movie.js";
+import type { RankingMode } from "../ranking-types.js";
 import {
   buildProfile,
   describeProfile,
   forYouHints,
   publicProfile,
   scoreMovie,
-} from "./ranking";
-
-/**
- * The Android app keeps no second copy of these tables or rules by hand: this
- * module writes them as JSON into the Android project, and a test fails when
- * the committed files fall behind the desktop sources.
- */
-export const ANDROID_SHARED_PATH =
-  "apps/android/app/src/main/assets/rescore-shared.json";
-export const ANDROID_RANKING_FIXTURE_PATH =
-  "apps/android/app/src/test/resources/ranking-parity.json";
-
-export function androidSharedData(): unknown {
-  const filters = defaultFilters();
-  const aliased = LANGUAGES.map((language) => language.id).filter(
-    (id) => languageQueryCodes([id]).join() !== id,
-  );
-  return {
-    languages: LANGUAGES,
-    languageAliases: Object.fromEntries(
-      aliased.map((id) => [id, languageQueryCodes([id])]),
-    ),
-    ageRatings: AGE_RATINGS.map((rating) => ({
-      id: rating,
-      equivalents: EQUIVALENT_RATINGS[rating],
-    })),
-    sortOptions: SORT_OPTIONS,
-    defaultFilters: {
-      titleKind: filters.titleKind,
-      yearMin: filters.yearMin,
-      ratingMin: filters.ratingMin,
-      voteCountMin: filters.voteCountMin,
-      excludeLanguages: filters.excludeLanguages,
-      sortBy: filters.sortBy,
-      hideWatched: filters.hideWatched,
-    },
-  };
-}
+} from "../ranking.js";
 
 function title(
   id: string,
@@ -289,18 +249,4 @@ export function rankingParityFixture(): unknown {
       ]),
     ),
   };
-}
-
-/** Both files as they should read on disk. */
-export function androidExports(): Array<{ path: string; text: string }> {
-  return [
-    {
-      path: ANDROID_SHARED_PATH,
-      text: `${JSON.stringify(androidSharedData(), null, 2)}\n`,
-    },
-    {
-      path: ANDROID_RANKING_FIXTURE_PATH,
-      text: `${JSON.stringify(rankingParityFixture(), null, 2)}\n`,
-    },
-  ];
 }

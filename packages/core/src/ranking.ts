@@ -1,15 +1,17 @@
+import {
+  titleKey,
+  type Genre,
+  type LibraryEntry,
+  type MovieSummary,
+} from "./movie.js";
 import type {
   Affinity,
-  Genre,
-  LibraryEntry,
-  MovieSummary,
   RankReason,
   RankedMovie,
   RankingMode,
   TasteProfile,
-} from "../shared/types";
-import { titleKey } from "../shared/types";
-import type { ForYouHints } from "../shared/catalog-dto";
+} from "./ranking-types.js";
+import type { ForYouHints } from "./wire.js";
 
 interface InternalProfile {
   ratedCount: number;
@@ -40,24 +42,40 @@ interface Stat {
   name: string;
 }
 
-const WEIGHTS = {
-  genre: 0.3,
-  director: 0.16,
-  cast: 0.12,
-  decade: 0.1,
-  runtime: 0.06,
-  language: 0.05,
-  pattern: 0.07,
-};
+/**
+ * The ranker's tunables. The Android ranker reads the same values from the
+ * Kotlin that `npm run generate:android` writes from this object.
+ */
+export const RANKING = {
+  weights: {
+    genre: 0.3,
+    director: 0.16,
+    cast: 0.12,
+    decade: 0.1,
+    runtime: 0.06,
+    language: 0.05,
+    pattern: 0.07,
+  },
+  genreVetoThreshold: -0.25,
+  genreVetoPull: 0.9,
+  ratingDelta: 2.2,
+  priorStrength: 8,
+  /** Votes and mean of the Bayesian prior on the public rating. */
+  bayesVotes: 800,
+  bayesMean: 6.8,
+  /** Ratings needed before titles rank by taste. */
+  tasteReadyCount: 3,
+} as const;
 
-const PERSONAL_WEIGHT_SUM = Object.values(WEIGHTS).reduce(
+const WEIGHTS = RANKING.weights;
+export const PERSONAL_WEIGHT_SUM = Object.values(WEIGHTS).reduce(
   (sum, weight) => sum + weight,
   0,
 );
-const GENRE_VETO_THRESHOLD = -0.25;
-const GENRE_VETO_PULL = 0.9;
-const RATING_DELTA = 2.2;
-const PRIOR_STRENGTH = 8;
+const GENRE_VETO_THRESHOLD = RANKING.genreVetoThreshold;
+const GENRE_VETO_PULL = RANKING.genreVetoPull;
+const RATING_DELTA = RANKING.ratingDelta;
+const PRIOR_STRENGTH = RANKING.priorStrength;
 
 export function buildProfile(
   library: LibraryEntry[],
@@ -160,7 +178,7 @@ export function buildProfile(
 }
 
 export function tasteReady(ratedCount: number): boolean {
-  return ratedCount >= 3;
+  return ratedCount >= RANKING.tasteReadyCount;
 }
 
 export function tasteRanked<T>(
@@ -511,8 +529,8 @@ function genreAffinity(
 }
 
 function bayesianRating(voteAverage: number, voteCount: number): number {
-  const m = 800;
-  const C = 6.8;
+  const m = RANKING.bayesVotes;
+  const C = RANKING.bayesMean;
   return (
     (voteCount / (voteCount + m)) * voteAverage + (m / (voteCount + m)) * C
   );

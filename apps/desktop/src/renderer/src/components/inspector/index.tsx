@@ -5,7 +5,7 @@ import type {
   MovieSummary,
   WatchStatus,
 } from "../../../../shared/types";
-import { languageName } from "../../../../shared/languages";
+import { languageName } from "@rescore/core/languages";
 import {
   formatRuntime,
   formatSeasons,

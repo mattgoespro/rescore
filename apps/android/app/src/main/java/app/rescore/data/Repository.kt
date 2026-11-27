@@ -1,6 +1,8 @@
 package app.rescore.data
 
 import app.rescore.domain.DiscoverFilters
+import app.rescore.generated.CatalogHealth
+import app.rescore.generated.MediaFill
 import app.rescore.domain.ForYouHints
 import app.rescore.domain.Genre
 import app.rescore.domain.LibraryEntry
@@ -82,7 +84,7 @@ class Repository(private val http: OkHttpClient, val shared: SharedData) {
     private suspend fun api(): ApiClient = lock.withLock { client }
         ?: throw ApiException("Pair this phone with a Rescore catalogue in Settings.", 0)
 
-    suspend fun health(): HealthResponse = api().health()
+    suspend fun health(): CatalogHealth = api().health()
 
     suspend fun genres(): List<Genre> {
         val api = api()

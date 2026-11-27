@@ -46,6 +46,28 @@ npm run dev:api
 npm run dev:desktop
 ```
 
+### Repository layout
+
+| Workspace          | Path            | What it is                                                                 |
+| ------------------ | --------------- | -------------------------------------------------------------------------- |
+| `@rescore/core`    | `packages/core` | Wire schemas and the domain logic desktop and Android share               |
+| `@rescore/api`     | `apps/api`      | Catalogue API (Express, SQLite)                                            |
+| `rescore`          | `apps/desktop`  | Windows desktop app (Electron)                                             |
+| `@rescore/android` | `apps/android`  | Android app (Kotlin, Compose; Gradle behind npm scripts)                   |
+
+Root scripts build and test everything from one place:
+
+```bash
+npm run check                 # lint, format, typecheck, all tests (Android included)
+npm run build:win             # desktop installer
+npm run build:android         # debug APK: apps/android/app/build/outputs/apk/debug
+npm run build:android:release # release APK (signed with the debug key)
+npm run install:android       # install the debug build on a connected device
+npm run generate:android      # regenerate Kotlin from packages/core
+```
+
+The Android build needs Android Studio's JDK (or `JAVA_HOME`) and Android SDK Platform 37.1. See [`apps/android/README.md`](apps/android/README.md) for pairing a phone with this PC's catalogue.
+
 ### Windows installer
 
 ```bash
