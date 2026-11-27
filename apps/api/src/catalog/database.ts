@@ -27,6 +27,19 @@ import {
   writeCatalogMeta,
 } from "./meta.js";
 import { now } from "./now.js";
+import {
+  editTime,
+  newerLibraryEdit,
+  pruneTombstones,
+  readPreferences,
+  readSyncDelta,
+  stampTombstones,
+  SyncConflictError,
+  syncRevision,
+  writePreference,
+  type SharedPreferenceKey,
+} from "./sync.js";
+import type { PreferenceDto, SyncResponse } from "@rescore/core/wire";
 import type { SetupTimings } from "../types.js";
 import {
   facets,
@@ -77,6 +90,8 @@ type LibraryWriteRow = {
   rated_at: string | null;
   note: string | null;
   updated_at: string;
+  revision: number;
+  edited_at: string | null;
 };
 
 const NO_TIMINGS: SetupTimings = {
@@ -308,71 +323,161 @@ export class CatalogDatabase {
     return listForYouCandidates(this.db, limit, hints);
   }
 
+  /**
+   * Saves a library entry as edited at `editedAt` (now when absent). An edit
+   * older than the entry's last one, or than the title's removal, throws
+   * SyncConflictError carrying what the catalogue holds instead.
+   */
   saveLibrary(
     id: string,
     status: LibraryStatus,
     personalRating: number | null | undefined,
     note: string | null,
     ratedAt?: string,
+    editedAt?: string,
   ): LibraryEntryDto | null {
     const titleId = id.toLowerCase();
-    const exists = this.db
-      .prepare("SELECT 1 AS found FROM titles WHERE id = ?")
-      .get(titleId);
-    if (!exists) return null;
-    const updatedAt = now();
-    const row = this.db
-      .prepare(
-        `INSERT INTO library_entries(title_id,status,personal_rating,note,updated_at,rated_at)
-         VALUES(@id,@status,@rating,@note,@updatedAt,@initialRatedAt)
-         ON CONFLICT(title_id) DO UPDATE SET status=excluded.status,
-           personal_rating=CASE WHEN @hasRating THEN excluded.personal_rating ELSE library_entries.personal_rating END,
-           rated_at=CASE WHEN @ratedAt IS NOT NULL THEN @ratedAt
-             WHEN @hasRating AND library_entries.personal_rating IS NOT excluded.personal_rating THEN excluded.rated_at
-             ELSE library_entries.rated_at END,
-           note=excluded.note,updated_at=excluded.updated_at
-         RETURNING title_id, status, personal_rating, note, updated_at, rated_at`,
-      )
-      .get({
-        id: titleId,
-        status,
-        rating: personalRating ?? null,
-        note,
-        updatedAt,
-        initialRatedAt: ratedAt ?? (personalRating != null ? updatedAt : null),
-        ratedAt: ratedAt ?? null,
-        hasRating: personalRating !== undefined ? 1 : 0,
-      }) as LibraryWriteRow | undefined;
-    this.bumpLibrarySkipRev();
-    return row ? (libraryEntriesFromWrites(this.db, [row])[0] ?? null) : null;
+    const edited = editTime(editedAt);
+    const saved = this.db.transaction(() => {
+      const exists = this.db
+        .prepare("SELECT 1 AS found FROM titles WHERE id = ?")
+        .get(titleId);
+      if (!exists) return false;
+      this.refuseOlderEdit(titleId, edited);
+      const updatedAt = now();
+      this.db
+        .prepare(
+          `INSERT INTO library_entries(title_id,status,personal_rating,note,updated_at,rated_at,edited_at)
+           VALUES(@id,@status,@rating,@note,@updatedAt,@initialRatedAt,@editedAt)
+           ON CONFLICT(title_id) DO UPDATE SET status=excluded.status,
+             personal_rating=CASE WHEN @hasRating THEN excluded.personal_rating ELSE library_entries.personal_rating END,
+             rated_at=CASE WHEN @ratedAt IS NOT NULL THEN @ratedAt
+               WHEN @hasRating AND library_entries.personal_rating IS NOT excluded.personal_rating THEN excluded.rated_at
+               ELSE library_entries.rated_at END,
+             note=excluded.note,updated_at=excluded.updated_at,edited_at=excluded.edited_at`,
+        )
+        .run({
+          id: titleId,
+          status,
+          rating: personalRating ?? null,
+          note,
+          updatedAt,
+          editedAt: edited,
+          initialRatedAt:
+            ratedAt ?? (personalRating != null ? updatedAt : null),
+          ratedAt: ratedAt ?? null,
+          hasRating: personalRating !== undefined ? 1 : 0,
+        });
+      return true;
+    })();
+    if (!saved) return null;
+    invalidateCountCache(this.db);
+    return this.libraryEntries([titleId])[0] ?? null;
   }
 
-  deleteLibrary(id: string): LibraryEntryDto | null {
-    const row = this.db
-      .prepare(
-        "DELETE FROM library_entries WHERE title_id = ? RETURNING title_id, status, personal_rating, note, updated_at, rated_at",
-      )
-      .get(id.toLowerCase()) as LibraryWriteRow | undefined;
-    if (!row) return null;
-    this.bumpLibrarySkipRev();
-    return libraryEntriesFromWrites(this.db, [row])[0] ?? null;
+  /**
+   * Removes a library entry edited at `editedAt` (now when absent). A removal
+   * older than the entry's last edit throws SyncConflictError.
+   */
+  deleteLibrary(id: string, editedAt?: string): LibraryEntryDto | null {
+    const titleId = id.toLowerCase();
+    const edited = editTime(editedAt);
+    const removed = this.db.transaction(() => {
+      const before = this.libraryEntries([titleId])[0] ?? null;
+      if (!before) return null;
+      this.refuseOlderEdit(titleId, edited);
+      this.db
+        .prepare("DELETE FROM library_entries WHERE title_id = ?")
+        .run(titleId);
+      stampTombstones(this.db, [titleId], edited);
+      return before;
+    })();
+    if (removed) invalidateCountCache(this.db);
+    return removed;
   }
 
-  clearLibrary(): LibraryEntryDto[] {
-    const rows = this.db
-      .prepare(
-        "DELETE FROM library_entries RETURNING title_id, status, personal_rating, note, updated_at, rated_at",
-      )
-      .all() as LibraryWriteRow[];
-    if (!rows.length) return [];
-    this.bumpLibrarySkipRev();
+  /**
+   * Removes every entry last edited no later than `editedAt` (now when
+   * absent); entries another device edited afterwards stay.
+   */
+  clearLibrary(editedAt?: string): LibraryEntryDto[] {
+    const edited = editTime(editedAt);
+    const removed = this.db.transaction(() => {
+      const ids = (
+        this.db
+          .prepare(
+            "SELECT title_id FROM library_entries WHERE COALESCE(edited_at, updated_at) <= ?",
+          )
+          .all(edited) as Array<{ title_id: string }>
+      ).map((row) => row.title_id);
+      if (!ids.length) return [];
+      const before = this.libraryEntries(ids);
+      const remove = this.db.prepare(
+        "DELETE FROM library_entries WHERE title_id = ?",
+      );
+      for (const id of ids) remove.run(id);
+      stampTombstones(this.db, ids, edited);
+      return before;
+    })();
+    if (removed.length) invalidateCountCache(this.db);
+    return removed;
+  }
+
+  private refuseOlderEdit(titleId: string, editedAt: string): void {
+    const newer = newerLibraryEdit(this.db, titleId, editedAt);
+    if (!newer) return;
+    if (newer.kind === "entry")
+      throw new SyncConflictError({
+        kind: "entry",
+        entry: this.libraryEntries([titleId])[0] ?? null,
+      });
+    throw new SyncConflictError({
+      kind: "deleted",
+      id: titleId,
+      revision: newer.revision,
+      editedAt: newer.editedAt,
+    });
+  }
+
+  /** The library entries for these titles, or every entry for null. */
+  private libraryEntries(ids: string[] | null): LibraryEntryDto[] {
+    if (!ids) return listLibrary(this.db);
+    const rows = ids.length
+      ? (this.db
+          .prepare(
+            `SELECT title_id, status, personal_rating, note, updated_at, rated_at, revision, edited_at
+             FROM library_entries WHERE title_id IN (${ids.map(() => "?").join(",")})
+             ORDER BY revision`,
+          )
+          .all(...ids) as LibraryWriteRow[])
+      : [];
     return libraryEntriesFromWrites(this.db, rows);
   }
 
-  private bumpLibrarySkipRev(): void {
-    const next = Number(getMetaValue(this.db, "librarySkipRev") ?? "0") + 1;
-    setMetaValue(this.db, "librarySkipRev", String(next));
-    invalidateCountCache(this.db);
+  /** What changed after revision `since`; see readSyncDelta. */
+  syncDelta(since: number): SyncResponse {
+    return readSyncDelta(this.db, since, (ids) => this.libraryEntries(ids));
+  }
+
+  syncRevision(): number {
+    return syncRevision(this.db);
+  }
+
+  preferences(): PreferenceDto[] {
+    return readPreferences(this.db);
+  }
+
+  setPreference(
+    key: SharedPreferenceKey,
+    value: string,
+    editedAt?: string,
+  ): PreferenceDto {
+    return writePreference(this.db, key, value, editTime(editedAt));
+  }
+
+  /** Drops tombstones past retention; returns how many went. */
+  pruneTombstones(cutoff?: string): number {
+    return pruneTombstones(this.db, cutoff);
   }
 
   createImport(id: string, kind: ImportStatusDto["kind"]): void {

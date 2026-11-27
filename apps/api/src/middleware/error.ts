@@ -1,8 +1,28 @@
 import type { ErrorRequestHandler } from "express";
 import { ZodError } from "zod";
 import { emit } from "../log/write.js";
+import { SyncConflictError } from "../catalog/sync.js";
+import type { SyncConflict } from "@rescore/core/wire";
 
 export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
+  if (error instanceof SyncConflictError) {
+    const current = error.current;
+    const body: SyncConflict = {
+      error: error.message,
+      entry: current.kind === "entry" ? current.entry : null,
+      deleted:
+        current.kind === "deleted"
+          ? {
+              id: current.id,
+              revision: current.revision,
+              editedAt: current.editedAt,
+            }
+          : null,
+      preference: current.kind === "preference" ? current.preference : null,
+    };
+    res.status(409).json(body);
+    return;
+  }
   if (error instanceof ZodError) {
     res
       .status(400)

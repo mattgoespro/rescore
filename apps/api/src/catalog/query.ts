@@ -314,7 +314,8 @@ export function listTitles(
   const offset = useCursor ? 0 : (query.page - 1) * query.pageSize;
   const cacheKey = JSON.stringify({
     revision: getMetaValue(db, "revision") ?? "",
-    skipRev: getMetaValue(db, "librarySkipRev") ?? "0",
+    // Every library write moves the sync revision, so hide-watched counts follow.
+    libraryRev: getMetaValue(db, "syncRevision") ?? "0",
     condition,
     params,
     fts,
@@ -443,6 +444,8 @@ export function libraryEntriesFromWrites(
     rated_at: string | null;
     note: string | null;
     updated_at: string;
+    revision: number;
+    edited_at: string | null;
   }>,
 ): LibraryEntryDto[] {
   if (!rows.length) return [];
@@ -465,6 +468,8 @@ export function libraryEntriesFromWrites(
         ratedAt: row.rated_at,
         note: row.note,
         updatedAt: row.updated_at,
+        revision: row.revision,
+        editedAt: row.edited_at ?? row.updated_at,
       },
     ];
   });
@@ -476,7 +481,7 @@ export function libraryEntriesFromWrites(
  * every title probing for an entry.
  */
 export function libraryListSql(status?: LibraryStatus): string {
-  return `SELECT l.status,l.personal_rating,l.rated_at,l.note,l.updated_at AS library_updated_at,t.* FROM library_entries l CROSS JOIN titles t ON t.id=l.title_id ${status ? "WHERE l.status=?" : ""} ORDER BY l.updated_at DESC, l.title_id`;
+  return `SELECT l.status,l.personal_rating,l.rated_at,l.note,l.updated_at AS library_updated_at,l.revision AS library_revision,l.edited_at AS library_edited_at,t.* FROM library_entries l CROSS JOIN titles t ON t.id=l.title_id ${status ? "WHERE l.status=?" : ""} ORDER BY l.updated_at DESC, l.title_id`;
 }
 
 export function listLibrary(
@@ -492,6 +497,8 @@ export function listLibrary(
       rated_at: string | null;
       note: string | null;
       library_updated_at: string;
+      library_revision: number;
+      library_edited_at: string | null;
     }
   >;
   const titles = hydrateTitles(db, rows);
@@ -502,6 +509,8 @@ export function listLibrary(
     ratedAt: row.rated_at,
     note: row.note,
     updatedAt: row.library_updated_at,
+    revision: row.library_revision,
+    editedAt: row.library_edited_at ?? row.library_updated_at,
   }));
 }
 

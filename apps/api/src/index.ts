@@ -40,6 +40,7 @@ import {
 import { catalogStatus } from "./services/ensure-catalog.js";
 import { retryDelay, permanentFailure } from "./services/service-retry.js";
 import { closeHydrationEventStreams } from "./routes/hydration-events.js";
+import { closeSyncEventStreams } from "./routes/sync.js";
 
 // A closed log pipe means the desktop that started this API has gone. Losing
 // its log lines must not stop catalogue work.
@@ -113,6 +114,7 @@ server.on("error", (error: NodeJS.ErrnoException) => {
 });
 
 refreshCatalogStatus(catalog);
+catalog.pruneTombstones();
 
 let maintaining: Promise<void> | null = null;
 function maintain(build: boolean): Promise<void> {
@@ -176,6 +178,7 @@ async function shutdown(signal: string): Promise<void> {
   clearInterval(refreshTimer);
   requestShutdown();
   closeHydrationEventStreams();
+  closeSyncEventStreams();
   const closed = Promise.all([
     new Promise<void>((resolve) => server.close(() => resolve())),
     remote.close(),

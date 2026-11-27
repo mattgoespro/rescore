@@ -71,6 +71,8 @@ data class LibraryEntryDto(
     val ratedAt: String? = null,
     val note: String? = null,
     val updatedAt: String,
+    val revision: Long,
+    val editedAt: String,
 )
 
 @Serializable
@@ -119,6 +121,49 @@ data class CatalogHealth(
     val creditsReady: Boolean? = null,
     val catalogUsable: Boolean,
     val tmdbHydration: TmdbHydration,
+)
+
+@Serializable
+data class PreferenceDto(
+    val key: String,
+    val value: String,
+    val revision: Long,
+    val editedAt: String,
+)
+
+@Serializable
+data class PreferenceListResponse(
+    val data: List<PreferenceDto> = emptyList(),
+)
+
+@Serializable
+data class DeletedEntry(
+    val id: String,
+    val revision: Long,
+    val editedAt: String,
+)
+
+@Serializable
+data class SyncResponse(
+    val catalogId: String,
+    val revision: Long,
+    val reset: Boolean,
+    val library: List<LibraryEntryDto> = emptyList(),
+    val deleted: List<DeletedEntry> = emptyList(),
+    val preferences: List<PreferenceDto> = emptyList(),
+)
+
+@Serializable
+data class SyncEvent(
+    val revision: Long,
+)
+
+@Serializable
+data class SyncConflict(
+    val error: String,
+    val entry: LibraryEntryDto? = null,
+    val deleted: DeletedEntry? = null,
+    val preference: PreferenceDto? = null,
 )
 
 @Serializable

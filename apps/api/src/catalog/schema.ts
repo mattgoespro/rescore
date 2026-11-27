@@ -186,6 +186,57 @@ export const migrations = [
   // Discover's age-rating filter reads a rating's titles from here.
   `CREATE INDEX IF NOT EXISTS titles_certification_idx
      ON titles(${certificationKeySql("certification")}) WHERE certification != '';`,
+  // Sync: every library change takes the next revision, so a client asks for
+  // what changed since the last one it saw. Triggers stamp it, so writes from
+  // any path count, including entries a title's removal cascades away.
+  // edited_at is when the user made the edit, which decides conflicts.
+  `ALTER TABLE library_entries ADD COLUMN revision INTEGER NOT NULL DEFAULT 0;
+   ALTER TABLE library_entries ADD COLUMN edited_at TEXT;
+   UPDATE library_entries SET edited_at = updated_at;
+   DELETE FROM catalog_meta WHERE key = 'librarySkipRev';
+   INSERT INTO catalog_meta(key, value)
+     VALUES('syncRevision', (SELECT count(*) FROM library_entries))
+     ON CONFLICT(key) DO NOTHING;
+   INSERT INTO catalog_meta(key, value)
+     VALUES('syncCatalogId', lower(hex(randomblob(16))))
+     ON CONFLICT(key) DO NOTHING;
+   UPDATE library_entries SET revision =
+     (SELECT count(*) FROM library_entries l WHERE l.rowid <= library_entries.rowid);
+   CREATE INDEX library_entries_revision_idx ON library_entries(revision);
+   CREATE TABLE library_tombstones (
+     title_id TEXT PRIMARY KEY,
+     revision INTEGER NOT NULL,
+     edited_at TEXT NOT NULL
+   );
+   CREATE INDEX library_tombstones_revision_idx ON library_tombstones(revision);
+   CREATE TABLE preferences (
+     key TEXT PRIMARY KEY,
+     value TEXT NOT NULL,
+     revision INTEGER NOT NULL,
+     edited_at TEXT NOT NULL
+   );
+   CREATE TRIGGER library_sync_ai AFTER INSERT ON library_entries BEGIN
+     UPDATE catalog_meta SET value = CAST(value AS INTEGER) + 1 WHERE key = 'syncRevision';
+     UPDATE library_entries SET revision =
+       (SELECT CAST(value AS INTEGER) FROM catalog_meta WHERE key = 'syncRevision')
+       WHERE title_id = NEW.title_id;
+     DELETE FROM library_tombstones WHERE title_id = NEW.title_id;
+   END;
+   CREATE TRIGGER library_sync_au
+     AFTER UPDATE OF status, personal_rating, rated_at, note, edited_at ON library_entries BEGIN
+     UPDATE catalog_meta SET value = CAST(value AS INTEGER) + 1 WHERE key = 'syncRevision';
+     UPDATE library_entries SET revision =
+       (SELECT CAST(value AS INTEGER) FROM catalog_meta WHERE key = 'syncRevision')
+       WHERE title_id = NEW.title_id;
+   END;
+   CREATE TRIGGER library_sync_ad AFTER DELETE ON library_entries BEGIN
+     UPDATE catalog_meta SET value = CAST(value AS INTEGER) + 1 WHERE key = 'syncRevision';
+     INSERT INTO library_tombstones(title_id, revision, edited_at)
+       VALUES(OLD.title_id,
+         (SELECT CAST(value AS INTEGER) FROM catalog_meta WHERE key = 'syncRevision'),
+         strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+       ON CONFLICT(title_id) DO UPDATE SET revision = excluded.revision, edited_at = excluded.edited_at;
+   END;`,
 ];
 
 /**

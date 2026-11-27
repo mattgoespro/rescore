@@ -13,6 +13,7 @@ import type { RatingsStore } from "../services/ratings-store.js";
 import { mediaHandler } from "./media.js";
 import { forYouHandler } from "./for-you.js";
 import { queryList } from "./query-list.js";
+import { publishSyncChange } from "./sync.js";
 import { certificationKey } from "../catalog/schema.js";
 import {
   admitTitleHydration,
@@ -94,6 +95,11 @@ const listQuery = z
     }),
   );
 
+/** Removals carry the edit time as a query parameter; DELETE has no body. */
+const editedAtQuery = z
+  .object({ editedAt: z.string().datetime().optional() })
+  .strict();
+
 const manifestTitle = z
   .object({
     id: titleId,
@@ -136,6 +142,8 @@ const libraryBody = z
     personalRating: z.number().min(0).max(10).nullable().optional(),
     ratedAt: z.string().datetime().optional(),
     note: z.string().trim().max(2000).nullable().optional(),
+    /** When the user made the edit; an older edit than the catalogue's gets 409. */
+    editedAt: z.string().datetime().optional(),
   })
   .strict()
   .refine(
@@ -236,14 +244,23 @@ export function v1Router(db: CatalogDatabase, ratings: RatingsStore): Router {
       ...toLibraryArgs(libraryBody.parse(req.body)),
     );
     if (!entry) return res.status(404).json({ error: "Title not found" });
+    publishSyncChange();
     return res.json({ data: entry });
   });
-  router.delete("/library", (_req, res) => {
-    return res.json({ data: db.clearLibrary() });
+  router.delete("/library", (req, res) => {
+    const removed = db.clearLibrary(editedAtQuery.parse(req.query).editedAt);
+    if (removed.length) publishSyncChange();
+    return res.json({ data: removed });
   });
   router.delete("/library/:id", (req, res) => {
-    if (!db.deleteLibrary(titleId.parse(req.params.id)))
+    if (
+      !db.deleteLibrary(
+        titleId.parse(req.params.id),
+        editedAtQuery.parse(req.query).editedAt,
+      )
+    )
       return res.status(404).json({ error: "Library entry not found" });
+    publishSyncChange();
     return res.status(204).end();
   });
 
@@ -283,6 +300,13 @@ function toLibraryArgs(
   number | null | undefined,
   string | null,
   string | undefined,
+  string | undefined,
 ] {
-  return [body.status, body.personalRating, body.note ?? null, body.ratedAt];
+  return [
+    body.status,
+    body.personalRating,
+    body.note ?? null,
+    body.ratedAt,
+    body.editedAt,
+  ];
 }

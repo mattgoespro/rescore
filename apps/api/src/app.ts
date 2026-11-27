@@ -8,6 +8,7 @@ import { createHydrationEventsRouter } from "./routes/hydration-events.js";
 import { ratingsRouter } from "./routes/ratings.js";
 import { v1Router } from "./routes/v1.js";
 import { devicesRouter } from "./routes/devices.js";
+import { syncRouter } from "./routes/sync.js";
 import { runtimeAuth } from "./services/runtime-auth.js";
 import { syncDataset } from "./services/dataset.js";
 import type { CatalogDatabase } from "./services/catalog-db.js";
@@ -74,6 +75,7 @@ export function createApp(
       "/v1/devices",
       devicesRouter(options.devices.keys, options.devices.remote),
     );
+  app.use("/v1", syncRouter(catalog));
   app.use("/v1", v1Router(catalog, store));
   app.use("/v1/catalog/hydration", createHydrationEventsRouter());
   app.post("/sync", async (_req, res, next) => {

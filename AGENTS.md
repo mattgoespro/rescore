@@ -29,7 +29,7 @@ Other machines reach the API only through the paired-device listener (`RESCORE_R
 
 The renderer reaches the catalogue through `window.api`. The main process is the only desktop side that calls the catalogue HTTP API. Desktop-only types used by main, preload, and renderer live in `apps/desktop/src/shared`; anything Android also needs belongs in the core.
 
-Library rows live in the catalogue database. Settings and search history live in the Electron store (`rescore.json`). `rescore.json` may still hold library rows from before the move; `AppStore` writes them back unchanged and nothing reads them.
+Library rows live in the catalogue database. Each change takes a sync revision, and clients catch up with `GET /v1/sync` (`docs/cataloguing.md`, Sync); a library write that names when the user made it (`editedAt`) loses to a newer edit with `409`. Settings and search history live in the Electron store (`rescore.json`). `rescore.json` may still hold library rows from before the move; `AppStore` writes them back unchanged and nothing reads them.
 
 A packaged build uses the one Windows catalogue service. A localhost development session may spawn the API from `apps/desktop/src/main/catalog-runtime.ts`.
 

@@ -68,6 +68,10 @@ export const libraryEntryDto = z.object({
   ratedAt: z.string().nullable().optional(),
   note: z.string().nullable(),
   updatedAt: z.string(),
+  /** The change that last touched this entry; see GET /v1/sync. */
+  revision: long(),
+  /** When the user made the edit, which decides conflicts between devices. */
+  editedAt: z.string(),
 });
 export type LibraryEntryDto = z.infer<typeof libraryEntryDto>;
 
@@ -122,6 +126,58 @@ export const catalogHealth = z.object({
 });
 export type CatalogHealth = z.infer<typeof catalogHealth>;
 
+/** A setting both apps share, such as the ranking mode. */
+export const preferenceDto = z.object({
+  key: z.string(),
+  value: z.string(),
+  revision: long(),
+  editedAt: z.string(),
+});
+export type PreferenceDto = z.infer<typeof preferenceDto>;
+
+export const preferenceListResponse = z.object({
+  data: z.array(preferenceDto),
+});
+
+/** A library entry removed since a client last synced. */
+export const deletedEntry = z.object({
+  id: z.string(),
+  revision: long(),
+  editedAt: z.string(),
+});
+
+/**
+ * GET /v1/sync?since=N: what changed after revision N. With `reset` set the
+ * client replaces everything it holds with `library`, which is then the whole
+ * library: on a first sync, after the catalogue changed (`catalogId`), or when
+ * the client is too far behind for the tombstones the catalogue keeps.
+ */
+export const syncResponse = z.object({
+  catalogId: z.string(),
+  revision: long(),
+  reset: z.boolean(),
+  library: z.array(libraryEntryDto),
+  deleted: z.array(deletedEntry),
+  preferences: z.array(preferenceDto),
+});
+export type SyncResponse = z.infer<typeof syncResponse>;
+
+/** GET /v1/sync/events sends one of these whenever the revision moves. */
+export const syncEvent = z.object({ revision: long() });
+export type SyncEvent = z.infer<typeof syncEvent>;
+
+/**
+ * The 409 body for an edit older than the catalogue's. `entry` is what the
+ * catalogue holds now; `deleted` says the title was removed later.
+ */
+export const syncConflict = z.object({
+  error: z.string(),
+  entry: libraryEntryDto.nullable().optional(),
+  deleted: deletedEntry.nullable().optional(),
+  preference: preferenceDto.nullable().optional(),
+});
+export type SyncConflict = z.infer<typeof syncConflict>;
+
 /** A device allowed to call the catalogue over the network. */
 export const pairedDevice = z.object({
   id: z.string(),
@@ -167,6 +223,12 @@ export const WIRE_TYPES = {
   MediaFillResponse: mediaFillResponse,
   TmdbHydration: tmdbHydration,
   CatalogHealth: catalogHealth,
+  PreferenceDto: preferenceDto,
+  PreferenceListResponse: preferenceListResponse,
+  DeletedEntry: deletedEntry,
+  SyncResponse: syncResponse,
+  SyncEvent: syncEvent,
+  SyncConflict: syncConflict,
   PairedDevice: pairedDevice,
   NetworkAccess: networkAccess,
 } as const;
