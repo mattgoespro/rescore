@@ -42,6 +42,7 @@ import type { AppStore } from "./store";
 import { watchCreditsArrival } from "./credits-arrival";
 import { applyWindowChrome } from "./window-chrome";
 import { createCatalogGate } from "./catalog-gate";
+import { createSyncFollower } from "./library-sync";
 import type { CatalogStatus } from "../shared/catalog-status";
 
 let store: AppStore;
@@ -49,6 +50,17 @@ let getWindow: () => BrowserWindow | null;
 let catalog: CatalogRuntime;
 
 const gate = createCatalogGate();
+// Library changes another device made reach the window as `library:changed`.
+const syncFollower = createSyncFollower(async () => {
+  if (!workflow) return;
+  const library = await whenReady(() => workflow.changedLibrary());
+  if (library) sendToWindow(getWindow(), "library:changed", library);
+});
+
+/** A sync revision the catalogue announced; see library-sync. */
+export function noteSyncRevision(revision: number): void {
+  syncFollower.note(revision);
+}
 const noteCreditsArrival = watchCreditsArrival(() => workflow?.invalidate());
 
 /**

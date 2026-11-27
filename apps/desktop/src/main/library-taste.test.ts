@@ -6,6 +6,7 @@ import {
   type LibraryCatalogue,
 } from "./library-taste";
 import { movieFromTitle } from "@rescore/core/movie";
+import { CatalogError } from "./catalog-client";
 import type { LibraryEntry } from "../shared/types";
 const movie = movieFromTitle({
   id: "tt1",
@@ -218,4 +219,35 @@ test("importWatched saves present titles without a rating and skips misses", asy
   assert.equal(result.errors, 0);
   assert.equal(result.done, true);
   assert.deepEqual(f.writes, [["tt1", "watched", undefined, undefined]]);
+});
+
+test("a sync refresh sends only a library the renderer does not have", async () => {
+  const f = fixture();
+  // Before the renderer has loaded the library there is nothing to push.
+  await f.client.saveLibrary(movie, "watched", 7);
+  assert.equal(await f.workflow.changedLibrary(), null);
+  await f.workflow.upsert({ movie, status: "watched", rating: 8 });
+  // The write's own announcement brings nothing new.
+  assert.equal(await f.workflow.changedLibrary(), null);
+  // Another device rates the title differently.
+  await f.client.saveLibrary(movie, "watched", 6);
+  const changed = await f.workflow.changedLibrary();
+  assert.equal(changed?.[0]?.rating, 6);
+  assert.equal(await f.workflow.changedLibrary(), null);
+});
+
+test("a write another device has since overtaken shows the newer edit instead of failing", async () => {
+  const f = fixture();
+  await f.workflow.upsert({ movie, status: "watched", rating: 9 });
+  const save = f.client.saveLibrary;
+  f.client.saveLibrary = async () => {
+    throw new CatalogError("A newer edit of this item exists.", 409);
+  };
+  const library = await f.workflow.upsert({ movie, status: "skipped" });
+  assert.equal(library[0]?.status, "watched");
+  f.client.saveLibrary = async () => {
+    throw new CatalogError("Catalogue request failed (500)", 500);
+  };
+  await assert.rejects(f.workflow.upsert({ movie, status: "skipped" }));
+  f.client.saveLibrary = save;
 });

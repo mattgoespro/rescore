@@ -1,4 +1,5 @@
 import type { TmdbHydrationProgress } from "../shared/types";
+import { createEventStreamParser, type EventFrame } from "./event-stream";
 
 export interface HydrationEventParser {
   push(chunk: string): TmdbHydrationProgress[];
@@ -9,33 +10,24 @@ export function hydrationEventsUrl(baseUrl: string): URL {
 }
 
 export function createHydrationEventParser(): HydrationEventParser {
-  let pending = "";
+  const frames = createEventStreamParser();
   return {
     push(chunk) {
-      pending += chunk.replace(/\r\n/g, "\n");
-      const events = pending.split("\n\n");
-      pending = events.pop() ?? "";
-      return events
-        .map(parseHydrationEvent)
+      return frames
+        .push(chunk)
+        .map(hydrationFromFrame)
         .filter((event): event is TmdbHydrationProgress => event != null);
     },
   };
 }
 
-function parseHydrationEvent(frame: string): TmdbHydrationProgress | null {
-  let eventName = "";
-  const data: string[] = [];
-  for (const line of frame.split("\n")) {
-    if (line.startsWith(":")) continue;
-    if (line.startsWith("event:")) {
-      eventName = line.slice("event:".length).trim();
-    } else if (line.startsWith("data:")) {
-      data.push(line.slice("data:".length).trimStart());
-    }
-  }
-  if (eventName !== "hydration" || data.length === 0) return null;
+/** The hydration progress a frame carries, or null for any other frame. */
+export function hydrationFromFrame(
+  frame: EventFrame,
+): TmdbHydrationProgress | null {
+  if (frame.event !== "hydration") return null;
   try {
-    return toHydrationProgress(JSON.parse(data.join("\n")));
+    return toHydrationProgress(JSON.parse(frame.data));
   } catch {
     return null;
   }

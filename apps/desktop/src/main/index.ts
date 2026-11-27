@@ -24,7 +24,7 @@ import {
   windowSymbolColor,
 } from "../shared/appearance";
 import { createCatalogRuntime, type CatalogRuntime } from "./catalog-runtime";
-import { noteCatalogStatus, registerIpc } from "./ipc";
+import { noteCatalogStatus, noteSyncRevision, registerIpc } from "./ipc";
 import { AppStore } from "./store";
 import { windowBackgroundColor } from "./window-chrome";
 
@@ -160,6 +160,7 @@ app.whenReady().then(async () => {
     () => mainWindow,
     backgroundService,
     noteCatalogStatus,
+    noteSyncRevision,
   );
   registerIpc(store, () => mainWindow, catalogRuntime, backgroundService);
   createWindow(store);

@@ -258,14 +258,22 @@ export class CatalogClient {
       `/v1/library/${encodeURIComponent(movie.imdbId)}`,
       undefined,
       "write",
-      { method: "PUT", body: { status, personalRating: rating, ratedAt } },
+      {
+        method: "PUT",
+        body: {
+          status,
+          personalRating: rating,
+          ratedAt,
+          editedAt: editedNow(),
+        },
+      },
     );
   }
 
   async clearLibrary(): Promise<LibraryEntry[]> {
     const body = await this.request<{ data: LibraryEntryDto[] }>(
       "/v1/library",
-      undefined,
+      { editedAt: editedNow() },
       "write",
       { method: "DELETE" },
     );
@@ -276,7 +284,7 @@ export class CatalogClient {
     try {
       await this.request(
         `/v1/library/${encodeURIComponent(imdbId)}`,
-        undefined,
+        { editedAt: editedNow() },
         "write",
         { method: "DELETE" },
       );
@@ -381,4 +389,12 @@ function toDetails(title: TitleDto): MovieDetails {
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * When the user made this edit. The catalogue keeps the newer of two edits to
+ * a title, so a retried write keeps the time of the click, not of the retry.
+ */
+function editedNow(): string {
+  return new Date().toISOString();
 }

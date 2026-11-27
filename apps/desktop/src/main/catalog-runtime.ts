@@ -7,7 +7,6 @@ import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import { connect } from "node:net";
 import { join } from "node:path";
-import { setTimeout as delay } from "node:timers/promises";
 import {
   DEFAULT_CATALOG_API_URL,
   type CatalogPhase,
@@ -27,10 +26,9 @@ import {
   serviceConnection,
 } from "./catalog-connection";
 import { createCatalogLifecycle } from "./catalog-lifecycle";
-import {
-  createHydrationEventParser,
-  hydrationEventsUrl,
-} from "./hydration-events";
+import { followEventStream } from "./event-stream";
+import { syncEventsUrl, syncRevisionOf } from "./library-sync";
+import { hydrationEventsUrl, hydrationFromFrame } from "./hydration-events";
 import type { AppStore } from "./store";
 import { sendToWindow } from "./window-lifecycle";
 
@@ -68,6 +66,7 @@ export function createCatalogRuntime(
   getWindow: () => BrowserWindow | null,
   service: BackgroundService,
   onStatus?: (status: CatalogStatus) => void,
+  onSyncRevision?: (revision: number) => void,
 ): CatalogRuntime {
   let spawned: ChildProcess | null = null;
   let childUrl = "";
@@ -230,43 +229,17 @@ export function createCatalogRuntime(
     subscribeHydration: (report) => {
       const baseUrl = url();
       if (!isLocalUrl(baseUrl)) return () => {};
-      const controller = new AbortController();
-      void (async () => {
-        while (!controller.signal.aborted) {
-          try {
-            const response = await catalogFetch(hydrationEventsUrl(baseUrl), {
-              headers: { Accept: "text/event-stream" },
-              signal: controller.signal,
-            });
-            if (!response.ok || !response.body)
-              throw new Error("Hydration events unavailable");
-            const reader = response.body.getReader();
-            const decoder = new TextDecoder();
-            const parser = createHydrationEventParser();
-            try {
-              while (!controller.signal.aborted) {
-                const chunk = await reader.read();
-                if (chunk.done) break;
-                for (const hydration of parser.push(
-                  decoder.decode(chunk.value, { stream: true }),
-                )) {
-                  if (!controller.signal.aborted) report(hydration);
-                }
-              }
-            } finally {
-              reader.releaseLock();
-            }
-          } catch {
-            /* Health observations determine liveness, independently of the stream. */
-          }
-          if (!controller.signal.aborted)
-            await delay(1000, undefined, { signal: controller.signal }).catch(
-              () => undefined,
-            );
-        }
-      })();
-      return () => controller.abort();
+      return followEventStream(hydrationEventsUrl(baseUrl), (frame) => {
+        const hydration = hydrationFromFrame(frame);
+        if (hydration) report(hydration);
+      });
     },
+    // Local or remote: library changes another device makes arrive here.
+    subscribeSync: () =>
+      followEventStream(syncEventsUrl(url()), (frame) => {
+        const revision = syncRevisionOf(frame);
+        if (revision !== null) onSyncRevision?.(revision);
+      }),
     publish: (status) => {
       sendToWindow(getWindow(), "catalog:status", status);
       onStatus?.(status);

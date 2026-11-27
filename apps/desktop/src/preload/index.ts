@@ -123,6 +123,15 @@ const api = {
     ipcRenderer.invoke("search-history:remove", id),
   forYou: (): Promise<ForYouResult> => ipcRenderer.invoke("ranking:forYou"),
   profile: (): Promise<TasteProfile> => ipcRenderer.invoke("ranking:profile"),
+  /** The library after another device changed it. */
+  onLibraryChanged: (
+    handler: (library: LibraryEntry[]) => void,
+  ): (() => void) => {
+    const listener = (_event: unknown, library: LibraryEntry[]): void =>
+      handler(library);
+    ipcRenderer.on("library:changed", listener);
+    return () => ipcRenderer.removeListener("library:changed", listener);
+  },
   onImportProgress: (
     handler: (progress: ImportProgress) => void,
   ): (() => void) => {

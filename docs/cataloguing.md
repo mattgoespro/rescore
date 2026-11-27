@@ -633,7 +633,7 @@ Invoke (renderer → main):
 | `devices:revoke`         | `devices.revoke()`     | `DELETE /v1/devices/:id`                         |
 | `devices:pairingCode`    | `devices.pairingCode()`| SVG QR of `rescore://pair?url=…&key=…`           |
 
-Push (main → renderer): `catalog:status` with `CatalogStatus`.
+Push (main → renderer): `catalog:status` with `CatalogStatus`; `library:changed` with `LibraryEntry[]` after another device changes the library. Desktop main follows `GET /v1/sync/events` while the catalogue is online, local or remote (`library-sync.ts`), refetches the library once per new revision, and pushes it only when it differs from what the renderer last received. Desktop library writes send `editedAt`; a 409 leaves the newer edit in place and the write returns the current library.
 
 Runtime poll: `POLL_MS = 250`, start timeout `30_000`. Rebuild 409 is treated as already in progress, not an error.
 

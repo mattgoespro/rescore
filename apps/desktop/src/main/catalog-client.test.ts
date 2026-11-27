@@ -7,8 +7,14 @@ import { movieFromTitle } from "@rescore/core/movie";
 test("watched writes omit absent scores and pass imported dates through to the API", async () => {
   const fetch = globalThis.fetch;
   const sent: unknown[] = [];
+  const edits: string[] = [];
   globalThis.fetch = async (_input, init) => {
-    sent.push(JSON.parse(String(init?.body)));
+    // Every write names when the user made it; the rest is checked exactly.
+    const { editedAt, ...body } = JSON.parse(String(init?.body)) as {
+      editedAt: string;
+    };
+    edits.push(editedAt);
+    sent.push(body);
     return new Response("{}", { status: 200 });
   };
   try {
@@ -39,6 +45,8 @@ test("watched writes omit absent scores and pass imported dates through to the A
         ratedAt: "2012-04-05T00:00:00.000Z",
       },
     ]);
+    for (const editedAt of edits)
+      assert.ok(Number.isFinite(Date.parse(editedAt)), editedAt);
   } finally {
     globalThis.fetch = fetch;
   }

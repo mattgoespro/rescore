@@ -1,4 +1,4 @@
-import type { CatalogClient } from "./catalog-client";
+import { CatalogError, type CatalogClient } from "./catalog-client";
 import { loadDiscoverSlice } from "@rescore/core/discover";
 import { createTasteCache, withLibraryWrite } from "./taste-cache";
 import {
@@ -22,6 +22,7 @@ import {
   type RankedMovie,
   type WatchStatus,
 } from "../shared/types";
+import { librarySignature } from "./library-sync";
 import type { ImdbCsvRow } from "@rescore/core/imdb-csv";
 
 export type LibraryCatalogue = Pick<
@@ -101,33 +102,56 @@ export function createLibraryTasteWorkflow<
       };
     });
   }
-  const list = () => run((client) => client.listLibrary());
+  // What the renderer last received, so a sync refresh sends only news.
+  let delivered: string | null = null;
+  const deliver = (library: LibraryEntry[]): LibraryEntry[] => {
+    delivered = librarySignature(library);
+    return library;
+  };
+  const list = () => run(async (client) => deliver(await client.listLibrary()));
   const upsert = (payload: LibraryUpsert) =>
     withLibraryWrite(taste, () =>
       run(async (client) => {
-        await client.saveLibrary(
-          payload.movie,
-          payload.status,
-          payload.rating,
-          payload.ratedAt,
+        await keepNewerEdit(
+          client.saveLibrary(
+            payload.movie,
+            payload.status,
+            payload.rating,
+            payload.ratedAt,
+          ),
         );
-        return client.listLibrary();
+        return deliver(await client.listLibrary());
       }),
     );
   const remove = (id: string) =>
     withLibraryWrite(taste, () =>
       run(async (client) => {
-        await client.removeLibrary(id);
-        return client.listLibrary();
+        await keepNewerEdit(client.removeLibrary(id));
+        return deliver(await client.listLibrary());
       }),
     );
+  // Entries another device edited after the clear stay, so read what is left.
   const clear = () =>
     withLibraryWrite(taste, () =>
       run(async (client) => {
         await client.clearLibrary();
-        return [] as LibraryEntry[];
+        return deliver(await client.listLibrary());
       }),
     );
+  /**
+   * The library after another device changed it, or null when the renderer
+   * already shows it or has yet to load it. Taste inputs are dropped either way.
+   */
+  const changedLibrary = () => {
+    taste.drop();
+    return run(async (client) => {
+      // Until the renderer reads the library itself there is nothing to update.
+      if (delivered === null) return null;
+      const library = await client.listLibrary();
+      if (librarySignature(library) === delivered) return null;
+      return deliver(library);
+    });
+  };
   const discover = (filters: DiscoverFilters) =>
     run(async (client, captured) => {
       let profile = buildProfile([], []);
@@ -324,6 +348,19 @@ export function createLibraryTasteWorkflow<
     enrich,
     importRatings,
     importWatched,
+    changedLibrary,
     invalidate: () => taste.drop(),
   };
+}
+
+/**
+ * Another device edited this title later; its edit stands, and the library
+ * read that follows shows it.
+ */
+async function keepNewerEdit(write: Promise<unknown>): Promise<void> {
+  try {
+    await write;
+  } catch (error) {
+    if (!(error instanceof CatalogError && error.status === 409)) throw error;
+  }
 }

@@ -53,6 +53,8 @@ export interface LifecycleAdapters {
   subscribeHydration(
     report: (progress: TmdbHydrationProgress) => void,
   ): () => void;
+  /** Listens for library changes while the catalogue is online. */
+  subscribeSync?(): () => void;
   publish(status: CatalogStatus): void;
 }
 type Waiter = {
@@ -175,6 +177,7 @@ export function createCatalogLifecycle(
           sendBack({ type: "HYDRATION", progress }),
         ),
       ),
+      sync: fromCallback(() => adapters.subscribeSync?.() ?? (() => {})),
     },
     delays: {
       observe: times.watch,
@@ -503,7 +506,7 @@ export function createCatalogLifecycle(
         },
       },
       online: {
-        invoke: { src: "hydration" },
+        invoke: [{ src: "hydration" }, { src: "sync" }],
         initial: "wait",
         on: {
           HYDRATION: {
