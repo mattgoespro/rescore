@@ -7,6 +7,10 @@ ratings.csv import, ranking mode and theme. The library lives in the
 catalogue, so the phone and the desktop share one library when they use the
 same catalogue.
 
+Phones get a bottom bar and open titles full screen; landscape, tablets and
+foldables get a side rail and show the open title beside its list. Tapping the
+current tab again closes the open title, then scrolls the list to the top.
+
 Not ported: IMDb Check-ins import (it signs in to IMDb in a browser window),
 library JSON export, saved search history, and catalogue rebuild and service
 controls, which stay on the PC that hosts the catalogue.

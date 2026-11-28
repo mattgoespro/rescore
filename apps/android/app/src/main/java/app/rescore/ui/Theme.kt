@@ -6,6 +6,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import app.rescore.data.ThemeMode
 
 // The desktop's --imd-* tokens for each theme.
@@ -51,12 +52,18 @@ private val Light = lightColorScheme(
 /** The match and success marks, which Material has no slot for. */
 val OkColor = Color(0xFF5FBF7F)
 
+/** Whether the app draws dark, which the phone's own setting decides only in System mode. */
+@Composable
+fun isDark(mode: ThemeMode): Boolean = when (mode) {
+    ThemeMode.SYSTEM -> isSystemInDarkTheme()
+    ThemeMode.DARK -> true
+    ThemeMode.LIGHT -> false
+}
+
+/** Readable line lengths on wide windows: content stops growing here. */
+val CONTENT_MAX_WIDTH = 720.dp
+
 @Composable
 fun RescoreTheme(mode: ThemeMode, content: @Composable () -> Unit) {
-    val dark = when (mode) {
-        ThemeMode.SYSTEM -> isSystemInDarkTheme()
-        ThemeMode.DARK -> true
-        ThemeMode.LIGHT -> false
-    }
-    MaterialTheme(colorScheme = if (dark) Dark else Light, content = content)
+    MaterialTheme(colorScheme = if (isDark(mode)) Dark else Light, content = content)
 }

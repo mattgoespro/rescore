@@ -34,6 +34,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -43,17 +49,18 @@ import app.rescore.domain.jsNumber
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun TitleScreen(model: TitleViewModel, onBack: () -> Unit) {
+fun TitleScreen(model: TitleViewModel, showBack: Boolean, onBack: () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
     val entry by model.entry.collectAsStateWithLifecycle()
     val context = LocalContext.current
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
-            title = { Text(state.ranked?.movie?.title ?: "", maxLines = 1) },
+            title = { Text(state.ranked?.movie?.title ?: "", maxLines = 1, overflow = TextOverflow.Ellipsis) },
             // The scaffold around the screens already keeps clear of the status bar.
             windowInsets = WindowInsets(0),
             navigationIcon = {
-                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                if (showBack)
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
             },
         )
         if (state.loading || state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -61,7 +68,12 @@ fun TitleScreen(model: TitleViewModel, onBack: () -> Unit) {
         val ranked = state.ranked ?: return@Column
         val movie = ranked.movie
         Column(
-            Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .wrapContentWidth()
+                .widthIn(max = CONTENT_MAX_WIDTH)
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -85,19 +97,24 @@ fun TitleScreen(model: TitleViewModel, onBack: () -> Unit) {
                         onClick = { if (entry?.status != status) model.setStatus(movie, status) },
                         enabled = !state.busy,
                         shape = SegmentedButtonDefaults.itemShape(index, WatchStatus.entries.size),
-                    ) { Text(status.label, maxLines = 1) }
+                    ) { Text(status.label, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
             }
             Label("Your rating")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 (1..10).forEach { score ->
                     val chosen = entry?.status == WatchStatus.WATCHED && entry?.rating == score.toDouble()
-                    if (chosen) FilledTonalButton(onClick = {}, modifier = Modifier.size(44.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+                    // 48dp is the smallest comfortable touch target.
+                    val spoken = Modifier.size(48.dp).semantics {
+                        contentDescription = "Rate $score out of 10"
+                        selected = chosen
+                    }
+                    if (chosen) FilledTonalButton(onClick = {}, modifier = spoken, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
                         Text("$score")
                     } else OutlinedButton(
                         onClick = { model.rate(movie, score) },
                         enabled = !state.busy,
-                        modifier = Modifier.size(44.dp),
+                        modifier = spoken,
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
                     ) { Text("$score") }
                 }

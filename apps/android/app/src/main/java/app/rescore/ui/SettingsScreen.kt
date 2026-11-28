@@ -27,6 +27,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -48,7 +52,13 @@ import com.journeyapps.barcodescanner.ScanOptions
 import java.text.NumberFormat
 
 @Composable
-fun SettingsScreen(model: SettingsViewModel) {
+fun SettingsScreen(model: SettingsViewModel, reselect: Int) {
+    val scroll = rememberScrollState()
+    val seen = remember { mutableIntStateOf(reselect) }
+    LaunchedEffect(reselect) {
+        if (reselect != seen.intValue) scroll.animateScrollTo(0)
+        seen.intValue = reselect
+    }
     val settings by model.settings.collectAsStateWithLifecycle()
     val state by model.state.collectAsStateWithLifecycle()
     val sync by model.sync.collectAsStateWithLifecycle()
@@ -83,7 +93,12 @@ fun SettingsScreen(model: SettingsViewModel) {
     }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(scroll)
+            .wrapContentWidth()
+            .widthIn(max = CONTENT_MAX_WIDTH)
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("Settings", style = MaterialTheme.typography.headlineSmall)

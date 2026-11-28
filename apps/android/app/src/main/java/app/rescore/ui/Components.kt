@@ -19,6 +19,16 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -27,6 +37,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -136,9 +148,14 @@ fun MovieRow(ranked: RankedMovie, entry: LibraryEntry?, onOpen: () -> Unit) {
 
 @Composable
 fun MatchBadge(match: Double) {
-    Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(4.dp)) {
+    val percent = jsNumber(Math.round(match).toDouble())
+    Surface(
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        shape = RoundedCornerShape(4.dp),
+        modifier = Modifier.clearAndSetSemantics { contentDescription = "$percent% match for your taste" },
+    ) {
         Text(
-            "${jsNumber(Math.round(match).toDouble())}%",
+            "$percent%",
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
@@ -169,3 +186,37 @@ fun ErrorText(text: String, modifier: Modifier = Modifier) {
         style = MaterialTheme.typography.bodyMedium,
     )
 }
+
+/**
+ * Pull-to-refresh around a list. A load the user pulled for shows the pull
+ * spinner; any other load shows the thin bar along the top. The content must
+ * scroll (a LazyColumn), even when it holds only a message.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun RefreshBox(loading: Boolean, onRefresh: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    var pulled by remember { mutableStateOf(false) }
+    LaunchedEffect(loading) { if (!loading) pulled = false }
+    PullToRefreshBox(
+        isRefreshing = pulled && loading,
+        onRefresh = {
+            pulled = true
+            onRefresh()
+        },
+        modifier = modifier.fillMaxSize(),
+    ) {
+        content()
+        if (loading && !pulled) LinearProgressIndicator(Modifier.fillMaxWidth())
+    }
+}
+
+/** Scrolls [list] back to its top each time [reselect] grows: the tab was tapped again. */
+@Composable
+fun ScrollToTopOn(reselect: Int, list: LazyListState) {
+    val seen = remember { mutableIntStateOf(reselect) }
+    LaunchedEffect(reselect) {
+        if (reselect != seen.intValue) list.animateScrollToItem(0)
+        seen.intValue = reselect
+    }
+}
+

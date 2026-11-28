@@ -5,10 +5,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,7 +27,9 @@ import app.rescore.domain.RankedMovie
 import app.rescore.domain.WatchStatus
 
 @Composable
-fun LibraryScreen(model: LibraryViewModel, openTitle: (String) -> Unit, openSettings: () -> Unit) {
+fun LibraryScreen(model: LibraryViewModel, openTitle: (String) -> Unit, openSettings: () -> Unit, reselect: Int) {
+    val list = rememberLazyListState()
+    ScrollToTopOn(reselect, list)
     val library by model.library.collectAsStateWithLifecycle()
     val loading by model.loading.collectAsStateWithLifecycle()
     val error by model.error.collectAsStateWithLifecycle()
@@ -45,33 +48,34 @@ fun LibraryScreen(model: LibraryViewModel, openTitle: (String) -> Unit, openSett
             )
     }
     Column(Modifier.fillMaxSize()) {
-        PrimaryTabRow(selectedTabIndex = tab) {
+        // Scrolls sideways rather than squeezing the labels at large text sizes.
+        PrimaryScrollableTabRow(selectedTabIndex = tab, edgePadding = 0.dp) {
             WatchStatus.entries.forEachIndexed { index, value ->
                 val count = library.values.count { it.status == value }
                 Tab(selected = tab == index, onClick = { tab = index }, text = { Text("${value.label} ($count)") })
             }
         }
-        if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
         ErrorText(error)
         SyncLine(sync)
         if (error.isNotEmpty() && library.isEmpty()) {
             Message("Check the catalogue connection in Settings.", action = "Open Settings" to openSettings)
             return@Column
         }
-        if (!loading && entries.isEmpty()) {
-            Message(
-                when (status) {
-                    WatchStatus.WATCHED -> "Rate titles you have seen to train your ranking."
-                    WatchStatus.WATCHLIST -> "Titles you save for later appear here."
-                    WatchStatus.SKIPPED -> "Titles you mark as not for you appear here."
-                },
-            )
-            return@Column
-        }
-        LazyColumn(Modifier.fillMaxSize()) {
-            items(entries, key = { it.movie.imdbId }) { entry ->
-                MovieRow(RankedMovie(entry.movie), entry) { openTitle(entry.movie.imdbId) }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        RefreshBox(loading, model::refresh) {
+            LazyColumn(Modifier.fillMaxSize(), state = list) {
+                if (!loading && entries.isEmpty()) item {
+                    Message(
+                        when (status) {
+                            WatchStatus.WATCHED -> "Rate titles you have seen to train your ranking."
+                            WatchStatus.WATCHLIST -> "Titles you save for later appear here."
+                            WatchStatus.SKIPPED -> "Titles you mark as not for you appear here."
+                        },
+                    )
+                }
+                items(entries, key = { it.movie.imdbId }) { entry ->
+                    MovieRow(RankedMovie(entry.movie), entry) { openTitle(entry.movie.imdbId) }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                }
             }
         }
     }

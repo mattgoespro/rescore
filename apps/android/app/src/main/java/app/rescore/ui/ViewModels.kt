@@ -271,32 +271,46 @@ data class TitleState(
     val error: String = "",
 )
 
-class TitleViewModel(private val app: AppContainer, private val imdbId: String) : ViewModel() {
+/**
+ * The title shown in one tab's detail pane. The pane shows one title at a
+ * time, so one of these per tab follows whichever title is open.
+ */
+class TitleViewModel(private val app: AppContainer) : ViewModel() {
     private val _state = MutableStateFlow(TitleState())
     val state: StateFlow<TitleState> = _state.asStateFlow()
-    val entry: StateFlow<LibraryEntry?> = app.repository.library
-        .map { it[imdbId] }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, app.repository.library.value[imdbId])
+    private val imdbId = MutableStateFlow("")
+    val entry: StateFlow<LibraryEntry?> = combine(app.repository.library, imdbId) { library, id -> library[id] }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    private var loading: Job? = null
 
-    init {
+    /** Shows [id], loading it unless it is already the title on show. */
+    fun show(id: String) {
+        val key = id.lowercase()
+        if (key == imdbId.value && _state.value.error.isEmpty() && (_state.value.ranked != null || _state.value.loading)) return
+        imdbId.value = key
+        _state.value = TitleState()
         load()
     }
 
     fun load() {
-        viewModelScope.launch {
+        val id = imdbId.value
+        if (id.isEmpty()) return
+        loading?.cancel()
+        loading = viewModelScope.launch {
             _state.update { it.copy(loading = true, error = "") }
             try {
-                var movie = app.repository.title(imdbId)
+                var movie = app.repository.title(id)
                     ?: throw IllegalStateException("This title is not in the catalogue.")
                 if (movie.posterPath == null && movie.posterStatus != "unavailable") {
-                    val fills = runCatching { app.repository.fillMedia(listOf(imdbId)) }.getOrDefault(emptyList())
+                    val fills = runCatching { app.repository.fillMedia(listOf(id)) }.getOrDefault(emptyList())
                     movie = listOf(RankedMovie(movie)).withMedia(fills).first().movie
                 }
                 val ranked = app.repository.rank(movie, app.rankingMode.first())
-                _state.update { it.copy(ranked = ranked, loading = false) }
+                if (imdbId.value == id) _state.update { it.copy(ranked = ranked, loading = false) }
             } catch (error: Throwable) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
-                _state.update { it.copy(loading = false, error = error.text("Could not load this title.")) }
+                if (imdbId.value == id)
+                    _state.update { it.copy(loading = false, error = error.text("Could not load this title.")) }
             }
         }
     }
@@ -326,7 +340,7 @@ class TitleViewModel(private val app: AppContainer, private val imdbId: String) 
 
     fun rate(movie: MovieSummary, rating: Int) = write { app.repository.save(movie, WatchStatus.WATCHED, rating.toDouble()) }
 
-    fun remove() = write { app.repository.remove(imdbId) }
+    fun remove() = write { app.repository.remove(imdbId.value) }
 }
 
 data class SettingsState(

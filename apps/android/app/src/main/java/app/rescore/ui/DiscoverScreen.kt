@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -18,9 +19,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -74,6 +77,7 @@ fun DiscoverScreen(
     app: AppContainer,
     openTitle: (String) -> Unit,
     openSettings: () -> Unit,
+    reselect: Int,
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     val library by app.repository.library.collectAsStateWithLifecycle()
@@ -82,6 +86,7 @@ fun DiscoverScreen(
     var showFilters by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf(state.filters.query) }
     val list = rememberLazyListState()
+    ScrollToTopOn(reselect, list)
 
     val nearEnd by remember {
         derivedStateOf {
@@ -122,19 +127,19 @@ fun DiscoverScreen(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
         ErrorText(state.error)
-        when {
-            !connection.configured -> Message(
-                "Pair this phone with your Rescore catalogue to start browsing.",
-                action = "Open Settings" to openSettings,
-            )
-            state.searched && !state.loading && state.results.isEmpty() && state.error.isEmpty() ->
-                Message("No titles match these filters.", action = "Reset filters" to {
-                    query = ""
-                    model.reset()
-                })
-            else -> LazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
+        if (!connection.configured) Message(
+            "Pair this phone with your Rescore catalogue to start browsing.",
+            action = "Open Settings" to openSettings,
+        )
+        else RefreshBox(state.loading, { model.search() }) {
+            LazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
+                if (state.searched && !state.loading && state.results.isEmpty() && state.error.isEmpty()) item {
+                    Message("No titles match these filters.", action = "Reset filters" to {
+                        query = ""
+                        model.reset()
+                    })
+                }
                 items(state.results, key = { it.movie.imdbId }) { ranked ->
                     MovieRow(ranked, library[ranked.movie.imdbId]) { openTitle(ranked.movie.imdbId) }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -193,7 +198,8 @@ private fun FilterSheet(
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet) {
         Column(
-            Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 32.dp),
+            // Above the keyboard, so the field being typed in can scroll into view.
+            Modifier.imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -336,22 +342,47 @@ private fun SortField(filters: DiscoverFilters, shared: SharedData, onChange: (D
     }
 }
 
+/** Chosen languages shown before "Show all"; Discover excludes 68 by default. */
+private const val LANGUAGE_PREVIEW = 12
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LanguageField(label: String, chosen: Set<String>, shared: SharedData, onChange: (Set<String>) -> Unit) {
     var search by remember { mutableStateOf("") }
+    var expanded by remember { mutableStateOf(false) }
+    val sorted = chosen.sortedBy { shared.languageName(it) }
+    val shown = if (expanded) sorted else sorted.take(LANGUAGE_PREVIEW)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Label(if (chosen.isEmpty()) "$label: any" else "$label (${chosen.size})", Modifier.weight(1f))
             if (chosen.isNotEmpty()) TextButton(onClick = { onChange(emptySet()) }) { Text("Clear") }
         }
-        if (chosen.isNotEmpty() && chosen.size <= 12) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            chosen.sortedBy { shared.languageName(it) }.forEach { code ->
+        if (shown.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            shown.forEach { code ->
+                val name = shared.languageName(code)
                 InputChip(
                     selected = true,
                     onClick = { onChange(chosen - code) },
-                    label = { Text(shared.languageName(code)) },
-                    trailingIcon = { Icon(Icons.Filled.Close, contentDescription = "Remove") },
+                    label = { Text(name) },
+                    trailingIcon = { Icon(Icons.Filled.Close, contentDescription = "Remove $name") },
+                )
+            }
+        }
+        if (sorted.size > LANGUAGE_PREVIEW)
+            TextButton(onClick = { expanded = !expanded }) {
+                Text(if (expanded) "Show fewer" else "Show all ${sorted.size}")
+            }
+        // Matches sit above the field, where the keyboard cannot cover them.
+        val matches = shared.searchLanguages(search, 6).filter { it.id !in chosen }
+        if (matches.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            matches.forEach { option ->
+                AssistChip(
+                    onClick = {
+                        onChange(chosen + option.id)
+                        search = ""
+                    },
+                    label = { Text(option.name) },
+                    leadingIcon = { Icon(Icons.Filled.Add, contentDescription = null) },
                 )
             }
         }
@@ -363,12 +394,6 @@ private fun LanguageField(label: String, chosen: Set<String>, shared: SharedData
             modifier = Modifier.fillMaxWidth(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
         )
-        shared.searchLanguages(search, 6).filter { it.id !in chosen }.forEach { option ->
-            TextButton(onClick = {
-                onChange(chosen + option.id)
-                search = ""
-            }) { Text(option.name) }
-        }
     }
 }
 

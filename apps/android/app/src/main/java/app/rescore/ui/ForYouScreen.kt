@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.HorizontalDivider
@@ -30,8 +31,11 @@ fun ForYouScreen(
     app: AppContainer,
     openTitle: (String) -> Unit,
     openSettings: () -> Unit,
+    reselect: Int,
 ) {
     val state by model.state.collectAsStateWithLifecycle()
+    val list = rememberLazyListState()
+    ScrollToTopOn(reselect, list)
     val library by app.repository.library.collectAsStateWithLifecycle()
     val connection by app.repository.connection.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize()) {
@@ -39,15 +43,15 @@ fun ForYouScreen(
             Text("Ranked for you", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
             IconButton(onClick = model::load) { Icon(Icons.Filled.Refresh, contentDescription = "Refresh") }
         }
-        if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
         ErrorText(state.error)
         if (!connection.configured) {
             Message("Pair this phone with your Rescore catalogue first.", action = "Open Settings" to openSettings)
             return@Column
         }
-        val result = state.result ?: return@Column
-        LazyColumn(Modifier.fillMaxSize()) {
-            item {
+        RefreshBox(state.loading, model::load) {
+        val result = state.result
+        LazyColumn(Modifier.fillMaxSize(), state = list) {
+            if (result != null) item {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     val profile = result.profile
                     Text(
@@ -64,7 +68,7 @@ fun ForYouScreen(
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
-            items(result.movies, key = { it.movie.imdbId }) { ranked ->
+            items(result?.movies.orEmpty(), key = { it.movie.imdbId }) { ranked ->
                 MovieRow(ranked, library[ranked.movie.imdbId]) { openTitle(ranked.movie.imdbId) }
                 if (ranked.reasons.isNotEmpty())
                     Text(
@@ -75,6 +79,7 @@ fun ForYouScreen(
                     )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
+        }
         }
     }
 }
