@@ -64,12 +64,23 @@ class SyncEngine(
 
     /** Sets a title's status, and its score when [rating] is not null. */
     suspend fun put(title: TitleDto, status: String, rating: Double?) = edit(
-        PendingEdit(title.id.lowercase(), EditKind.PUT, status, rating, editTime(), title),
+        PendingEdit(
+            id = title.id.lowercase(),
+            kind = EditKind.PUT,
+            status = status,
+            rating = rating,
+            editedAt = editTime(),
+            title = title,
+        ),
     )
 
     suspend fun remove(id: String) = edit(PendingEdit(id.lowercase(), EditKind.DELETE, editedAt = editTime()))
 
     suspend fun clear() = edit(PendingEdit(CLEAR_ID, EditKind.CLEAR, editedAt = editTime()))
+
+    /** Chooses a shared preference here; the catalogue keeps the newest choice. */
+    suspend fun setPreference(key: String, value: String) =
+        edit(PendingEdit(preferenceId(key), EditKind.PREFERENCE, status = value, key = key, editedAt = editTime()))
 
     private suspend fun edit(edit: PendingEdit) {
         update { it.enqueue(edit) }
@@ -117,6 +128,7 @@ class SyncEngine(
                     EditKind.PUT -> client.saveLibrary(edit.id, edit.status ?: "watched", edit.rating, null, edit.editedAt)
                     EditKind.DELETE -> client.removeLibrary(edit.id, edit.editedAt)
                     EditKind.CLEAR -> client.clearLibrary(edit.editedAt)
+                    EditKind.PREFERENCE -> client.setPreference(edit.key ?: continue, edit.status ?: continue, edit.editedAt)
                 }
             } catch (error: ApiException) {
                 when (error.status) {

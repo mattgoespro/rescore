@@ -18,6 +18,7 @@ import type {
   ForYouHints,
   ForYouResponse,
   LibraryEntryDto,
+  PreferenceDto,
   TitleDto,
   TitleListResponse,
 } from "@rescore/core/wire";
@@ -324,6 +325,26 @@ export class CatalogClient {
       if (error instanceof CatalogError && error.status === 404) return;
       throw error;
     }
+  }
+
+  /** The preferences both apps share; 404 from an API that has none. */
+  async preferences(): Promise<PreferenceDto[]> {
+    return (await this.request<{ data: PreferenceDto[] }>("/v1/preferences"))
+      .data;
+  }
+
+  /** 409 when another device chose later; its choice stands. */
+  async setPreference(
+    key: string,
+    value: string,
+    editedAt: string,
+  ): Promise<void> {
+    await this.request(
+      `/v1/preferences/${encodeURIComponent(key)}`,
+      undefined,
+      "write",
+      { method: "PUT", body: { value, editedAt } },
+    );
   }
 
   async fillMedia(ids: string[]): Promise<

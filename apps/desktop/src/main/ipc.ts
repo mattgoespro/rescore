@@ -43,6 +43,7 @@ import { watchCreditsArrival } from "./credits-arrival";
 import { applyWindowChrome } from "./window-chrome";
 import { createCatalogGate } from "./catalog-gate";
 import { createSyncFollower } from "./library-sync";
+import { syncRankingMode } from "./preference-sync";
 import type { CatalogStatus } from "../shared/catalog-status";
 
 let store: AppStore;
@@ -50,12 +51,26 @@ let getWindow: () => BrowserWindow | null;
 let catalog: CatalogRuntime;
 
 const gate = createCatalogGate();
-// Library changes another device made reach the window as `library:changed`.
+// Library changes another device made reach the window as `library:changed`,
+// and a ranking mode chosen there as `settings:changed`.
 const syncFollower = createSyncFollower(async () => {
   if (!workflow) return;
-  const library = await whenReady(() => workflow.changedLibrary());
-  if (library) sendToWindow(getWindow(), "library:changed", library);
+  const [library] = await Promise.allSettled([
+    whenReady(() => workflow.changedLibrary()),
+    shareRankingMode(),
+  ]);
+  if (library.status === "fulfilled" && library.value)
+    sendToWindow(getWindow(), "library:changed", library.value);
 });
+
+/** Adopts the catalogue's ranking mode when newer, or sends this PC's. */
+async function shareRankingMode(): Promise<void> {
+  const patch = await whenReady(() =>
+    syncRankingMode(getClient(), store.getSettings()),
+  );
+  if (patch)
+    sendToWindow(getWindow(), "settings:changed", store.setSettings(patch));
+}
 
 /** A sync revision the catalogue announced; see library-sync. */
 export function noteSyncRevision(revision: number): void {
@@ -161,7 +176,16 @@ export function registerIpc(
         "Packaged Windows builds require the local catalogue service.",
       );
     const previousRemote = remoteCatalog(store.getSettings());
-    const next = store.setSettings(patch);
+    const rankingChanged =
+      patch.rankingMode !== undefined &&
+      patch.rankingMode !== store.getSettings().rankingMode;
+    const next = store.setSettings(
+      rankingChanged
+        ? { ...patch, rankingModeEditedAt: new Date().toISOString() }
+        : patch,
+    );
+    // Shared once the catalogue answers; a failure waits for the next signal.
+    if (rankingChanged) void shareRankingMode().catch(() => undefined);
     const nextRemote = remoteCatalog(next);
     if (
       previousRemote?.url !== nextRemote?.url ||

@@ -4,6 +4,7 @@ import app.rescore.data.ApiClient
 import app.rescore.data.Connection
 import app.rescore.generated.DeletedEntry
 import app.rescore.generated.LibraryEntryDto
+import app.rescore.generated.PreferenceDto
 import app.rescore.generated.SyncResponse
 import app.rescore.generated.TitleDto
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -34,9 +35,9 @@ class SyncStateTest {
     @Test
     fun aNewerEditOfATitleReplacesTheQueuedOneAndAClearDropsWhatItWipes() {
         val state = SyncState()
-            .enqueue(PendingEdit("tt1", EditKind.PUT, "watched", 7.0, at(1), title("tt1")))
-            .enqueue(PendingEdit("tt2", EditKind.PUT, "watchlist", null, at(2), title("tt2")))
-            .enqueue(PendingEdit("tt1", EditKind.PUT, "watched", 9.0, at(3), title("tt1")))
+            .enqueue(PendingEdit("tt1", EditKind.PUT, status = "watched", rating = 7.0, editedAt = at(1), title = title("tt1")))
+            .enqueue(PendingEdit("tt2", EditKind.PUT, status = "watchlist", rating = null, editedAt = at(2), title = title("tt2")))
+            .enqueue(PendingEdit("tt1", EditKind.PUT, status = "watched", rating = 9.0, editedAt = at(3), title = title("tt1")))
         assertEquals(listOf("tt2" to at(2), "tt1" to at(3)), state.queue.map { it.id to it.editedAt })
         val cleared = state.enqueue(PendingEdit(CLEAR_ID, EditKind.CLEAR, editedAt = at(4)))
         assertEquals(listOf(CLEAR_ID), cleared.queue.map { it.id })
@@ -52,9 +53,9 @@ class SyncStateTest {
             ),
         )
             // A status change without a score keeps the score the catalogue has.
-            .enqueue(PendingEdit("tt1", EditKind.PUT, "skipped", null, at(5), title("tt1")))
+            .enqueue(PendingEdit("tt1", EditKind.PUT, status = "skipped", rating = null, editedAt = at(5), title = title("tt1")))
             .enqueue(PendingEdit("tt2", EditKind.DELETE, editedAt = at(5)))
-            .enqueue(PendingEdit("tt4", EditKind.PUT, "watched", 10.0, at(6), title("tt4")))
+            .enqueue(PendingEdit("tt4", EditKind.PUT, status = "watched", rating = 10.0, editedAt = at(6), title = title("tt4")))
         val view = state.view()
         assertEquals("skipped", view["tt1"]?.status)
         assertEquals(8.0, view["tt1"]?.personalRating)
@@ -100,8 +101,27 @@ class SyncStateTest {
     }
 
     @Test
+    fun aRankingModeChosenHereShowsUntilTheCatalogueHasItAndAClearLeavesItQueued() {
+        val synced = SyncState().apply(
+            SyncResponse("a", 2, true, preferences = listOf(PreferenceDto("rankingMode", "same", 2, at(1)))),
+            at(2),
+        )
+        assertEquals("same", synced.preference("rankingMode"))
+        val chosen = synced
+            .enqueue(PendingEdit(preferenceId("rankingMode"), EditKind.PREFERENCE, status = "diverse", key = "rankingMode", editedAt = at(3)))
+            .enqueue(PendingEdit(CLEAR_ID, EditKind.CLEAR, editedAt = at(4)))
+        assertEquals("diverse", chosen.preference("rankingMode"))
+        assertEquals(2, chosen.queue.size)
+        val updated = synced.apply(
+            SyncResponse("a", 3, false, preferences = listOf(PreferenceDto("rankingMode", "balanced", 3, at(5)))),
+            at(6),
+        )
+        assertEquals("balanced", updated.preference("rankingMode"))
+    }
+
+    @Test
     fun anAnsweredEditLeavesTheQueueOnlyIfNoNewerOneReplacedIt() {
-        val first = PendingEdit("tt1", EditKind.PUT, "watched", 7.0, at(1), title("tt1"))
+        val first = PendingEdit("tt1", EditKind.PUT, status = "watched", rating = 7.0, editedAt = at(1), title = title("tt1"))
         val second = first.copy(rating = 9.0, editedAt = at(2))
         val state = SyncState().enqueue(first).enqueue(second)
         assertEquals(listOf(second), state.settle(first).queue)
@@ -114,6 +134,7 @@ class SyncEngineTest {
     private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
     private val requests = CopyOnWriteArrayList<RecordedRequest>()
     private var library = mutableMapOf<String, LibraryEntryDto>()
+    private var preferences = mutableMapOf<String, PreferenceDto>()
     private var revision = 0L
     private var online = true
 
@@ -131,7 +152,13 @@ class SyncEngineTest {
                     path == "/v1/sync" -> MockResponse.Builder().body(
                         json.encodeToString(
                             SyncResponse.serializer(),
-                            SyncResponse("cat", revision, request.url.queryParameter("since") == "0", library.values.toList()),
+                            SyncResponse(
+                                "cat",
+                                revision,
+                                request.url.queryParameter("since") == "0",
+                                library.values.toList(),
+                                preferences = preferences.values.toList(),
+                            ),
                         ),
                     ).build()
                     path.startsWith("/v1/library/") && request.method == "PUT" -> {
@@ -145,6 +172,19 @@ class SyncEngineTest {
                             val rating = Regex("\"personalRating\":([0-9.]+)").find(body)?.groupValues?.get(1)?.toDouble()
                             val status = Regex("\"status\":\"([a-z]+)\"").find(body)!!.groupValues[1]
                             library[id] = entry(id, status, rating ?: current?.personalRating, editedAt, ++revision)
+                            MockResponse.Builder().body("{}").build()
+                        }
+                    }
+                    path.startsWith("/v1/preferences/") -> {
+                        val key = path.removePrefix("/v1/preferences/")
+                        val body = request.body!!.utf8()
+                        val value = Regex("\"value\":\"([a-z]+)\"").find(body)!!.groupValues[1]
+                        val editedAt = Regex("\"editedAt\":\"([^\"]+)\"").find(body)!!.groupValues[1]
+                        val current = preferences[key]
+                        if (current != null && current.editedAt > editedAt)
+                            MockResponse.Builder().code(409).body("""{"error":"newer"}""").build()
+                        else {
+                            preferences[key] = PreferenceDto(key, value, ++revision, editedAt)
                             MockResponse.Builder().body("{}").build()
                         }
                     }
@@ -207,5 +247,26 @@ class SyncEngineTest {
         assertTrue(engine.state.value.queue.isEmpty())
         assertEquals(4.0, engine.state.value.view()["tt1"]?.personalRating)
         assertEquals(4.0, library["tt1"]?.personalRating)
+    }
+
+    @Test
+    fun aRankingModeChosenOfflineReachesTheCatalogueUnlessAnotherDeviceChoseLater() = runTest {
+        startCatalogue()
+        val engine = engine(mutableListOf(), clock = java.time.Instant.parse(at(10)).toEpochMilli())
+        assertTrue(engine.sync())
+        online = false
+        engine.setPreference("rankingMode", "diverse")
+        assertEquals("diverse", engine.state.value.preference("rankingMode"))
+        online = true
+        assertTrue(engine.sync())
+        assertEquals("diverse", preferences["rankingMode"]?.value)
+
+        online = false
+        engine.setPreference("rankingMode", "same")
+        preferences["rankingMode"] = PreferenceDto("rankingMode", "balanced", ++revision, at(30))
+        online = true
+        assertTrue(engine.sync())
+        assertTrue(engine.state.value.queue.isEmpty())
+        assertEquals("balanced", engine.state.value.preference("rankingMode"))
     }
 }

@@ -15,6 +15,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import app.rescore.sync.SyncEngine
+import app.rescore.sync.preference
+import app.rescore.domain.RankingMode
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import app.rescore.sync.SyncFile
 import app.rescore.sync.SyncWorker
 import kotlinx.coroutines.flow.map
@@ -50,6 +54,20 @@ class AppContainer(context: Context) {
         save = syncFile::write,
         retryLater = { SyncWorker.schedule(context) },
     )
+    /**
+     * The ranking mode both apps share: the catalogue's choice or one made
+     * here, else this phone's own setting from before preferences synced.
+     */
+    val rankingMode: Flow<RankingMode> = combine(settings.settings, sync.state) { local, state ->
+        state.preference("rankingMode")?.let { wire -> RankingMode.entries.firstOrNull { it.wire == wire } }
+            ?: local.rankingMode
+    }.distinctUntilChanged()
+
+    suspend fun chooseRankingMode(mode: RankingMode) {
+        settings.setRankingMode(mode)
+        sync.setPreference("rankingMode", mode.wire)
+    }
+
     val repository: Repository = Repository(http, shared, sync, { settings.settings.first().connection }, scope)
 
     init {

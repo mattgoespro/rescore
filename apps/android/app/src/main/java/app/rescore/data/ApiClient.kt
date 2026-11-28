@@ -131,6 +131,15 @@ class ApiClient(val connection: Connection, http: OkHttpClient) {
         send<JsonObject>("DELETE", "v1/library", null, params = listOf("editedAt" to editedAt))
     }
 
+    /** 409 when another device chose later; the catalogue keeps that choice. */
+    suspend fun setPreference(key: String, value: String, editedAt: String) {
+        val body = buildJsonObject {
+            put("value", value)
+            put("editedAt", editedAt)
+        }
+        send<JsonObject>("PUT", "v1/preferences/$key", body.toString().toRequestBody(JSON_TYPE))
+    }
+
     /** What changed in the library after [since]; see SyncResponse. */
     suspend fun sync(since: Long): SyncResponse = get("v1/sync", listOf("since" to since.toString()))
 

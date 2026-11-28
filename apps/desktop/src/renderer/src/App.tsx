@@ -154,8 +154,10 @@ export default function App(): JSX.Element {
     [refreshProfile],
   );
 
-  // Ratings and removals made on another device arrive as a new library.
+  // Ratings and removals made on another device arrive as a new library,
+  // and a ranking mode chosen there as new settings.
   useEffect(() => window.api.onLibraryChanged(changeLibrary), [changeLibrary]);
+  useEffect(() => window.api.onSettingsChanged(setSettings), []);
 
   const refresh = useCallback(async () => {
     const [nextSettings, nextLibrary] = await Promise.all([

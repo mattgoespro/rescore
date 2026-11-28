@@ -19,6 +19,11 @@ export interface Settings {
   /** The device key that API issued to this PC. */
   remoteApiKey: string;
   rankingMode: RankingMode;
+  /**
+   * When the ranking mode was last chosen, here or on another device. The
+   * catalogue keeps the newer choice and both apps follow it.
+   */
+  rankingModeEditedAt?: string;
   themeMode: ThemeMode;
   accentColor: string;
 }
@@ -56,6 +61,9 @@ export function normalizeSettings(
     remoteApiKey:
       typeof merged.remoteApiKey === "string" ? merged.remoteApiKey.trim() : "",
     rankingMode: merged.rankingMode,
+    ...(typeof merged.rankingModeEditedAt === "string"
+      ? { rankingModeEditedAt: merged.rankingModeEditedAt }
+      : {}),
     themeMode: normalizeThemeMode(merged.themeMode),
     accentColor: normalizeAccentColor(merged.accentColor),
   };

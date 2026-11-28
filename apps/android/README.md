@@ -41,7 +41,9 @@ Edits go oldest first, then the phone reads what changed. The newest edit of a
 title wins, whichever device made it: an older one gets 409 and the phone shows
 the newer state. Edit times follow the catalogue's clock (from each response's
 `Date` header). Pairing with a different catalogue starts the copy over and
-drops edits queued for the old one; Settings says how many. Discover, For You
+drops edits queued for the old one; Settings says how many. The ranking mode travels the same way (a
+`rankingMode` preference): choose it on either app and the other follows; the
+newer choice wins. Theme and filters stay on each device. Discover, For You
 and the ratings.csv import still need the catalogue.
 
 

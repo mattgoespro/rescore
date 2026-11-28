@@ -1,6 +1,7 @@
 package app.rescore.sync
 
 import app.rescore.generated.LibraryEntryDto
+import app.rescore.generated.PreferenceDto
 import app.rescore.generated.SyncResponse
 import app.rescore.generated.TitleDto
 import kotlinx.serialization.Serializable
@@ -20,7 +21,10 @@ import kotlinx.serialization.Serializable
 const val CLEAR_ID = "*"
 
 @Serializable
-enum class EditKind { PUT, DELETE, CLEAR }
+enum class EditKind { PUT, DELETE, CLEAR, PREFERENCE }
+
+/** The queue id of a shared preference's edit. */
+fun preferenceId(key: String) = "pref:$key"
 
 /** An edit made on this phone that the catalogue has yet to accept. */
 @Serializable
@@ -28,8 +32,10 @@ data class PendingEdit(
     /** The title id, or CLEAR_ID. */
     val id: String,
     val kind: EditKind,
-    /** For PUT: watched, watchlist or skipped. */
+    /** For PUT: watched, watchlist or skipped. For PREFERENCE: the value. */
     val status: String? = null,
+    /** For PREFERENCE: the preference's key, such as rankingMode. */
+    val key: String? = null,
     /** For PUT: the score, or null to keep the one the catalogue holds. */
     val rating: Double? = null,
     val editedAt: String,
@@ -54,14 +60,20 @@ data class SyncState(
     val discarded: Int = 0,
     /** Genre names, for the taste profile while the catalogue is out of reach. */
     val genres: List<String> = emptyList(),
+    /** The shared preferences the catalogue holds, by key. */
+    val preferences: Map<String, PreferenceDto> = emptyMap(),
 )
+
+/** A shared preference as this phone shows it: an unsent choice, or the catalogue's. */
+fun SyncState.preference(key: String): String? =
+    queue.lastOrNull { it.kind == EditKind.PREFERENCE && it.key == key }?.status ?: preferences[key]?.value
 
 /**
  * Queues an edit. A newer edit of the same title replaces the older one, and
  * a clear drops every edit it would wipe anyway.
  */
 fun SyncState.enqueue(edit: PendingEdit): SyncState {
-    val kept = if (edit.kind == EditKind.CLEAR) queue.filter { it.editedAt > edit.editedAt }
+    val kept = if (edit.kind == EditKind.CLEAR) queue.filter { it.kind == EditKind.PREFERENCE || it.editedAt > edit.editedAt }
     else queue.filterNot { it.id == edit.id }
     return copy(queue = (kept + edit).sortedBy { it.editedAt })
 }
@@ -79,10 +91,12 @@ fun SyncState.apply(delta: SyncResponse, syncedAt: String): SyncState {
     val base = if (delta.reset || switched) emptyMap() else mirror
     val mirrored = base - delta.deleted.map { it.id }.toSet() +
         delta.library.associateBy { it.title.id.lowercase() }
+    val preferenceBase = if (delta.reset || switched) emptyMap() else preferences
     return copy(
         catalogId = delta.catalogId,
         revision = delta.revision,
         mirror = mirrored,
+        preferences = preferenceBase + delta.preferences.associateBy { it.key },
         queue = if (switched) emptyList() else queue,
         discarded = discarded + if (switched) queue.size else 0,
         lastSyncedAt = syncedAt,
@@ -95,6 +109,7 @@ fun SyncState.view(): Map<String, LibraryEntryDto> {
     for (edit in queue) when (edit.kind) {
         EditKind.CLEAR -> library.entries.removeAll { it.value.editedAt <= edit.editedAt }
         EditKind.DELETE -> library.remove(edit.id)
+        EditKind.PREFERENCE -> Unit
         EditKind.PUT -> {
             val current = library[edit.id]
             val title = current?.title ?: edit.title ?: continue

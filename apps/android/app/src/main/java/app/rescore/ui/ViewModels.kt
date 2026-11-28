@@ -87,7 +87,7 @@ class DiscoverViewModel(private val app: AppContainer) : ViewModel() {
         viewModelScope.launch {
             app.settings.filters.first()?.let { saved -> _state.update { it.copy(filters = saved) } }
             // A new catalogue, key or ranking mode answers differently.
-            combine(app.repository.connection, app.settings.settings.map { it.rankingMode }) { connection, mode ->
+            combine(app.repository.connection, app.rankingMode) { connection, mode ->
                 connection to mode
             }.distinctUntilChanged().collect {
                 search()
@@ -123,7 +123,7 @@ class DiscoverViewModel(private val app: AppContainer) : ViewModel() {
             }
             _state.update { it.copy(loading = true, error = "") }
             try {
-                val mode = app.settings.settings.first().rankingMode
+                val mode = app.rankingMode.first()
                 val page = app.repository.discover(_state.value.filters, null, mode)
                 if (ticket != generation) return@launch
                 cursor = page.nextCursor
@@ -146,7 +146,7 @@ class DiscoverViewModel(private val app: AppContainer) : ViewModel() {
         viewModelScope.launch {
             _state.update { it.copy(appending = true) }
             try {
-                val mode = app.settings.settings.first().rankingMode
+                val mode = app.rankingMode.first()
                 val page = app.repository.discover(current.filters, cursor, mode)
                 if (ticket != generation) return@launch
                 cursor = page.nextCursor
@@ -187,7 +187,7 @@ class ForYouViewModel(private val app: AppContainer) : ViewModel() {
 
     init {
         viewModelScope.launch {
-            combine(app.repository.connection, app.settings.settings.map { it.rankingMode }) { connection, mode ->
+            combine(app.repository.connection, app.rankingMode) { connection, mode ->
                 connection to mode
             }.distinctUntilChanged().collect { load() }
         }
@@ -204,7 +204,7 @@ class ForYouViewModel(private val app: AppContainer) : ViewModel() {
             }
             _state.update { it.copy(loading = true, error = "") }
             try {
-                val result = app.repository.forYou(app.settings.settings.first().rankingMode)
+                val result = app.repository.forYou(app.rankingMode.first())
                 if (ticket != generation) return@launch
                 _state.update { it.copy(result = result, loading = false) }
                 val ids = needsMedia(result.movies)
@@ -292,7 +292,7 @@ class TitleViewModel(private val app: AppContainer, private val imdbId: String) 
                     val fills = runCatching { app.repository.fillMedia(listOf(imdbId)) }.getOrDefault(emptyList())
                     movie = listOf(RankedMovie(movie)).withMedia(fills).first().movie
                 }
-                val ranked = app.repository.rank(movie, app.settings.settings.first().rankingMode)
+                val ranked = app.repository.rank(movie, app.rankingMode.first())
                 _state.update { it.copy(ranked = ranked, loading = false) }
             } catch (error: Throwable) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
@@ -309,7 +309,7 @@ class TitleViewModel(private val app: AppContainer, private val imdbId: String) 
                 action()
                 val movie = _state.value.ranked?.movie
                 if (movie != null) {
-                    val ranked = app.repository.rank(movie, app.settings.settings.first().rankingMode)
+                    val ranked = app.repository.rank(movie, app.rankingMode.first())
                     _state.update { it.copy(ranked = ranked) }
                 }
             } catch (error: Throwable) {
@@ -376,8 +376,12 @@ class SettingsViewModel(private val app: AppContainer) : ViewModel() {
         viewModelScope.launch { app.settings.setConnection(url, key) }
     }
 
+    /** The ranking mode both apps share, for the radio buttons. */
+    val rankingMode: StateFlow<RankingMode> = app.rankingMode
+        .stateIn(viewModelScope, SharingStarted.Eagerly, RankingMode.BALANCED)
+
     fun setRankingMode(mode: RankingMode) {
-        viewModelScope.launch { app.settings.setRankingMode(mode) }
+        viewModelScope.launch { app.chooseRankingMode(mode) }
     }
 
     fun setThemeMode(mode: ThemeMode) {

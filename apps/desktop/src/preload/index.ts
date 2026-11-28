@@ -123,6 +123,13 @@ const api = {
     ipcRenderer.invoke("search-history:remove", id),
   forYou: (): Promise<ForYouResult> => ipcRenderer.invoke("ranking:forYou"),
   profile: (): Promise<TasteProfile> => ipcRenderer.invoke("ranking:profile"),
+  /** Settings after another device chose a ranking mode. */
+  onSettingsChanged: (handler: (settings: Settings) => void): (() => void) => {
+    const listener = (_event: unknown, settings: Settings): void =>
+      handler(settings);
+    ipcRenderer.on("settings:changed", listener);
+    return () => ipcRenderer.removeListener("settings:changed", listener);
+  },
   /** The library after another device changed it. */
   onLibraryChanged: (
     handler: (library: LibraryEntry[]) => void,

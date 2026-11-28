@@ -633,7 +633,7 @@ Invoke (renderer → main):
 | `devices:revoke`         | `devices.revoke()`     | `DELETE /v1/devices/:id`                         |
 | `devices:pairingCode`    | `devices.pairingCode()`| SVG QR of `rescore://pair?url=…&key=…`           |
 
-Push (main → renderer): `catalog:status` with `CatalogStatus`; `library:changed` with `LibraryEntry[]` after another device changes the library. Desktop main follows `GET /v1/sync/events` while the catalogue is online, local or remote (`library-sync.ts`), refetches the library once per new revision, and pushes it only when it differs from what the renderer last received. Desktop library writes send `editedAt`; a 409 leaves the newer edit in place and the write returns the current library.
+Push (main → renderer): `catalog:status` with `CatalogStatus`; `library:changed` with `LibraryEntry[]` after another device changes the library. Desktop main follows `GET /v1/sync/events` while the catalogue is online, local or remote (`library-sync.ts`), refetches the library once per new revision, and pushes it only when it differs from what the renderer last received. The ranking mode is shared through `rankingMode` in `/v1/preferences`: on each new revision and after a change in Settings, desktop compares its choice (`rankingModeEditedAt`) with the catalogue's, adopts the newer one (pushing `settings:changed`) or sends its own; an API without the route (404) leaves the local choice. Theme, accent and Discover filters stay per device. Desktop library writes send `editedAt`; a 409 leaves the newer edit in place and the write returns the current library.
 
 Runtime poll: `POLL_MS = 250`, start timeout `30_000`. Rebuild 409 is treated as already in progress, not an error.
 

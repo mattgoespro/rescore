@@ -52,6 +52,7 @@ fun SettingsScreen(model: SettingsViewModel) {
     val settings by model.settings.collectAsStateWithLifecycle()
     val state by model.state.collectAsStateWithLifecycle()
     val sync by model.sync.collectAsStateWithLifecycle()
+    val rankingMode by model.rankingMode.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var url by rememberSaveable { mutableStateOf("") }
     var key by rememberSaveable { mutableStateOf("") }
@@ -195,13 +196,13 @@ fun SettingsScreen(model: SettingsViewModel) {
         RankingMode.entries.forEach { mode ->
             Row(
                 Modifier.fillMaxWidth().selectable(
-                    selected = settings.rankingMode == mode,
+                    selected = rankingMode == mode,
                     onClick = { model.setRankingMode(mode) },
                     role = Role.RadioButton,
                 ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                RadioButton(selected = settings.rankingMode == mode, onClick = null)
+                RadioButton(selected = rankingMode == mode, onClick = null)
                 Text(mode.label, modifier = Modifier.padding(start = 8.dp), style = MaterialTheme.typography.bodyMedium)
             }
         }
