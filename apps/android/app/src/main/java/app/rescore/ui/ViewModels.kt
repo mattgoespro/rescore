@@ -221,12 +221,27 @@ class ForYouViewModel(private val app: AppContainer) : ViewModel() {
     }
 }
 
+/** How the phone's library stands against the catalogue, for one line of text. */
+data class SyncStatus(
+    val pending: Int = 0,
+    val lastSyncedAt: String? = null,
+    val error: String = "",
+    val discarded: Int = 0,
+    val missingTitles: List<String> = emptyList(),
+)
+
+fun AppContainer.syncStatus(): kotlinx.coroutines.flow.Flow<SyncStatus> =
+    combine(sync.state, sync.problem) { state, problem ->
+        SyncStatus(state.queue.size, state.lastSyncedAt, problem.error, state.discarded, problem.missingTitles)
+    }
+
 class LibraryViewModel(private val app: AppContainer) : ViewModel() {
     val library: StateFlow<Map<String, LibraryEntry>> = app.repository.library
     private val _loading = MutableStateFlow(false)
     val loading: StateFlow<Boolean> = _loading.asStateFlow()
     private val _error = MutableStateFlow("")
     val error: StateFlow<String> = _error.asStateFlow()
+    val sync: StateFlow<SyncStatus> = app.syncStatus().stateIn(viewModelScope, SharingStarted.Eagerly, SyncStatus())
 
     init {
         viewModelScope.launch {
@@ -240,10 +255,10 @@ class LibraryViewModel(private val app: AppContainer) : ViewModel() {
                 _error.value = "Pair this phone with your Rescore catalogue in Settings."
                 return@launch
             }
-            _loading.value = true
             _error.value = ""
-            runCatching { app.repository.refreshLibrary() }
-                .onFailure { _error.value = it.text("Could not read the library.") }
+            // The library is on the phone; a failed sync only leaves it as it was.
+            _loading.value = true
+            app.repository.refreshLibrary()
             _loading.value = false
         }
     }
@@ -326,6 +341,13 @@ data class SettingsState(
 class SettingsViewModel(private val app: AppContainer) : ViewModel() {
     val settings: StateFlow<AppSettings> = app.settings.settings
         .stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
+    val sync: StateFlow<SyncStatus> = app.syncStatus().stateIn(viewModelScope, SharingStarted.Eagerly, SyncStatus())
+
+    fun syncNow() {
+        viewModelScope.launch { app.sync.sync() }
+    }
+
+    fun dismissMissing() = app.sync.dismissMissing()
     private val _state = MutableStateFlow(SettingsState())
     val state: StateFlow<SettingsState> = _state.asStateFlow()
 

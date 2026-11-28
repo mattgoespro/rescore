@@ -57,10 +57,11 @@ class ClientTest {
     @Test
     fun aDeleteAnsweredWith204Succeeds() = runTest {
         server.enqueue(MockResponse.Builder().code(204).build())
-        client().removeLibrary("tt1")
+        client().removeLibrary("tt1", "2026-01-01T00:00:00.000Z")
         val request = server.takeRequest()
         assertEquals("DELETE", request.method)
         assertEquals("/v1/library/tt1", request.url.encodedPath)
+        assertEquals("2026-01-01T00:00:00.000Z", request.url.queryParameter("editedAt"))
     }
 
     @Test

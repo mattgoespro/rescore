@@ -13,6 +13,10 @@ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import app.rescore.sync.SyncEngine
+import app.rescore.sync.SyncFile
+import app.rescore.sync.SyncWorker
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import okhttp3.Interceptor
@@ -35,8 +39,18 @@ class AppContainer(context: Context) {
         else chain.proceed(request)
     }
     val http: OkHttpClient = OkHttpClient.Builder().addInterceptor(deviceKey).build()
-    val repository = Repository(http, shared)
     val scope = CoroutineScope(SupervisorJob())
+    private val syncFile = SyncFile(context)
+
+    /** The phone's copy of the library and its queue of edits. */
+    val sync: SyncEngine = SyncEngine(
+        initial = syncFile.read(),
+        scope = scope,
+        api = { repository.syncClient() },
+        save = syncFile::write,
+        retryLater = { SyncWorker.schedule(context) },
+    )
+    val repository: Repository = Repository(http, shared, sync, { settings.settings.first().connection }, scope)
 
     init {
         scope.launch {

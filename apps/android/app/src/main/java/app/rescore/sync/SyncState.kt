@@ -1,0 +1,116 @@
+package app.rescore.sync
+
+import app.rescore.generated.LibraryEntryDto
+import app.rescore.generated.SyncResponse
+import app.rescore.generated.TitleDto
+import kotlinx.serialization.Serializable
+
+/*
+ * The phone's copy of the library and its queue of edits, as plain data with
+ * plain functions, so the sync rules run in JVM tests. SyncEngine owns one of
+ * these, persists it after every change, and talks to the catalogue.
+ *
+ * The catalogue decides conflicts by edit time (newest wins per title, see
+ * docs/cataloguing.md, Sync). The phone mirrors what the catalogue holds and
+ * shows its own unsent edits on top, so an edit appears at once, online or
+ * not, and the catalogue's answer replaces it once sent.
+ */
+
+/** Removes every entry edited no later than its time; queued under this id. */
+const val CLEAR_ID = "*"
+
+@Serializable
+enum class EditKind { PUT, DELETE, CLEAR }
+
+/** An edit made on this phone that the catalogue has yet to accept. */
+@Serializable
+data class PendingEdit(
+    /** The title id, or CLEAR_ID. */
+    val id: String,
+    val kind: EditKind,
+    /** For PUT: watched, watchlist or skipped. */
+    val status: String? = null,
+    /** For PUT: the score, or null to keep the one the catalogue holds. */
+    val rating: Double? = null,
+    val editedAt: String,
+    /** For PUT: the title as last seen, to show it before the catalogue answers. */
+    val title: TitleDto? = null,
+)
+
+@Serializable
+data class SyncState(
+    /** The catalogue the mirror came from; another one means starting over. */
+    val catalogId: String? = null,
+    /** The last catalogue revision the mirror includes. */
+    val revision: Long = 0,
+    /** What the catalogue holds, by title id. */
+    val mirror: Map<String, LibraryEntryDto> = emptyMap(),
+    /** Unsent edits, at most one per id, oldest first. */
+    val queue: List<PendingEdit> = emptyList(),
+    /** Catalogue clock minus phone clock, from the last answer; edit times use it. */
+    val clockOffsetMs: Long = 0,
+    val lastSyncedAt: String? = null,
+    /** Edits dropped because the phone switched to another catalogue. */
+    val discarded: Int = 0,
+    /** Genre names, for the taste profile while the catalogue is out of reach. */
+    val genres: List<String> = emptyList(),
+)
+
+/**
+ * Queues an edit. A newer edit of the same title replaces the older one, and
+ * a clear drops every edit it would wipe anyway.
+ */
+fun SyncState.enqueue(edit: PendingEdit): SyncState {
+    val kept = if (edit.kind == EditKind.CLEAR) queue.filter { it.editedAt > edit.editedAt }
+    else queue.filterNot { it.id == edit.id }
+    return copy(queue = (kept + edit).sortedBy { it.editedAt })
+}
+
+/** Takes an edit off the queue once the catalogue answered it, unless a newer one replaced it. */
+fun SyncState.settle(edit: PendingEdit): SyncState =
+    copy(queue = queue.filterNot { it.id == edit.id && it.editedAt == edit.editedAt })
+
+/**
+ * Applies what the catalogue says changed. A different catalogue resets the
+ * mirror and drops edits meant for the old one.
+ */
+fun SyncState.apply(delta: SyncResponse, syncedAt: String): SyncState {
+    val switched = catalogId != null && catalogId != delta.catalogId
+    val base = if (delta.reset || switched) emptyMap() else mirror
+    val mirrored = base - delta.deleted.map { it.id }.toSet() +
+        delta.library.associateBy { it.title.id.lowercase() }
+    return copy(
+        catalogId = delta.catalogId,
+        revision = delta.revision,
+        mirror = mirrored,
+        queue = if (switched) emptyList() else queue,
+        discarded = discarded + if (switched) queue.size else 0,
+        lastSyncedAt = syncedAt,
+    )
+}
+
+/** The library as this phone shows it: the mirror with unsent edits applied, by title id. */
+fun SyncState.view(): Map<String, LibraryEntryDto> {
+    val library = mirror.toMutableMap()
+    for (edit in queue) when (edit.kind) {
+        EditKind.CLEAR -> library.entries.removeAll { it.value.editedAt <= edit.editedAt }
+        EditKind.DELETE -> library.remove(edit.id)
+        EditKind.PUT -> {
+            val current = library[edit.id]
+            val title = current?.title ?: edit.title ?: continue
+            val rating = edit.rating ?: current?.personalRating
+            library[edit.id] = LibraryEntryDto(
+                title = title,
+                status = edit.status ?: current?.status ?: "watched",
+                personalRating = rating,
+                ratedAt = if (edit.rating != null && edit.rating != current?.personalRating) edit.editedAt
+                else current?.ratedAt,
+                note = current?.note,
+                updatedAt = edit.editedAt,
+                revision = current?.revision ?: 0,
+                editedAt = edit.editedAt,
+            )
+        }
+    }
+    return library
+}

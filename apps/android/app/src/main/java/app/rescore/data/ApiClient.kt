@@ -10,6 +10,9 @@ import app.rescore.generated.MediaFillResponse
 import app.rescore.generated.TitleDto
 import app.rescore.generated.TitleListResponse
 import app.rescore.generated.TitleResponse
+import app.rescore.generated.SyncResponse
+import kotlinx.coroutines.Job
+import kotlinx.serialization.json.long
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -56,6 +59,27 @@ class ApiClient(val connection: Connection, http: OkHttpClient) {
         .build()
     // A media fill waits on TMDb lookups for up to 40 titles.
     private val fills = reads.newBuilder().readTimeout(60, TimeUnit.SECONDS).build()
+    private val events = reads.newBuilder().readTimeout(60, TimeUnit.SECONDS).build()
+
+    /**
+     * The catalogue's clock minus this phone's, from the last answer's Date
+     * header, so edit times compare with the catalogue's own. Null until a
+     * response carried one.
+     */
+    @Volatile
+    var clockOffsetMs: Long? = null
+        private set
+
+    private fun noteServerTime(response: okhttp3.Response) {
+        val server = response.headers.getDate("Date") ?: return
+        // The header has whole seconds; half a second centres the estimate.
+        clockOffsetMs = server.time + 500 - System.currentTimeMillis()
+    }
+
+    private fun refused() = ApiException(
+        "The catalogue refused this phone's key. Pair the phone again in Rescore desktop Settings.",
+        401,
+    )
 
     suspend fun health(): CatalogHealth = get("health")
 
@@ -80,26 +104,81 @@ class ApiClient(val connection: Connection, http: OkHttpClient) {
 
     suspend fun library(): List<LibraryEntryDto> = get<LibraryListResponse>("v1/library").data
 
-    suspend fun saveLibrary(id: String, status: String, rating: Double?, ratedAt: String?) {
+    /**
+     * Saves a library entry as edited at [editedAt]. The catalogue answers
+     * 409 when another device edited the title later, and keeps that edit.
+     */
+    suspend fun saveLibrary(id: String, status: String, rating: Double?, ratedAt: String?, editedAt: String) {
         val body = buildJsonObject {
             put("status", status)
             if (rating != null) put("personalRating", rating)
             if (ratedAt != null) put("ratedAt", ratedAt)
+            put("editedAt", editedAt)
         }
         send<JsonObject>("PUT", "v1/library/$id", body.toString().toRequestBody(JSON_TYPE))
     }
 
-    suspend fun removeLibrary(id: String) {
+    suspend fun removeLibrary(id: String, editedAt: String) {
         try {
-            send<Unit>("DELETE", "v1/library/$id", null)
+            send<Unit>("DELETE", "v1/library/$id", null, params = listOf("editedAt" to editedAt))
         } catch (error: ApiException) {
             // A retried delete finds the entry already gone.
             if (error.status != 404) throw error
         }
     }
 
-    suspend fun clearLibrary() {
-        send<JsonObject>("DELETE", "v1/library", null)
+    suspend fun clearLibrary(editedAt: String) {
+        send<JsonObject>("DELETE", "v1/library", null, params = listOf("editedAt" to editedAt))
+    }
+
+    /** What changed in the library after [since]; see SyncResponse. */
+    suspend fun sync(since: Long): SyncResponse = get("v1/sync", listOf("since" to since.toString()))
+
+    /**
+     * Follows GET /v1/sync/events, calling [onRevision] for each revision
+     * the catalogue announces, until the stream ends or the caller is
+     * cancelled. Heartbeats arrive every 15 seconds, so a silent minute
+     * means the connection is gone.
+     */
+    suspend fun followSyncEvents(onRevision: suspend (Long) -> Unit) = withContext(Dispatchers.IO) {
+        val root = base ?: throw ApiException("Set the catalogue address in Settings.", 0)
+        val request = Request.Builder()
+            .url(root.newBuilder().addPathSegments("v1/sync/events").build())
+            .header("Accept", "text/event-stream")
+            .header("Authorization", "Bearer ${connection.key}")
+            .build()
+        val call = events.newCall(request)
+        val job = coroutineContext[Job]
+        val cancel = job?.invokeOnCompletion { call.cancel() }
+        try {
+            call.execute().use { response ->
+                if (response.code == 401) throw refused()
+                if (!response.isSuccessful) throw ApiException("Sync events unavailable (${response.code})", response.code)
+                noteServerTime(response)
+                val source = response.body.source()
+                var event = ""
+                val data = StringBuilder()
+                while (true) {
+                    val line = source.readUtf8Line() ?: break
+                    when {
+                        line.isEmpty() -> {
+                            if (event == "sync") runCatching {
+                                json.parseToJsonElement(data.toString()).jsonObject["revision"]?.jsonPrimitive?.long
+                            }.getOrNull()?.let { onRevision(it) }
+                            event = ""
+                            data.clear()
+                        }
+                        line.startsWith(":") -> Unit
+                        line.startsWith("event:") -> event = line.removePrefix("event:").trim()
+                        line.startsWith("data:") -> data.append(line.removePrefix("data:").trimStart())
+                    }
+                }
+            }
+        } catch (error: IOException) {
+            if (job?.isCancelled != true) throw ApiException("Cannot reach the catalogue at ${connection.url}.", 0)
+        } finally {
+            cancel?.dispose()
+        }
     }
 
     suspend fun fillMedia(ids: List<String>): List<MediaFill> {
@@ -117,7 +196,8 @@ class ApiClient(val connection: Connection, http: OkHttpClient) {
         path: String,
         body: RequestBody?,
         client: OkHttpClient = reads,
-    ): T = decode(execute(method, path, emptyList(), body, client))
+        params: List<Pair<String, String>> = emptyList(),
+    ): T = decode(execute(method, path, params, body, client))
 
     private inline fun <reified T> decode(text: String): T =
         if (T::class == Unit::class) Unit as T else json.decodeFromString(text)
@@ -146,11 +226,8 @@ class ApiClient(val connection: Connection, http: OkHttpClient) {
             try {
                 text = client.newCall(request).execute().use { response ->
                     val body = response.body.string()
-                    if (response.code == 401)
-                        throw ApiException(
-                            "The catalogue refused this phone's key. Pair the phone again in Rescore desktop Settings.",
-                            401,
-                        )
+                    noteServerTime(response)
+                    if (response.code == 401) throw refused()
                     if (!response.isSuccessful) {
                         val message = runCatching {
                             json.parseToJsonElement(body).jsonObject["error"]?.jsonPrimitive?.contentOrNull

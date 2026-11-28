@@ -4,6 +4,11 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -57,6 +62,15 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = (application as RescoreApplication).container
+        // While the app is on screen, follow the catalogue so another
+        // device's changes arrive at once; a new pairing starts over.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                app.repository.connection.collectLatest { connection ->
+                    if (connection.configured) app.sync.follow()
+                }
+            }
+        }
         setContent {
             val settings by app.settings.settings.collectAsStateWithLifecycle(initialValue = AppSettings())
             RescoreTheme(settings.themeMode) {

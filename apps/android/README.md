@@ -25,7 +25,26 @@ and a key from `npm run clients --workspace=@rescore/api -- add <name>` on that
 server. Settings warns when a plain-HTTP address leaves the local network.
 Revoking a device in desktop Settings locks it out at once.
 
-## Build
+## Offline library and sync
+
+The phone keeps its own copy of your library and a queue of edits, in one file
+(`files/library-sync.json`, code in `sync/`). Ratings, status changes and removals save on the
+phone at once and show in Library and on the title page, online or not. They
+reach the catalogue on the next sync:
+
+- when you make them, and whenever the app opens or another device changes
+  something while the app is on screen (it follows `GET /v1/sync/events`);
+- in the background once a network is available (WorkManager), even with the
+  app closed.
+
+Edits go oldest first, then the phone reads what changed. The newest edit of a
+title wins, whichever device made it: an older one gets 409 and the phone shows
+the newer state. Edit times follow the catalogue's clock (from each response's
+`Date` header). Pairing with a different catalogue starts the copy over and
+drops edits queued for the old one; Settings says how many. Discover, For You
+and the ratings.csv import still need the catalogue.
+
+
 
 Needs Android Studio's JDK (or `JAVA_HOME`) and Android SDK Platform 37.1. From the
 repository root:

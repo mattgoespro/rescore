@@ -121,6 +121,34 @@ fun movieFromTitle(title: TitleDto): MovieSummary {
     )
 }
 
+/**
+ * The catalogue title a summary came from, for the phone's library copy to
+ * show an entry before the catalogue confirms it. Maps back to the same
+ * summary through movieFromTitle.
+ */
+fun titleDtoOf(movie: MovieSummary): TitleDto = TitleDto(
+    id = movie.imdbId,
+    title = movie.title,
+    originalTitle = movie.originalTitle,
+    kind = when (movie.titleKind) {
+        TitleKind.MOVIE -> "movie"
+        TitleKind.TV -> "tvSeries"
+        TitleKind.MINISERIES -> "tvMiniSeries"
+    },
+    year = movie.year,
+    runtimeMinutes = movie.runtime,
+    synopsis = movie.overview.ifEmpty { null },
+    posterUrl = movie.posterPath,
+    posterStatus = movie.posterStatus,
+    certification = movie.certification,
+    imdbRating = movie.voteAverage.takeIf { movie.voteCount > 0 },
+    imdbVotes = movie.voteCount.takeIf { it > 0 },
+    genres = movie.genreNames,
+    directors = movie.directorNames,
+    cast = movie.castNames,
+    languages = movie.languages,
+)
+
 fun libraryEntryFromDto(row: LibraryEntryDto): LibraryEntry = LibraryEntry(
     movie = movieFromTitle(row.title),
     status = WatchStatus.from(row.status),

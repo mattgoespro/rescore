@@ -51,6 +51,7 @@ import java.text.NumberFormat
 fun SettingsScreen(model: SettingsViewModel) {
     val settings by model.settings.collectAsStateWithLifecycle()
     val state by model.state.collectAsStateWithLifecycle()
+    val sync by model.sync.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var url by rememberSaveable { mutableStateOf("") }
     var key by rememberSaveable { mutableStateOf("") }
@@ -155,6 +156,41 @@ fun SettingsScreen(model: SettingsViewModel) {
         }
 
         HorizontalDivider()
+        Section("Sync")
+        Text(
+            sync.lastSyncedAt.let { synced ->
+                when {
+                    sync.pending > 0 -> "${changes(sync.pending)} waiting to sync."
+                    synced != null -> "Up to date. Last synced ${syncedAgo(synced)}."
+                    else -> "Not synced yet."
+                }
+            },
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Text(
+            "Ratings and changes you make here save on this phone at once and reach the catalogue " +
+                "when it is reachable. The newest edit of a title wins, on this phone or another device.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (sync.error.isNotEmpty()) ErrorText(sync.error, Modifier.padding(0.dp))
+        if (sync.discarded > 0)
+            Text(
+                "${changes(sync.discarded)} made for a previous catalogue were not sent.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        if (sync.missingTitles.isNotEmpty()) {
+            Text(
+                "Not in this catalogue, so not saved: ${sync.missingTitles.joinToString(", ")}.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+            TextButton(onClick = model::dismissMissing) { Text("Dismiss") }
+        }
+        OutlinedButton(onClick = model::syncNow) { Text("Sync now") }
+
+        HorizontalDivider()
         Section("Ranking")
         RankingMode.entries.forEach { mode ->
             Row(
@@ -228,3 +264,17 @@ fun SettingsScreen(model: SettingsViewModel) {
 private fun Section(text: String) {
     Text(text, style = MaterialTheme.typography.titleMedium)
 }
+
+/** "2 minutes ago" for a sync time, or the time itself for an old one. */
+private fun syncedAgo(iso: String): String {
+    val then = runCatching { java.time.Instant.parse(iso) }.getOrNull() ?: return iso
+    val minutes = java.time.Duration.between(then, java.time.Instant.now()).toMinutes()
+    return when {
+        minutes < 1 -> "just now"
+        minutes == 1L -> "1 minute ago"
+        minutes < 60 -> "$minutes minutes ago"
+        else -> java.time.format.DateTimeFormatter.ofLocalizedDateTime(java.time.format.FormatStyle.SHORT)
+            .withZone(java.time.ZoneId.systemDefault()).format(then)
+    }
+}
+

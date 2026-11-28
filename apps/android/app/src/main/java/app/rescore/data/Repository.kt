@@ -1,8 +1,6 @@
 package app.rescore.data
 
 import app.rescore.domain.DiscoverFilters
-import app.rescore.generated.CatalogHealth
-import app.rescore.generated.MediaFill
 import app.rescore.domain.ForYouHints
 import app.rescore.domain.Genre
 import app.rescore.domain.LibraryEntry
@@ -25,11 +23,20 @@ import app.rescore.domain.publicProfile
 import app.rescore.domain.scoreMovie
 import app.rescore.domain.sortRanked
 import app.rescore.domain.tasteRanked
-import kotlinx.coroutines.async
+import app.rescore.domain.titleDtoOf
+import app.rescore.generated.CatalogHealth
+import app.rescore.generated.MediaFill
+import app.rescore.sync.SyncEngine
+import app.rescore.sync.view
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
@@ -52,33 +59,47 @@ data class ImportProgress(
 )
 
 /**
- * Port of the desktop's library-taste workflow: one client per connection,
- * and the library, genres and taste model read once per library state.
+ * Port of the desktop's library-taste workflow over the phone's synced
+ * library: the library and taste model come from the local copy, which works
+ * offline, and searches go to the catalogue.
  */
-class Repository(private val http: OkHttpClient, val shared: SharedData) {
-    private class Taste(val library: List<LibraryEntry>, val model: TasteModel, val entries: Map<String, LibraryEntry>)
+class Repository(
+    private val http: OkHttpClient,
+    val shared: SharedData,
+    private val sync: SyncEngine,
+    private val currentConnection: suspend () -> Connection,
+    scope: CoroutineScope,
+) {
+    private class Taste(val source: Map<String, LibraryEntry>, val genres: List<Genre>, val model: TasteModel)
 
     private val lock = Mutex()
     private var client: ApiClient? = null
     private var genres: List<Genre>? = null
     private var taste: Taste? = null
-    private val _library = MutableStateFlow<Map<String, LibraryEntry>>(emptyMap())
     private val _connection = MutableStateFlow(Connection("", ""))
 
     /** The catalogue calls go to; screens reload when it changes. */
     val connection: StateFlow<Connection> = _connection.asStateFlow()
 
-    /** The library by IMDb id, for status marks on any list. */
-    val library: StateFlow<Map<String, LibraryEntry>> = _library.asStateFlow()
+    /** The library by IMDb id as this phone shows it, unsent edits included. */
+    val library: StateFlow<Map<String, LibraryEntry>> = sync.state
+        .map { state -> state.view().mapValues { libraryEntryFromDto(it.value) } }
+        .distinctUntilChanged()
+        .stateIn(scope, SharingStarted.Eagerly, sync.state.value.view().mapValues { libraryEntryFromDto(it.value) })
 
-    /** Switches catalogue; anything read from the previous one is dropped. */
+    /** Switches catalogue. Whether the library carries over is the sync's call (catalogue id). */
     suspend fun connect(connection: Connection) = lock.withLock {
         if (client?.connection == connection) return@withLock
         client = if (connection.configured) ApiClient(connection, http) else null
         genres = null
         taste = null
-        _library.value = emptyMap()
         _connection.value = connection
+    }
+
+    /** The client for the paired catalogue, connecting first if settings changed. */
+    suspend fun syncClient(): ApiClient? {
+        connect(currentConnection())
+        return lock.withLock { client }
     }
 
     private suspend fun api(): ApiClient = lock.withLock { client }
@@ -86,38 +107,32 @@ class Repository(private val http: OkHttpClient, val shared: SharedData) {
 
     suspend fun health(): CatalogHealth = api().health()
 
+    /** The catalogue's genres; the last ones seen while it is out of reach. */
     suspend fun genres(): List<Genre> {
-        val api = api()
-        lock.withLock { if (client === api) genres?.let { return it } }
-        val loaded = api.facets().genres.map { Genre(genreId(it.value), it.value) }
-        lock.withLock { if (client === api) genres = loaded }
-        return loaded
+        lock.withLock { genres?.let { return it } }
+        val loaded = try {
+            api().facets().genres.map { it.value }.also { sync.rememberGenres(it) }
+        } catch (error: ApiException) {
+            sync.state.value.genres.ifEmpty { throw error }
+        }
+        val list = loaded.map { Genre(genreId(it), it) }
+        lock.withLock { genres = list }
+        return list
     }
 
     private suspend fun taste(): Taste {
-        val api = api()
-        lock.withLock { if (client === api) taste?.let { return it } }
-        val (rows, genres) = coroutineScope {
-            val rows = async { api.library() }
-            val genres = async { genres() }
-            rows.await() to genres.await()
-        }
-        val library = rows.map(::libraryEntryFromDto)
-        val next = Taste(library, buildProfile(library, genres), library.associateBy { it.movie.imdbId })
-        lock.withLock {
-            if (client === api) {
-                taste = next
-                _library.value = next.entries
-            }
-        }
+        val library = library.value
+        lock.withLock { taste?.takeIf { it.source === library }?.let { return it } }
+        val genres = runCatching { genres() }.getOrDefault(emptyList())
+        val next = Taste(library, genres, buildProfile(library.values.toList(), genres))
+        lock.withLock { taste = next }
         return next
     }
 
-    private suspend fun invalidate() = lock.withLock { taste = null }
-
+    /** Brings the library up to date with the catalogue; the local copy stands if it is out of reach. */
     suspend fun refreshLibrary(): List<LibraryEntry> {
-        invalidate()
-        return taste().library
+        sync.sync()
+        return library.value.values.toList()
     }
 
     suspend fun discover(filters: DiscoverFilters, cursor: String?, mode: RankingMode): DiscoverPage {
@@ -128,7 +143,7 @@ class Repository(private val http: OkHttpClient, val shared: SharedData) {
         val results = if (filters.sortBy == "match") {
             val taste = taste()
             tasteRanked(taste.model.ratedCount, fetched) { rows ->
-                sortRanked(rows.map { scoreMovie(it.movie, taste.model, mode, taste.entries) }, "match")
+                sortRanked(rows.map { scoreMovie(it.movie, taste.model, mode, taste.source) }, "match")
             }
         } else fetched
         return DiscoverPage(results, nextCursor, discoverHasAnotherPage(fetched.size, nextCursor))
@@ -141,72 +156,73 @@ class Repository(private val http: OkHttpClient, val shared: SharedData) {
         val candidates = api.forYou(80, hints.genres, hints.directors, hints.decades).candidates
             .map { RankedMovie(movieFromTitle(it)) }
         val movies = tasteRanked(taste.model.ratedCount, candidates) { rows ->
-            sortRanked(rows.map { scoreMovie(it.movie, taste.model, mode, taste.entries) }, "match")
+            sortRanked(rows.map { scoreMovie(it.movie, taste.model, mode, taste.source) }, "match")
         }.take(40)
         return ForYouResult(publicProfile(taste.model), describeProfile(taste.model), movies)
     }
 
-    suspend fun title(id: String): MovieSummary? = api().title(id)?.let(::movieFromTitle)
+    /** A title from the catalogue, or from the library while the catalogue is out of reach. */
+    suspend fun title(id: String): MovieSummary? = try {
+        api().title(id)?.let(::movieFromTitle)
+    } catch (error: ApiException) {
+        if (error.status != 0) throw error
+        library.value[id.lowercase()]?.movie ?: throw error
+    }
 
     /** The match and reasons for one title, as the desktop inspector shows them. */
     suspend fun rank(movie: MovieSummary, mode: RankingMode): RankedMovie {
         val taste = taste()
-        return scoreMovie(movie, taste.model, mode, taste.entries)
+        return scoreMovie(movie, taste.model, mode, taste.source)
     }
 
     suspend fun fillMedia(ids: List<String>): List<MediaFill> = api().fillMedia(ids)
 
-    suspend fun save(movie: MovieSummary, status: WatchStatus, rating: Double?) {
-        api().saveLibrary(movie.imdbId, status.wire, if (status == WatchStatus.WATCHED) rating else null, null)
-        refreshLibrary()
-    }
+    /** Saves at once on this phone; the catalogue gets it when reachable. */
+    suspend fun save(movie: MovieSummary, status: WatchStatus, rating: Double?) =
+        sync.put(titleDtoOf(movie), status.wire, if (status == WatchStatus.WATCHED) rating else null)
 
-    suspend fun remove(imdbId: String) {
-        api().removeLibrary(imdbId)
-        refreshLibrary()
-    }
+    suspend fun remove(imdbId: String) = sync.remove(imdbId)
 
-    suspend fun clearLibrary() {
-        api().clearLibrary()
-        refreshLibrary()
-    }
+    suspend fun clearLibrary() = sync.clear()
 
-    /** Imports a few rows at a time: each is a lookup and a save. */
+    /** Imports a few rows at a time: each is a lookup and a save, so it needs the catalogue. */
     suspend fun importRatings(rows: List<ImdbCsvRow>, report: (ImportProgress) -> Unit): ImportProgress {
         val api = api()
         var progress = ImportProgress(total = rows.size)
         val progressLock = Mutex()
         val permits = Semaphore(6)
-        try {
-            coroutineScope {
-                for (row in rows) launch {
-                    permits.withPermit {
-                        val outcome = runCatching {
-                            if (api.title(row.imdbId.lowercase()) == null) false
-                            else {
-                                api.saveLibrary(row.imdbId.lowercase(), WatchStatus.WATCHED.wire, row.rating, row.dateRated)
-                                true
-                            }
-                        }
-                        progressLock.withLock {
-                            progress = progress.copy(
-                                current = progress.current + 1,
-                                title = row.title,
-                                imported = progress.imported + if (outcome.getOrNull() == true) 1 else 0,
-                                skipped = progress.skipped + if (outcome.getOrNull() == false) 1 else 0,
-                                errors = progress.errors + if (outcome.isFailure) 1 else 0,
+        coroutineScope {
+            for (row in rows) launch {
+                permits.withPermit {
+                    val outcome = runCatching {
+                        if (api.title(row.imdbId.lowercase()) == null) false
+                        else {
+                            api.saveLibrary(
+                                row.imdbId.lowercase(),
+                                WatchStatus.WATCHED.wire,
+                                row.rating,
+                                row.dateRated,
+                                sync.editTime(),
                             )
-                            report(progress)
+                            true
                         }
+                    }
+                    progressLock.withLock {
+                        progress = progress.copy(
+                            current = progress.current + 1,
+                            title = row.title,
+                            imported = progress.imported + if (outcome.getOrNull() == true) 1 else 0,
+                            skipped = progress.skipped + if (outcome.getOrNull() == false) 1 else 0,
+                            errors = progress.errors + if (outcome.isFailure) 1 else 0,
+                        )
+                        report(progress)
                     }
                 }
             }
-        } finally {
-            invalidate()
         }
         progress = progress.copy(done = true, title = "Import complete")
         report(progress)
-        refreshLibrary()
+        sync.sync()
         return progress
     }
 }

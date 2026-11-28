@@ -19,6 +19,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.rescore.domain.RankedMovie
 import app.rescore.domain.WatchStatus
@@ -28,6 +30,7 @@ fun LibraryScreen(model: LibraryViewModel, openTitle: (String) -> Unit, openSett
     val library by model.library.collectAsStateWithLifecycle()
     val loading by model.loading.collectAsStateWithLifecycle()
     val error by model.error.collectAsStateWithLifecycle()
+    val sync by model.sync.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableIntStateOf(0) }
     // Each visit shows what the desktop or this phone saved since.
     LaunchedEffect(Unit) { model.refresh() }
@@ -50,6 +53,7 @@ fun LibraryScreen(model: LibraryViewModel, openTitle: (String) -> Unit, openSett
         }
         if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
         ErrorText(error)
+        SyncLine(sync)
         if (error.isNotEmpty() && library.isEmpty()) {
             Message("Check the catalogue connection in Settings.", action = "Open Settings" to openSettings)
             return@Column
@@ -72,3 +76,24 @@ fun LibraryScreen(model: LibraryViewModel, openTitle: (String) -> Unit, openSett
         }
     }
 }
+
+/** Says when the library is the phone's own copy, ahead of or behind the catalogue. */
+@Composable
+fun SyncLine(sync: SyncStatus) {
+    val text = when {
+        sync.error.isNotEmpty() && sync.pending > 0 ->
+            "Offline. ${changes(sync.pending)} waiting to sync; your library here is up to date."
+        sync.error.isNotEmpty() -> "Offline. Showing your library as last synced."
+        sync.pending > 0 -> "Syncing ${changes(sync.pending)}…"
+        else -> return
+    }
+    androidx.compose.material3.Text(
+        text,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+fun changes(count: Int): String = if (count == 1) "1 change" else "$count changes"
+
