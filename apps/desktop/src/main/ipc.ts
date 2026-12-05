@@ -29,10 +29,7 @@ import {
 import { CatalogClient } from "./catalog-client";
 import type { CatalogRuntime } from "./catalog-runtime";
 import { parseImdbRatingsCsv } from "@rescore/core/imdb-csv";
-import {
-  clearImdbWatchedSession,
-  scrapeImdbCheckins,
-} from "./imdb-watched-window";
+import { scrapeImdbCheckins } from "./imdb-watched-window";
 import type { SearchHistoryInput } from "../shared/search-history";
 import {
   createLibraryTasteWorkflow,
@@ -244,19 +241,6 @@ export function registerIpc(
   ipcMain.handle("library:clear", () => whenReady(() => workflow.clear()));
   ipcMain.handle("library:export", () => exportLibrary());
   ipcMain.handle("library:importImdbCsv", () => importImdbCsv());
-  ipcMain.handle("imdb:authStatus", () => store.imdbAuthStatus());
-  ipcMain.handle(
-    "imdb:setCredentials",
-    (_event, payload: { email?: string; password?: string }) => {
-      const previous = store.imdbAuthStatus().email;
-      const status = store.setImdbCredentials(
-        payload?.email ?? "",
-        payload?.password ?? "",
-      );
-      if (status.email !== previous) clearImdbWatchedSession();
-      return status;
-    },
-  );
   ipcMain.handle("imdb:importWatched", () => importImdbWatched());
   ipcMain.handle("search-history:list", () => store.listSearchHistory());
   ipcMain.handle("search-history:save", (_event, input: SearchHistoryInput) =>
@@ -350,8 +334,6 @@ function importImdbWatched(): Promise<ImportProgress> {
 }
 
 async function scrapeAndImportWatched(): Promise<ImportProgress> {
-  const credentials = store.getImdbCredentials();
-  if (!credentials) throw new Error("Save your IMDb email and password first.");
   sendToWindow(getWindow(), "library:importProgress", {
     current: 0,
     total: 0,
@@ -361,7 +343,7 @@ async function scrapeAndImportWatched(): Promise<ImportProgress> {
     errors: 0,
     done: false,
   } satisfies ImportProgress);
-  const ids = await scrapeImdbCheckins(credentials, getWindow());
+  const ids = await scrapeImdbCheckins(getWindow());
   let sentAt = 0;
   await whenReady(async () => undefined);
   return workflow.importWatched(ids, (progress) => {

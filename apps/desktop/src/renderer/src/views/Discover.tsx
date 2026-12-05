@@ -275,18 +275,16 @@ export default function Discover({
             />
             <button
               type="button"
-              className={cn(
-                iconBtn("bare"),
-                "size-8",
-                activeHistoryId && "text-accent-text",
-              )}
+              className={cn(iconBtn("bare"), "size-8")}
               title={activeHistoryId ? "Remove saved search" : "Save search"}
               aria-label="Save search"
               aria-pressed={activeHistoryId !== null}
               onClick={toggleSavedSearch}
             >
+              {/* The colour sits on the icon: the button's own text colour
+                  comes from iconBtn and would win over a second one. */}
               <IconStarOutline
-                className="size-4"
+                className={cn("size-4", activeHistoryId && "text-warn")}
                 filled={activeHistoryId !== null}
               />
             </button>

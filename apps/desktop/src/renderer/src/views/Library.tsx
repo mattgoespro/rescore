@@ -1,6 +1,7 @@
 import LoadingOverlay from "../components/loading-overlay";
 import { useVisibleMedia, mergeTitleMedia } from "../lib/use-visible-media";
 import {
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -8,8 +9,20 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
-import type { LibraryEntry, MovieSummary } from "../../../shared/types";
-import { posterUrl, titleKey, titleKindLabel } from "../../../shared/types";
+import type {
+  LibraryEntry,
+  MovieSummary,
+  RankingMode,
+} from "../../../shared/types";
+import {
+  posterUrl,
+  SORT_OPTIONS,
+  sortMovies,
+  titleKey,
+  titleKindLabel,
+} from "../../../shared/types";
+import SortField from "../components/filter-panel/sort-field";
+import { errorMessage } from "../lib/error-message";
 import { AgeCaption } from "../components/movie-card";
 import { cn } from "../lib/cn";
 import { libraryMovie } from "../lib/library-movie";
@@ -22,20 +35,38 @@ const SHELVES = [
   { id: "watched", label: "Watched" },
   { id: "watchlist", label: "Watchlist" },
   { id: "skipped", label: "Not for me" },
-  { id: "all", label: "All" },
 ] as const;
 
 type Shelf = (typeof SHELVES)[number]["id"];
 
-const RATE_TO_START =
-  "Search for a title you know well and rate it to start the pattern.";
 // What fills each shelf, said where it is empty.
 const EMPTY_SHELF: Record<Shelf, string> = {
-  watched: RATE_TO_START,
+  watched: "Search for a title you know well and rate it to start the pattern.",
   watchlist: "Save a title to your watchlist from its preview to keep it here.",
   skipped: "Titles you mark Not for me leave your results and gather here.",
-  all: RATE_TO_START,
 };
+
+const SORT_KEY = "rescore.library.sort";
+
+/** The last order chosen, so the shelves open the way they were left. */
+function readLibrarySort(): string {
+  try {
+    const stored = localStorage.getItem(SORT_KEY);
+    return SORT_OPTIONS.some((option) => option.value === stored)
+      ? stored!
+      : "match";
+  } catch {
+    return "match";
+  }
+}
+
+function saveLibrarySort(sortBy: string): void {
+  try {
+    localStorage.setItem(SORT_KEY, sortBy);
+  } catch {
+    /* An order that is not remembered is only a convenience lost. */
+  }
+}
 
 /** Everything the summary cards and shelf counts show, in one pass. */
 function libraryStats(library: LibraryEntry[], genreMap: Map<number, string>) {
@@ -43,7 +74,6 @@ function libraryStats(library: LibraryEntry[], genreMap: Map<number, string>) {
     watched: 0,
     watchlist: 0,
     skipped: 0,
-    all: library.length,
   };
   const histogram = Array.from({ length: 10 }, (_, i) => ({
     score: i + 1,
@@ -83,6 +113,7 @@ function libraryStats(library: LibraryEntry[], genreMap: Map<number, string>) {
 export default function Library({
   library,
   genreMap,
+  rankingMode,
   selectedId,
   onOpen,
   onError,
@@ -92,6 +123,7 @@ export default function Library({
 }: {
   library: LibraryEntry[];
   genreMap: Map<number, string>;
+  rankingMode: RankingMode;
   selectedId: string | null;
   onOpen: (movie: MovieSummary) => void;
   onError: (message: string) => void;
@@ -105,15 +137,55 @@ export default function Library({
   const { containerRef, media } = useVisibleMedia(onError);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const rows = useMemo(() => {
-    const filtered =
-      tab === "all" ? library : library.filter((e) => e.status === tab);
-    return [...filtered].sort(
-      (a, b) =>
-        (b.rating ?? 0) - (a.rating ?? 0) ||
-        (b.ratedAt ?? b.updatedAt).localeCompare(a.ratedAt ?? a.updatedAt),
+  const [sortBy, setSortByState] = useState(readLibrarySort);
+  const setSortBy = (next: string): void => {
+    setSortByState(next);
+    saveLibrarySort(next);
+  };
+  const shelfEntries = useMemo(
+    () => library.filter((entry) => entry.status === tab),
+    [library, tab],
+  );
+
+  // Best match scores the shelf with the same taste ranking as Discover.
+  // Within a shelf every title shares its status, so the ranker's penalty
+  // for watched or skipped titles moves them all alike.
+  const [matches, setMatches] = useState<ReadonlyMap<string, number>>(
+    () => new Map(),
+  );
+  useEffect(() => {
+    if (sortBy !== "match" || !shelfEntries.length) return;
+    let current = true;
+    window.api.movieMeta(shelfEntries.map(libraryMovie)).then(
+      (meta) => {
+        if (!current) return;
+        setMatches(
+          new Map(
+            Object.entries(meta).map(([key, patch]) => [key, patch.match ?? 0]),
+          ),
+        );
+      },
+      (cause: unknown) => {
+        if (current) onError(errorMessage(cause, "Could not rank this shelf."));
+      },
     );
-  }, [library, tab]);
+    return () => {
+      current = false;
+    };
+  }, [shelfEntries, sortBy, rankingMode, onError]);
+
+  const rows = useMemo(
+    () =>
+      sortMovies(
+        shelfEntries.map((entry) => ({
+          ...libraryMovie(entry),
+          match: matches.get(titleKey(entry)) ?? 0,
+          entry,
+        })),
+        sortBy,
+      ).map((row) => row.entry),
+    [shelfEntries, sortBy, matches],
+  );
 
   const {
     shelves,
@@ -249,34 +321,39 @@ export default function Library({
           </section>
         </div>
 
-        <div
-          ref={tabsRef}
-          role="tablist"
-          aria-label="Shelves"
-          className="flex shrink-0 gap-6 border-b border-line"
-        >
-          {SHELVES.map((shelf, index) => (
-            <button
-              key={shelf.id}
-              type="button"
-              role="tab"
-              aria-selected={tab === shelf.id}
-              tabIndex={tab === shelf.id ? 0 : -1}
-              onKeyDown={(event) => onTabKey(event, index)}
-              className={cn(
-                "h-11 border-0 bg-transparent p-0 text-sm transition-colors duration-140",
-                tab === shelf.id
-                  ? "font-semibold text-ink shadow-[inset_0_-2px_0_var(--imd-accent)]"
-                  : "font-medium text-muted hover:text-ink",
-              )}
-              onClick={() => setTab(shelf.id)}
-            >
-              {shelf.label}
-              <span className="ml-1.5 text-xs text-faint tabular">
-                {shelves[shelf.id].toLocaleString()}
-              </span>
-            </button>
-          ))}
+        <div className="flex shrink-0 items-center justify-between gap-4 border-b border-line">
+          <div
+            ref={tabsRef}
+            role="tablist"
+            aria-label="Shelves"
+            className="flex gap-6"
+          >
+            {SHELVES.map((shelf, index) => (
+              <button
+                key={shelf.id}
+                type="button"
+                role="tab"
+                aria-selected={tab === shelf.id}
+                tabIndex={tab === shelf.id ? 0 : -1}
+                onKeyDown={(event) => onTabKey(event, index)}
+                className={cn(
+                  "h-11 border-0 bg-transparent p-0 text-sm transition-colors duration-140",
+                  tab === shelf.id
+                    ? "font-semibold text-ink shadow-[inset_0_-2px_0_var(--imd-accent)]"
+                    : "font-medium text-muted hover:text-ink",
+                )}
+                onClick={() => setTab(shelf.id)}
+              >
+                {shelf.label}
+                <span className="ml-1.5 text-xs text-faint tabular">
+                  {shelves[shelf.id].toLocaleString()}
+                </span>
+              </button>
+            ))}
+          </div>
+          <div className="w-52">
+            <SortField value={sortBy} onChange={setSortBy} />
+          </div>
         </div>
         {!rows.length ? (
           <div className="relative min-h-40 flex-1">

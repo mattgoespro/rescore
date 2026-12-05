@@ -209,6 +209,12 @@ export function normalizeSearchHistory(raw: unknown): SearchHistoryEntry[] {
   return entries;
 }
 
+/** Filters read back from storage, with anything unknown or malformed reset. */
+export function normalizeDiscoverFilters(raw: unknown): DiscoverFilters {
+  const filters = normalizeHistoryFilters(raw);
+  return filters ? { ...filters, page: 1 } : defaultFilters();
+}
+
 function historyFilters(
   filters: Omit<DiscoverFilters, "page" | "cursor">,
 ): NonNullable<SearchHistoryEntry["filters"]> {

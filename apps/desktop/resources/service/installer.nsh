@@ -149,9 +149,10 @@
 !macroend
 
 !macro customPageAfterChangeDir
-  ; Empty until the page unchecks the box, so silent installs and updates keep
+  ; Empty until the page is left, then "1" (checked) or "0" (unchecked). The box starts
+  ; unchecked; silent installs and updates never show the page, so they keep
   ; electron-builder's behaviour: new installs get the shortcut, updates leave it alone.
-  Var /GLOBAL rescoreSkipDesktopShortcut
+  Var /GLOBAL rescoreDesktopShortcut
   Var /GLOBAL rescoreDesktopShortcutCheckbox
   Page custom RescoreShortcutPage RescoreShortcutPageLeave
 
@@ -169,7 +170,7 @@
     Pop $0
     ${NSD_CreateCheckbox} 0 40u 100% 12u "Create a desktop shortcut for all users"
     Pop $rescoreDesktopShortcutCheckbox
-    ${If} $rescoreSkipDesktopShortcut != "1"
+    ${If} $rescoreDesktopShortcut == "1"
       ${NSD_Check} $rescoreDesktopShortcutCheckbox
     ${EndIf}
     nsDialogs::Show
@@ -178,9 +179,9 @@
   Function RescoreShortcutPageLeave
     ${NSD_GetState} $rescoreDesktopShortcutCheckbox $0
     ${If} $0 == ${BST_CHECKED}
-      StrCpy $rescoreSkipDesktopShortcut ""
+      StrCpy $rescoreDesktopShortcut "1"
     ${Else}
-      StrCpy $rescoreSkipDesktopShortcut "1"
+      StrCpy $rescoreDesktopShortcut "0"
     ${EndIf}
   FunctionEnd
 !macroend
@@ -224,7 +225,7 @@
   Delete "$2\Rescore Logs.lnk"
   Delete "$INSTDIR\Rescore Logs.exe"
   ; electron-builder has already created the desktop link; drop it if the shortcut page declined it.
-  ${If} $rescoreSkipDesktopShortcut == "1"
+  ${If} $rescoreDesktopShortcut == "0"
     Delete "$newDesktopLink"
     System::Call 'Shell32::SHChangeNotify(i 0x8000000, i 0, i 0, i 0)'
   ${EndIf}

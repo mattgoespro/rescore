@@ -57,7 +57,6 @@ export type {
 } from "@rescore/core/ranking-types";
 export { applyMovieEnrichment } from "@rescore/core/ranking-types";
 export type { Settings } from "./settings";
-export type { ImdbAuthStatus } from "./imdb-auth";
 export {
   DEFAULT_CATALOG_API_URL,
   defaultSettings,

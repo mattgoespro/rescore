@@ -92,7 +92,6 @@ await page.addInitScript(() => {
     rating: 8,
     updatedAt: "2026-10-01T00:00:00Z",
   }));
-  let imdbAuth = { email: "", passwordSaved: false };
   let history = [
     {
       id: "saved-1",
@@ -158,14 +157,6 @@ await page.addInitScript(() => {
       return () => {
         control.importHandler = null;
       };
-    },
-    imdbAuthStatus: async () => ({ ...imdbAuth }),
-    setImdbCredentials: async (email, password) => {
-      imdbAuth = {
-        email,
-        passwordSaved: Boolean(password) || imdbAuth.passwordSaved,
-      };
-      return { ...imdbAuth };
     },
     importImdbWatched: async () => {
       control.imdbImports++;
@@ -752,38 +743,12 @@ try {
     name: "Import IMDb watched",
     exact: true,
   });
-  assert.equal(await importWatched.isDisabled(), true);
-  const imdbPassword = page.getByLabel("IMDb password", { exact: true });
-  await page.getByLabel("IMDb email", { exact: true }).fill("me@imdb.test");
-  await page
-    .getByRole("button", { name: "Save credentials", exact: true })
-    .click();
-  await page
-    .getByRole("region", { name: "Notifications" })
-    .getByText("IMDb email saved. Add a password to import.")
-    .waitFor();
-  assert.equal(await importWatched.isDisabled(), true);
-  await imdbPassword.fill("test-only-password");
-  await page
-    .getByRole("button", { name: "Save credentials", exact: true })
-    .click();
-  await page
-    .getByRole("region", { name: "Notifications" })
-    .getByText("IMDb credentials saved.")
-    .waitFor();
-  assert.equal(await imdbPassword.inputValue(), "");
-  assert.equal(
-    await imdbPassword.getAttribute("placeholder"),
-    "Password saved",
-  );
   await importWatched.click();
   await page
     .getByText(/2\/2 Import complete · imported 1 · skipped 1/)
     .waitFor();
   assert.equal(await page.evaluate(() => window.__uiTest.imdbImports), 1);
-  check(
-    "IMDb import waits for a saved password, never echoes it, and reports the result",
-  );
+  check("IMDb import runs without stored credentials and reports the result");
 
   await page.getByRole("button", { name: "Discover", exact: true }).click();
   await results.getByRole("listitem").first().waitFor();

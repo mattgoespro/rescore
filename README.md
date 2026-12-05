@@ -60,9 +60,8 @@ Root scripts build and test everything from one place:
 ```bash
 npm run check                 # lint, format, typecheck, all tests (Android included)
 npm run build:win             # desktop installer
-npm run build:android         # debug APK: apps/android/app/build/outputs/apk/debug
-npm run build:android:release # release APK (signed with the debug key)
-npm run install:android       # install the debug build on a connected device
+npm run android:release       # build and install Rescore on your phone
+npm run android:debug         # build, install and launch Rescore Debug
 npm run generate:android      # regenerate Kotlin from packages/core
 ```
 
@@ -74,7 +73,7 @@ The Android build needs Android Studio's JDK (or `JAVA_HOME`) and Android SDK Pl
 npm run build:win
 ```
 
-Setup is a wizard: Welcome, Shortcuts, installation progress, and Finish. Rescore installs to `%ProgramFiles%\Rescore`, and the independent catalogue runtime installs to `%ProgramFiles%\Rescore Catalogue`. Finish includes **Launch Rescore**, unchecked. Setup registers the catalogue service and leaves it stopped. The Start Menu shortcut is always created; the Shortcuts page offers **Create a desktop shortcut for all users**, checked by default. Updates skip that page and leave an existing desktop shortcut, or its absence, as it was. Reinstallation reuses matching service code and catalogue data; default uninstall retains the shared catalogue in ProgramData for a later reinstall. See [Windows lifecycle](docs/windows-lifecycle.md).
+Setup is a wizard: Welcome, Shortcuts, installation progress, and Finish. Rescore installs to `%ProgramFiles%\Rescore`, and the independent catalogue runtime installs to `%ProgramFiles%\Rescore Catalogue`. Finish includes **Launch Rescore**, unchecked. Setup registers the catalogue service and leaves it stopped. The Start Menu shortcut is always created; the Shortcuts page offers **Create a desktop shortcut for all users**, unchecked by default. Updates skip that page and leave an existing desktop shortcut, or its absence, as it was. Reinstallation reuses matching service code and catalogue data; default uninstall retains the shared catalogue in ProgramData for a later reinstall. See [Windows lifecycle](docs/windows-lifecycle.md).
 
 The NSIS setup lands in `dist/`. Opening `IMDBrain.exe` starts a hidden catalog API (bundled Node 22, compiled `@imdbrain/api`) and stops it when the app quits. The first launch with an empty catalog builds titles from IMDb dumps, then hydrates credits and posters in the background. Later launches reuse `%APPDATA%/imdbrain/data/catalog.sqlite`.
 

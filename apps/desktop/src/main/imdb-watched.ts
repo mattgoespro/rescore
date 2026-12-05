@@ -1,50 +1,38 @@
 export const CHECKINS_URL = "https://www.imdb.com/list/checkins";
 export const TITLE_ID_CAP = 12_000;
-const IDLE_ROUNDS = 2;
-const SIGN_IN_ATTEMPTS = 8;
+/** How long a hidden load may stay unready (IMDb's bot check) before the window shows. */
+const HIDDEN_WAIT_MS = 15_000;
+const PAGE_TURN_MS = 15_000;
+const POLL_MS = 500;
 
-export type LoginStep =
-  | "signin-landing"
-  | "email"
-  | "password"
-  | "challenge"
-  | "signed-in"
-  | "unknown";
+/**
+ * What the IMDb window shows right now. `ready` means an IMDb page with its
+ * site header has rendered, which rules out the bot-check page that IMDb
+ * serves at the requested URL before redirecting to the real one.
+ */
+export interface ImdbPageSnapshot {
+  url: string;
+  ready: boolean;
+  list: ImdbListPage | null;
+}
+
+/** One page of an IMDb list (250 titles); IMDb pages lists rather than appending. */
+export interface ImdbListPage {
+  hrefs: string[];
+  /** IMDb's "1-250 of 1000" caption, which changes when the page turns. */
+  range: string;
+  hasNext: boolean;
+}
 
 export interface ImdbPageDriver {
   load(url: string): Promise<void>;
-  html(): Promise<string>;
-  titleHrefs(): Promise<string[]>;
-  fillLogin(email: string, password: string): Promise<void>;
-  submitLogin(): Promise<void>;
-  clickSignInWithImdb(): Promise<boolean>;
-  clickMore(): Promise<boolean>;
-  scrollToEnd(): Promise<void>;
-  show(): Promise<void>;
+  read(): Promise<ImdbPageSnapshot>;
+  nextPage(): Promise<void>;
+  show(): void;
+  hide(): void;
   closed(): boolean;
+  wait(ms: number): Promise<void>;
 }
-
-export function titleIdsFromHtml(html: string): string[] {
-  return uniqueTitleIds(html.match(/\/title\/tt\d+/gi) ?? []);
-}
-
-export function titleIdsFromCheckinsHtml(html: string): string[] {
-  const regions = [
-    ...(html.match(
-      /<ul[^>]*class="[^"]*ipc-metadata-list[^"]*"[^>]*>[\s\S]*?<\/ul>/gi,
-    ) ?? []),
-    ...(html.match(
-      /<[^>]+data-testid="[^"]*list[^"]*"[^>]*>[\s\S]*?<\/(?:section|div|ul|main)>/gi,
-    ) ?? []),
-  ];
-  if (!regions.length) return [];
-  return uniqueTitleIds(
-    regions.flatMap((region) => region.match(/\/title\/tt\d+/gi) ?? []),
-  );
-}
-
-export const CHECKINS_LIST_SELECTOR =
-  '[data-testid="list-page"], [data-testid*="hero-list"], .ipc-metadata-list, ul[class*="ipc-metadata-list"]';
 
 export function uniqueTitleIds(hrefs: string[]): string[] {
   const ids: string[] = [];
@@ -61,98 +49,95 @@ export function uniqueTitleIds(hrefs: string[]): string[] {
   return ids;
 }
 
-export function loginStep(html: string): LoginStep {
-  const onCheckins = /Your Check-ins/i.test(html) || /hero-list/i.test(html);
-  const challengeWidget =
-    /id=["']auth-mfa-otpcode["']|id=["']ap_captcha["']|name=["']otpCode["']/i.test(
-      html,
-    );
-  if (challengeWidget && !onCheckins) return "challenge";
-  if (/id=["']ap_password["']/i.test(html)) return "password";
-  if (/id=["']ap_email["']/i.test(html)) return "email";
-  if (onCheckins) return "signed-in";
-  if (/Sign in with IMDb/i.test(html) || /\/ap\/signin/i.test(html))
-    return "signin-landing";
-  return "unknown";
+/**
+ * Signed out, IMDb redirects member pages to /registration/signin, and the
+ * Amazon sign-in runs on /ap/ paths or on amazon.com. Any other IMDb page
+ * means the session cookie is good.
+ */
+export function isSignedInUrl(url: string): boolean {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return false;
+  }
+  if (!/(^|\.)imdb\.com$/i.test(parsed.hostname)) return false;
+  return !/^\/(registration|ap)(\/|$)/i.test(parsed.pathname);
 }
 
+/**
+ * Reads the title ids on Your Check-ins. The window stays hidden while the
+ * kept session cookie works; otherwise it shows so the user signs in once
+ * (Amazon, 2FA, captcha), and closing it cancels the import.
+ */
 export async function scrapeWatchedList(
   driver: ImdbPageDriver,
-  credentials: { email: string; password: string },
 ): Promise<string[]> {
   await driver.load(CHECKINS_URL);
-  await ensureSignedIn(driver, credentials);
-  await driver.load(CHECKINS_URL);
-  const ids = await collectIds(driver);
-  // A signed-in page whose list selectors no longer match reads as empty too,
-  // so say so rather than report an import of nothing.
-  if (!ids.length)
-    throw new Error(
-      "Found no titles in Your Check-ins on IMDb. Check imdb.com/list/checkins.",
-    );
-  return ids;
+  if (await waitUntilSignedIn(driver)) {
+    // Sign-in returns through IMDb's handler; start the list from page one.
+    await driver.load(CHECKINS_URL);
+    await waitUntilSignedIn(driver);
+  }
+  return collectIds(driver);
 }
 
-async function ensureSignedIn(
-  driver: ImdbPageDriver,
-  credentials: { email: string; password: string },
-): Promise<void> {
-  let submitted: LoginStep | null = null;
-  for (let attempt = 0; attempt < SIGN_IN_ATTEMPTS; attempt++) {
-    if (driver.closed()) throw new Error("IMDb sign-in window closed.");
-    const step = loginStep(await driver.html());
-    if (step === "signed-in") return;
-    if (step === "signin-landing") {
-      await driver.clickSignInWithImdb();
-      continue;
+/** Resolves once a signed-in IMDb page is up; true when the user had to sign in. */
+async function waitUntilSignedIn(driver: ImdbPageDriver): Promise<boolean> {
+  let shown = false;
+  let waited = 0;
+  for (;;) {
+    if (driver.closed())
+      throw new Error("IMDb window closed before sign-in finished.");
+    const page = await driver.read();
+    if (page.ready && isSignedInUrl(page.url)) {
+      if (shown) driver.hide();
+      return shown;
     }
-    if (step === "email" || step === "password") {
-      if (submitted === step) {
-        await driver.show();
-        continue;
-      }
-      await driver.fillLogin(credentials.email, credentials.password);
-      await driver.submitLogin();
-      submitted = step;
-      continue;
+    if (!shown && (page.ready || waited >= HIDDEN_WAIT_MS)) {
+      driver.show();
+      shown = true;
     }
-    if (step === "challenge") {
-      await driver.show();
-      continue;
-    }
+    await driver.wait(POLL_MS);
+    waited += POLL_MS;
   }
-  if (loginStep(await driver.html()) === "signed-in") return;
-  await driver.show();
-  const deadline = Date.now() + 5 * 60 * 1000;
-  while (Date.now() < deadline) {
-    if (driver.closed()) throw new Error("IMDb sign-in window closed.");
-    if (loginStep(await driver.html()) === "signed-in") return;
-    await delay(500);
-  }
-  throw new Error("Could not sign in to IMDb.");
 }
 
 async function collectIds(driver: ImdbPageDriver): Promise<string[]> {
   const ids = new Set<string>();
-  let idle = 0;
-  while (ids.size < TITLE_ID_CAP && idle < IDLE_ROUNDS) {
-    if (driver.closed()) throw new Error("IMDb window closed.");
+  let page = await settledList(driver, null);
+  while (page) {
     const before = ids.size;
-    for (const id of uniqueTitleIds(await driver.titleHrefs())) {
+    for (const id of uniqueTitleIds(page.hrefs)) {
       ids.add(id);
       if (ids.size >= TITLE_ID_CAP) return [...ids];
     }
-    if (ids.size === before) idle += 1;
-    else idle = 0;
-    if (idle >= IDLE_ROUNDS) break;
-    await driver.clickMore();
-    await driver.scrollToEnd();
+    if (!page.hasNext || ids.size === before) break;
+    await driver.nextPage();
+    page = await settledList(driver, page.range);
   }
   return [...ids];
 }
 
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
+/**
+ * Waits for the list to show a page other than `previousRange` and for its
+ * rows to stop rendering. Null when no list appears in time.
+ */
+async function settledList(
+  driver: ImdbPageDriver,
+  previousRange: string | null,
+): Promise<ImdbListPage | null> {
+  let last: ImdbListPage | null = null;
+  for (let waited = 0; waited <= PAGE_TURN_MS; waited += POLL_MS) {
+    if (driver.closed()) throw new Error("IMDb window closed.");
+    const { list } = await driver.read();
+    const turned = list && list.range !== previousRange;
+    if (turned && last && last.range === list.range) {
+      if (list.hrefs.length === last.hrefs.length && list.hrefs.length)
+        return list;
+    }
+    last = turned ? list : null;
+    await driver.wait(POLL_MS);
+  }
+  return last;
 }

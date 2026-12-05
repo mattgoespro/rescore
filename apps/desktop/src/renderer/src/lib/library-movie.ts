@@ -8,7 +8,8 @@ export function libraryMovie(entry: LibraryEntry): MovieSummary {
     overview: entry.overview ?? "",
     posterPath: entry.posterPath ?? null,
     backdropPath: entry.backdropPath ?? null,
-    releaseDate: entry.releaseDate ?? "",
+    // Library rows carry a year without a date; the year sorts them.
+    releaseDate: entry.releaseDate || (entry.year ? `${entry.year}-01-01` : ""),
     originalLanguage: entry.originalLanguage ?? "",
     popularity: 0,
     adult: false,

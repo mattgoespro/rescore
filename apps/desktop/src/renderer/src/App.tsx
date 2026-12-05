@@ -20,7 +20,6 @@ import type {
   TasteProfile,
 } from "../../shared/types";
 import {
-  defaultFilters,
   defaultSettings,
   setMediaProxyOrigin,
   titleKey,
@@ -47,6 +46,10 @@ import { cn } from "./lib/cn";
 import { pollWhileVisible } from "./lib/poll-while-visible";
 import { btn, pageTitleClass } from "./lib/ui";
 import { libraryMovie } from "./lib/library-movie";
+import {
+  readDiscoverFilters,
+  saveDiscoverFilters,
+} from "./lib/discover-filters-store";
 import Discover from "./views/Discover";
 import ForYou from "./views/ForYou";
 import Library from "./views/Library";
@@ -64,7 +67,8 @@ export default function App(): JSX.Element {
   const [library, setLibraryState] = useState<LibraryEntry[]>([]);
   const [libraryRevision, setLibraryRevision] = useState(0);
   const [profile, setProfile] = useState<TasteProfile | null>(null);
-  const [filters, setFilters] = useState<DiscoverFilters>(defaultFilters);
+  const [filters, setFilters] = useState<DiscoverFilters>(readDiscoverFilters);
+  useEffect(() => saveDiscoverFilters(filters), [filters]);
   const [selected, setSelected] = useState<MovieSummary | null>(null);
   const [details, setDetails] = useState<MovieDetails | null>(null);
   const [error, setError] = useState("");
@@ -605,6 +609,7 @@ export default function App(): JSX.Element {
             <Library
               library={library}
               genreMap={genreMap}
+              rankingMode={settings.rankingMode}
               selectedId={selected ? titleKey(selected) : null}
               onOpen={setSelected}
               onError={setError}

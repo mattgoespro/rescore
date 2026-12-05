@@ -4,6 +4,7 @@ import { defaultFilters, type DiscoverFilters } from "@rescore/core/filters";
 import {
   snapshotSearchHistory,
   applySearchHistory,
+  normalizeDiscoverFilters,
   normalizeSearchHistory,
   upsertSearchHistory,
 } from "./search-history";
@@ -104,4 +105,26 @@ test("saved empty language exclusions override the defaults when replayed", () =
     applySearchHistory(defaultFilters(), entry).excludeLanguages,
     [],
   );
+});
+
+test("stored discover filters restore whole, and malformed ones fall back", () => {
+  const filters: DiscoverFilters = {
+    ...defaultFilters(),
+    titleKind: "tv",
+    genres: [18],
+    yearMin: null,
+    languages: ["ja"],
+    ageRatings: ["R"],
+    sortBy: "primary_release_date.asc",
+    hideWatchlist: true,
+  };
+  const { page: _page, ...stored } = filters;
+  assert.deepEqual(
+    normalizeDiscoverFilters(JSON.parse(JSON.stringify(stored))),
+    filters,
+  );
+  assert.deepEqual(normalizeDiscoverFilters(null), defaultFilters());
+  const bad = normalizeDiscoverFilters({ sortBy: "gone", languages: ["zz9"] });
+  assert.equal(bad.sortBy, "match");
+  assert.deepEqual(bad.languages, []);
 });
