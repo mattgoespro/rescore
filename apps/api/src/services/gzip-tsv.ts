@@ -15,7 +15,6 @@ import {
 } from "node:fs";
 import { rename, unlink } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { createInterface } from "node:readline";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { createGunzip } from "node:zlib";
@@ -165,6 +164,36 @@ export async function downloadGzip(
 }
 
 const READ_REPORT_ROWS = 4096;
+const NEWLINE = 0x0a;
+const CARRIAGE_RETURN = 0x0d;
+
+function decodeLine(bytes: Buffer, start: number, end: number): string {
+  if (end > start && bytes[end - 1] === CARRIAGE_RETURN) end -= 1;
+  return bytes.toString("utf8", start, end);
+}
+
+/**
+ * Lines of a byte stream, pulled one chunk at a time so the stream's
+ * backpressure holds. Each line is decoded on its own: strings sliced from a
+ * large decoded chunk would keep the whole chunk alive, which ran a 2 GB
+ * server out of memory in the credits import.
+ */
+export async function* readLines(
+  chunks: AsyncIterable<Buffer>,
+): AsyncGenerator<string> {
+  let rest: Buffer | null = null;
+  for await (const chunk of chunks) {
+    const bytes: Buffer = rest ? Buffer.concat([rest, chunk]) : chunk;
+    let start = 0;
+    let end: number;
+    while ((end = bytes.indexOf(NEWLINE, start)) >= 0) {
+      yield decodeLine(bytes, start, end);
+      start = end + 1;
+    }
+    rest = start < bytes.length ? Buffer.from(bytes.subarray(start)) : null;
+  }
+  if (rest) yield decodeLine(rest, 0, rest.length);
+}
 
 /**
  * Rows of a gzipped TSV after its header. `onRead` hears how many compressed
@@ -178,15 +207,11 @@ export async function* readTsvRows(
   let rows = 0;
   const source = createReadStream(file, { highWaterMark: 256 * 1024 });
   const decoded = createGunzip({ chunkSize: 256 * 1024 });
-  const lines = createInterface({
-    input: decoded,
-    crlfDelay: Infinity,
-  });
   const complete = pipeline(source, decoded, { signal: shutdownSignal });
   void complete.catch(() => undefined);
   try {
     let header = true;
-    for await (const line of lines) {
+    for await (const line of readLines(decoded)) {
       shutdownSignal.throwIfAborted();
       if (header) {
         header = false;
@@ -199,7 +224,6 @@ export async function* readTsvRows(
     await complete;
     onRead?.(totalBytes, totalBytes);
   } finally {
-    lines.close();
     source.destroy();
     decoded.destroy();
     await complete.catch(() => undefined);
