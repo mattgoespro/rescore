@@ -12,7 +12,7 @@
     "migrate": "tsx scripts/migrate.ts",
     "build:catalog": "tsx scripts/build-catalog.ts",
     "enrich:posters": "tsx scripts/enrich-posters.ts",
-    "clients": "tsx scripts/clients.ts",
+    "clients": "tsx src/cli/clients.ts",
     "smoke:tmdb": "tsx scripts/tmdb-throughput-smoke.ts",
     "test:scripts": "node scripts/verify-scripts.mjs"
   },

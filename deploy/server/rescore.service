@@ -1,0 +1,28 @@
+# The catalogue API on a Linux server. setup.sh installs it; deploy:server
+# releases into /opt/rescore/releases and points /opt/rescore/current at one.
+[Unit]
+Description=Rescore catalogue API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=rescore
+Group=rescore
+EnvironmentFile=/etc/rescore/rescore.env
+WorkingDirectory=/opt/rescore/current
+# Node sizes its heap from the machine's memory, about 950 MB on 2 GB, and the
+# credits import needs more; swap covers the difference.
+ExecStart=/usr/bin/node --max-old-space-size=1536 dist/index.js
+Restart=on-failure
+RestartSec=10
+# The API flushes and closes SQLite within 29 seconds of SIGTERM.
+TimeoutStopSec=35
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ReadWritePaths=/var/lib/rescore
+
+[Install]
+WantedBy=multi-user.target

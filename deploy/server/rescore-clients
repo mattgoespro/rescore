@@ -1,0 +1,11 @@
+#!/bin/sh
+# Pairs, lists and revokes devices on this server, as the API's user and with
+# its settings. Installed to /usr/local/bin by setup.sh.
+#   rescore-clients add "Pixel 9"    prints the key and the pairing link
+#   rescore-clients list
+#   rescore-clients revoke "Pixel 9"
+set -a
+. /etc/rescore/rescore.env
+set +a
+cd /opt/rescore/current
+exec runuser -u rescore -- /usr/bin/node dist/cli/clients.js "$@"

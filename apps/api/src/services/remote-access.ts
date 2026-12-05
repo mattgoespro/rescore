@@ -1,4 +1,5 @@
 import { createServer, type RequestListener, type Server } from "node:http";
+import { unwatchFile, watchFile } from "node:fs";
 import { networkInterfaces } from "node:os";
 import { emit } from "../log/write.js";
 
@@ -85,4 +86,23 @@ function lanUrls(port: number): string[] {
     }
   }
   return urls;
+}
+
+/**
+ * Opens [remote] once [file] holds a device key: the clients command can pair
+ * the first device while the API runs, as on a server with no desktop. Returns
+ * a function that stops watching.
+ */
+export function openWhenPaired(
+  remote: RemoteAccess,
+  file: string,
+  devices: () => number,
+  interval = 2000,
+): () => void {
+  const check = (): void => {
+    if (devices() > 0) remote.open();
+  };
+  check();
+  watchFile(file, { interval, persistent: false }, check);
+  return () => unwatchFile(file, check);
 }

@@ -25,8 +25,9 @@ controls, which stay on the PC that hosts the catalogue.
 3. In the app, **Settings → Scan pairing code**, or type the address and key.
 
 A catalogue on a web server works the same way: its address (use `https://`)
-and a key from `npm run clients --workspace=@rescore/api -- add <name>` on that
-server. Settings warns when a plain-HTTP address leaves the local network.
+and a key from `rescore-clients add <name>` on that server, which also prints a
+pairing link for `node scripts/pairing-qr.mjs` on the PC
+([`docs/server-deployment.md`](../../docs/server-deployment.md)). Settings warns when a plain-HTTP address leaves the local network.
 Revoking a device in desktop Settings locks it out at once.
 
 ## Offline library and sync

@@ -46,6 +46,7 @@ Read `docs/code-conventions.md` before changing caches, async flows, polling, SQ
 - Service start, browsing during TMDb hydration, and recovery: `docs/background-service.md`
 - Administrative service commands, storage, and maintainer verification: `docs/background-service-maintenance.md`
 - How to run the app and build the catalogue: `README.md` and `apps/api/README.md`
+- Hosting the catalogue on a Linux server (`deploy/server/`, `npm run deploy:server`): `docs/server-deployment.md`
 - Android build, pairing and what is shared with desktop: `apps/android/README.md`
 - Recurring defects, their rules and the helpers to reuse: `docs/code-conventions.md`
 - A finished change record under `docs/superpowers/`: open it when the task names that change

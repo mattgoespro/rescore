@@ -50,7 +50,11 @@ npm run clients --workspace=@rescore/api -- revoke "Pixel 9"
 
 The script edits `clients.json` in the data directory (set `IMDB_DATA_DIR` or
 `RESCORE_SERVICE_CONFIG` to target an installed catalogue); a running API applies
-the change on its next request. Keys are stored only as SHA-256 hashes.
+the change within a few seconds and opens the network port for the first device.
+Keys are stored only as SHA-256 hashes. The build includes it as
+`dist/cli/clients.js`; with `RESCORE_PUBLIC_URL` set, `add` also prints the
+pairing link. To host the catalogue on a Linux server, see
+[`docs/server-deployment.md`](../../docs/server-deployment.md).
 
 On Windows, allow the port through the firewall once, from an elevated shell:
 

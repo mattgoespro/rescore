@@ -9,7 +9,10 @@ import {
 } from "./config.js";
 import { createApp } from "./app.js";
 import { ClientKeys } from "./services/client-keys.js";
-import { createRemoteAccess } from "./services/remote-access.js";
+import {
+  createRemoteAccess,
+  openWhenPaired,
+} from "./services/remote-access.js";
 import { clientKeyAuth, runtimeAuth } from "./services/runtime-auth.js";
 import { syncDataset } from "./services/dataset.js";
 import { CatalogDatabase } from "./services/catalog-db.js";
@@ -82,7 +85,7 @@ const app = createApp(store, catalog, {
   },
   devices: { keys: clientKeys, remote },
 });
-if (clientKeys.count() > 0) remote.open();
+openWhenPaired(remote, CLIENTS_FILE, () => clientKeys.count());
 const onListen = (): void => {
   emit({
     channel: "api",

@@ -1,0 +1,8 @@
+# HTTPS for the paired-device listener. Caddy obtains and renews the
+# certificate. setup.sh replaces HOST with the server's public name.
+HOST {
+	reverse_proxy 127.0.0.1:3848 {
+		# The sync event stream must reach devices as it is written.
+		flush_interval -1
+	}
+}

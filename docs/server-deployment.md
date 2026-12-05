@@ -1,0 +1,104 @@
+# Catalogue on a server
+
+The catalogue API can run on a Linux server instead of the PC, so the phone and desktop reach it from any network with the PC off. This is the setup for one Ubuntu 24.04 server, such as an Alwyzon Virtual Server XS (2 vCPU, 2 GB, 40 GB NVMe). Plan and reasons: `docs/superpowers/plans/2026-12-05-alwyzon-deployment.md`.
+
+## Shape
+
+```
+phone / desktop ─HTTPS 443─▶ Caddy ─▶ 127.0.0.1:3848  paired-device listener (device keys)
+                                      127.0.0.1:3847  loopback listener (server-local only)
+```
+
+- **Caddy** holds a Let's Encrypt certificate for the server's name. The name is the IP on `sslip.io` (`203.0.113.7` becomes `203-0-113-7.sslip.io`) unless you pass `--host`.
+- **systemd** runs the API as the `rescore` user from `/opt/rescore/current`. Data lives in `/var/lib/rescore`, and logs go to `journalctl -u rescore`.
+- **Device keys** gate every request that comes through Caddy. `/v1/devices` answers on loopback only, so devices are paired with `sudo rescore-clients` over SSH.
+- **ufw** allows 22, 80 and 443. SSH accepts keys only, and security updates install themselves.
+
+The server files are in `deploy/server/`; `scripts/deploy-server.mjs` copies and runs them using Windows' own OpenSSH.
+
+## First setup
+
+1. **Key:** order the server with Ubuntu 24.04 and your SSH public key. The SSH user is root or an account with passwordless sudo, which cloud images create (Alwyzon's is `alwyzon`). Make one with `ssh-keygen -t ed25519` if `~/.ssh/id_ed25519.pub` doesn't exist. If the provider only gives a root password, add the key first:
+
+   ```powershell
+   type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh <user>@<address> "mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys"
+   ```
+
+2. **Set up the server:**
+
+   ```powershell
+   npm run deploy:server -- setup <user>@<address>
+   ```
+
+   The region defaults to this PC's catalogue service (`C:\ProgramData\Rescore\config.json`). Override it with `--region ZA`; use `--host <name>` for a domain you own whose DNS points at the server. Setup can be repeated safely, and refuses to run if your account has no SSH key, because it turns password login off. Root login is turned off unless root is the account you use.
+
+3. **Release the API:**
+
+   ```powershell
+   npm run deploy:server -- release <user>@<address>
+   ```
+
+   It builds the API, copies it over, installs its packages on the server, and switches `/opt/rescore/current` to it. If `/health` does not answer within a minute, it switches back. The last three releases are kept. A release contains the TMDb keys from `apps/api/src/tmdb-keys.local.ts`, so never copy it anywhere else.
+
+4. **Bring your catalogue across,** or let the server build its own from IMDb (hours, and your library starts empty). From an elevated PowerShell on the PC:
+
+   ```powershell
+   Stop-Service RescoreCatalogue
+   $data = (Get-Content C:\ProgramData\Rescore\config.json | ConvertFrom-Json).dataDir
+   ssh <user>@<address> "sudo systemctl stop rescore"
+   scp "$data\catalog.sqlite" <user>@<address>:catalog.sqlite
+   ssh <user>@<address> "sudo rm -f /var/lib/rescore/catalog.sqlite-wal /var/lib/rescore/catalog.sqlite-shm && sudo install -o rescore -g rescore -m 600 catalog.sqlite /var/lib/rescore/catalog.sqlite && rm catalog.sqlite && sudo systemctl start rescore"
+   ```
+
+   The service stops cleanly first, so `catalog.sqlite` holds everything: titles, your library, sync history and preferences. Posters are not copied; the server downloads them again. The PC's copy stays as a fallback.
+
+## Pairing
+
+On the server, `sudo rescore-clients add <name>` prints a key and a pairing link:
+
+```powershell
+ssh <user>@<address> "sudo rescore-clients add Desktop"
+ssh <user>@<address> "sudo rescore-clients add 'Matt Vivo V27e'"
+ssh <user>@<address> "sudo rescore-clients list"
+ssh <user>@<address> "sudo rescore-clients revoke Desktop"
+```
+
+- **Desktop:** in Settings, choose the remote catalogue, with address `https://<host>` and the key.
+- **Phone:** run `node scripts/pairing-qr.mjs` on the PC, paste the pairing link, and scan the code in the app's Settings. The code is drawn in the terminal and the link is not sent anywhere.
+
+The first device opens the API's paired-device listener within a few seconds, with no restart.
+
+## Checking on it
+
+The `server:*` scripts reach the server through the SSH config Host `rescore`, or a target you name after `--`. Add the Host once to `%USERPROFILE%\.ssh\config`:
+
+```
+Host rescore
+  HostName 83.138.55.176
+  User alwyzon
+```
+
+| Command                   | What it shows                                                                                                                                                                                                                   |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run server:status`   | Service and Caddy state, the release, memory (and the API's peak), data disk, where cataloguing stands, the public address refusing a request without a key, and the certificate's expiry. Exits 1 if anything needs attention. |
+| `npm run server:progress` | The catalogue build and TMDb hydration, one line each time they move, until both finish. Ctrl+C stops it.                                                                                                                       |
+| `npm run server:logs`     | The API's log, followed.                                                                                                                                                                                                        |
+
+`deploy:server` defaults to the same Host. `setup` then needs `--host`, because it cannot read the address from an alias.
+
+## Upkeep
+
+- **Releases:** run `npm run deploy:server -- release <user>@<address>` after changing the API.
+- **Status:** `ssh <user>@<address> "systemctl status rescore caddy; sudo journalctl -u rescore -n 50"`.
+- **Backups:**
+  - A daily timer writes the library, sync history, preferences and device keys to `/var/lib/rescore/backups`, and keeps 14 days.
+  - Titles are not backed up, because the API rebuilds them from IMDb.
+  - To restore into a built catalogue, stop the service and load a dump: `gunzip -c library-<date>.sql.gz | sqlite3 /var/lib/rescore/catalog.sqlite`.
+  - Copy backups home now and then with `scp`.
+- **A domain later:** point its DNS at the server and run `setup` again with `--host`. Then change the address in desktop Settings and pair the phone again.
+
+## Limits
+
+- **Memory:** 2 GB is tight for an IMDb import. Node sizes its heap from the machine's memory, about 950 MB here, and the credits import ran out of it. The unit raises the heap to 1.5 GB (`--max-old-space-size=1536`), and setup adds 2 GB of swap to cover it. `npm run server:status` shows the API's memory peak.
+- **sslip.io** is a free public DNS service. If it is down, devices cannot find the server; a domain of your own removes that dependency.
+- **The loopback listener has no token on the server.** It binds `127.0.0.1` and Caddy never forwards to it, so only processes on the server reach it.

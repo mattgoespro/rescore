@@ -1,0 +1,10 @@
+# Saves what cannot be rebuilt from IMDb: your library, its sync history and
+# preferences, and the device keys. setup.sh installs it with its timer.
+[Unit]
+Description=Back up the Rescore library
+
+[Service]
+Type=oneshot
+User=rescore
+Group=rescore
+ExecStart=/opt/rescore/backup.sh

@@ -6,9 +6,9 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { createApp } from "../app.js";
 import { CatalogDatabase } from "../catalog/database.js";
-import { ClientKeys } from "./client-keys.js";
+import { ClientKeys, pairingLink } from "./client-keys.js";
 import { RatingsStore } from "./ratings-store.js";
-import { createRemoteAccess } from "./remote-access.js";
+import { createRemoteAccess, openWhenPaired } from "./remote-access.js";
 import { clientKeyAuth, runtimeAuth } from "./runtime-auth.js";
 
 function keysFile(): string {
@@ -152,4 +152,34 @@ test("network access stays closed until opened and port 0 never opens", async ()
   });
   off.open();
   assert.deepEqual(off.status(), { port: 0, listening: false, urls: [] });
+});
+
+test("the network listener opens once the clients command pairs a device", async () => {
+  const file = keysFile();
+  const keys = new ClientKeys(file);
+  let opened = 0;
+  const remote = {
+    open: () => void opened++,
+    close: () => Promise.resolve(),
+    status: () => ({ port: 1, listening: opened > 0, urls: [] }),
+  };
+  const stop = openWhenPaired(remote, file, () => keys.count(), 20);
+  try {
+    assert.equal(opened, 0);
+    // Another process, as the command is, writes the file.
+    new ClientKeys(file).create("Phone");
+    const deadline = Date.now() + 3000;
+    while (opened === 0 && Date.now() < deadline)
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.ok(opened > 0);
+  } finally {
+    stop();
+  }
+});
+
+test("a pairing link holds the address and the key", () => {
+  const link = new URL(pairingLink("https://203-0-113-7.sslip.io", "rsk_a+b"));
+  assert.equal(link.protocol, "rescore:");
+  assert.equal(link.searchParams.get("url"), "https://203-0-113-7.sslip.io");
+  assert.equal(link.searchParams.get("key"), "rsk_a+b");
 });

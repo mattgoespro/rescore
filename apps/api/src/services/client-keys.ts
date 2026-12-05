@@ -181,3 +181,11 @@ export class ClientKeys {
       : null;
   }
 }
+
+/**
+ * What the Android app's pairing scan reads. Same format as `pairingUri` in
+ * @rescore/core/devices, which the API's runtime cannot import.
+ */
+export function pairingLink(url: string, key: string): string {
+  return `rescore://pair?${new URLSearchParams({ url, key }).toString()}`;
+}
