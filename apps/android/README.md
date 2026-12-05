@@ -57,13 +57,20 @@ Needs Android Studio's JDK (or `JAVA_HOME`) and Android SDK Platform 37.1. From 
 repository root:
 
 ```powershell
-npm run build:android
-npm run install:android
-npm run test:android
+npm run android:release
+npm run android:debug
 ```
 
-The npm scripts run the Gradle wrapper through `scripts/gradle.mjs`; Gradle
-directly (`.\gradlew.bat :app:assembleDebug` in this folder) works too.
+`android:release` builds and installs **Rescore** (`app.rescore`), the app for
+everyday use. `android:debug` builds, installs and launches **Rescore Debug**
+(`app.rescore.debug`), a separate app with its own data and pairing, so
+testing never replaces the release app. Both need exactly one connected
+device; with several, set `ANDROID_SERIAL` to the one to use. The release build
+is signed with the debug key, so it installs without a keystore.
+
+`npm run test:android` runs the unit tests. The scripts run Gradle through
+`scripts/android.mjs`; Gradle directly (`.\gradlew.bat :app:assembleDebug` in
+this folder) works too.
 
 An emulator reaches the PC's loopback at `10.0.2.2`, so
 `http://10.0.2.2:3848` with a paired key works without opening the firewall.

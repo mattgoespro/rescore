@@ -5,7 +5,7 @@ Windows desktop and Android apps that search a local IMDb-linked catalogue and r
 - `@rescore/core` in `packages/core`: wire schemas (zod) and the shared domain: movie mapping, Discover filters and query, languages, age ratings, ranking, the IMDb CSV parser. TypeScript source with no build step; consumers compile it.
 - `@rescore/api` in `apps/api` (Express and SQLite).
 - `rescore` in `apps/desktop` (Electron). electron-vite bundles the core into main, preload and renderer.
-- `@rescore/android` in `apps/android` (Kotlin and Compose, Gradle). Its npm scripts run the Gradle wrapper through `scripts/gradle.mjs`.
+- `@rescore/android` in `apps/android` (Kotlin and Compose, Gradle). `scripts/android.mjs` runs Gradle for npm. To try a change on a device, use `npm run android:debug`: it installs and launches Rescore Debug (`app.rescore.debug`), which sits beside the user's release app. Set `ANDROID_SERIAL` to an emulator; the user's phone may be connected, and the script refuses to choose between devices.
 
 ## Rename
 

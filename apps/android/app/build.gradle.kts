@@ -19,7 +19,14 @@ android {
     }
 
     buildTypes {
+        // Its own app beside the release build, so installing one never
+        // replaces the other (or its pairing) on the same phone.
+        debug {
+            applicationIdSuffix = ".debug"
+            manifestPlaceholders["appLabel"] = "Rescore Debug"
+        }
         release {
+            manifestPlaceholders["appLabel"] = "Rescore"
             isMinifyEnabled = false
             // A personal build: sign release with the debug key so it installs.
             signingConfig = signingConfigs.getByName("debug")
