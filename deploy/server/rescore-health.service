@@ -1,0 +1,9 @@
+# Restarts the API when it stops answering /health; rescore-health.timer runs
+# it every 30 seconds. setup.sh installs both.
+[Unit]
+Description=Check that the Rescore catalogue API answers
+After=rescore.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/rescore/health-check.sh

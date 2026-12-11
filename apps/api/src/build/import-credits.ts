@@ -1,5 +1,6 @@
 import { shutdownSignal } from "../services/runtime-lifecycle.js";
 import type { CatalogDatabase, CatalogPersonRow } from "../catalog/index.js";
+import { creditSignature } from "../catalog/rebuild.js";
 import { imdbValue, readTsvRows } from "../services/gzip-tsv.js";
 import { trimCredits } from "./parse-helpers.js";
 import { log } from "./progress.js";
@@ -91,10 +92,6 @@ export async function importNames(
   return names;
 }
 
-function creditSignature(rows: CatalogPersonRow[]): string {
-  return rows.map((row) => `${row.role}:${row.nconst}`).join("|");
-}
-
 export async function insertCredits(
   catalog: CatalogDatabase,
   directors: Map<string, Credit[]>,
@@ -102,42 +99,31 @@ export async function insertCredits(
   names: Map<string, string>,
   kept: Set<string>,
 ): Promise<void> {
-  const existing = catalog.creditSignatures();
-  const byTitle = new Map<string, CatalogPersonRow[]>();
-  const push = (
-    titleId: string,
-    credits: Credit[],
-    role: "director" | "cast",
-  ): void => {
-    credits.forEach((credit, position) => {
-      const name = names.get(credit.nconst);
-      if (!name) return;
-      const list = byTitle.get(titleId) ?? [];
-      list.push({
-        titleId,
-        nconst: credit.nconst,
-        name,
-        role,
-        position,
+  const stored = catalog.creditSignatureReader();
+  // Rows are built one title at a time: holding every title's rows, names
+  // included, beside the dump's credits ran a 2 GB server out of heap.
+  const rowsFor = (titleId: string): CatalogPersonRow[] => {
+    const rows: CatalogPersonRow[] = [];
+    const add = (credits: Credit[] | undefined, role: "director" | "cast") =>
+      credits?.forEach((credit, position) => {
+        const name = names.get(credit.nconst);
+        if (name)
+          rows.push({ titleId, nconst: credit.nconst, name, role, position });
       });
-      byTitle.set(titleId, list);
-    });
+    add(directors.get(titleId), "director");
+    const castCredits = cast.get(titleId);
+    if (castCredits) trimCredits(castCredits, MAX_CAST);
+    add(castCredits, "cast");
+    return rows;
   };
-  for (const [titleId, credits] of directors) {
-    push(titleId, credits, "director");
-  }
-  for (const [titleId, credits] of cast) {
-    trimCredits(credits, MAX_CAST);
-    push(titleId, credits, "cast");
-  }
   let written = 0;
   for (const titleId of kept) {
     if (++written % 1000 === 0) {
       await new Promise<void>((resolve) => setImmediate(resolve));
       shutdownSignal.throwIfAborted();
     }
-    const rows = byTitle.get(titleId) ?? [];
-    if (creditSignature(rows) === (existing.get(titleId) ?? "")) continue;
+    const rows = rowsFor(titleId);
+    if (creditSignature(rows) === stored(titleId)) continue;
     catalog.replaceTitleCredits(titleId, rows);
   }
 }

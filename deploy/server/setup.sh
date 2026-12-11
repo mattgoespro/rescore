@@ -89,15 +89,26 @@ chmod 644 /etc/rescore/rescore.env
 
 echo "== Services"
 install -m 644 "$here/rescore.service" "$here/rescore-backup.service" \
-  "$here/rescore-backup.timer" /etc/systemd/system/
+  "$here/rescore-backup.timer" "$here/rescore-health.service" \
+  "$here/rescore-health.timer" /etc/systemd/system/
+install -D -m 644 "$here/caddy-restart.conf" \
+  /etc/systemd/system/caddy.service.d/restart.conf
 install -m 755 "$here/backup.sh" /opt/rescore/backup.sh
 install -m 755 "$here/release.sh" /opt/rescore/release.sh
+install -m 755 "$here/health-check.sh" /opt/rescore/health-check.sh
 install -m 755 "$here/rescore-clients" /usr/local/bin/rescore-clients
 systemctl daemon-reload
 # A changed unit applies now if the API is already running.
 systemctl try-restart rescore.service
 systemctl enable rescore.service >/dev/null
-systemctl enable --now rescore-backup.timer >/dev/null
+systemctl enable --now rescore-backup.timer rescore-health.timer >/dev/null
+
+echo "== Logs and reboots"
+install -D -m 644 "$here/journald-rescore.conf" \
+  /etc/systemd/journald.conf.d/rescore.conf
+systemctl restart systemd-journald
+# Updates that need a reboot (a new kernel) take effect at 04:30 UTC.
+install -m 644 "$here/52rescore-reboot" /etc/apt/apt.conf.d/52rescore-reboot
 
 echo "== HTTPS"
 sed "s/^HOST /$host /" "$here/Caddyfile.template" >/etc/caddy/Caddyfile

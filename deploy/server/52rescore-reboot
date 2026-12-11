@@ -1,0 +1,6 @@
+// Reboots for kernel and library updates that need one, at 04:30 UTC.
+// Every Rescore unit and timer is enabled, so the API comes back by itself.
+// setup.sh installs this in /etc/apt/apt.conf.d/.
+Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-WithUsers "true";
+Unattended-Upgrade::Automatic-Reboot-Time "04:30";

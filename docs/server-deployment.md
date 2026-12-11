@@ -11,6 +11,10 @@ phone / desktop ─HTTPS 443─▶ Caddy ─▶ 127.0.0.1:3848  paired-device li
 
 - **Caddy** holds a Let's Encrypt certificate for the server's name. The name is the IP on `sslip.io` (`203.0.113.7` becomes `203-0-113-7.sslip.io`) unless you pass `--host`.
 - **systemd** runs the API as the `rescore` user from `/opt/rescore/current`. Data lives in `/var/lib/rescore`, and logs go to `journalctl -u rescore`.
+- **Self-healing:**
+  - systemd restarts the API 10 s after any exit but `systemctl stop`, a clean one included, and Caddy 5 s after any exit.
+  - The health watchdog (`rescore-health.timer`) checks `/health` on loopback every 30 s and restarts the API after 6 failures in a row, which catches a process that is alive but never answers. It skips the first 2 minutes after a start. The longest stall an IMDb import causes is about 16 s. Its log is `journalctl -u rescore-health`.
+  - When memory runs out, the kernel kills the API first (`OOMScoreAdjust=500`) rather than Caddy or sshd.
 - **Device keys** gate every request that comes through Caddy. `/v1/devices` answers on loopback only, so devices are paired with `sudo rescore-clients` over SSH.
 - **ufw** allows 22, 80 and 443. SSH accepts keys only, and security updates install themselves.
 
@@ -78,13 +82,34 @@ Host rescore
   User alwyzon
 ```
 
-| Command                   | What it shows                                                                                                                                                                                                                   |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run server:status`   | Service and Caddy state, the release, memory (and the API's peak), data disk, where cataloguing stands, the public address refusing a request without a key, and the certificate's expiry. Exits 1 if anything needs attention. |
-| `npm run server:progress` | The catalogue build and TMDb hydration, one line each time they move, until both finish. Ctrl+C stops it.                                                                                                                       |
-| `npm run server:logs`     | The API's log, followed.                                                                                                                                                                                                        |
+| Command                   | What it shows                                                                                                                                                                                                                                                             |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run server:status`   | Service and Caddy state, the health watchdog and its last restart, the release, memory (and the API's peak), data disk, where cataloguing stands, the public address refusing a request without a key, and the certificate's expiry. Exits 1 if anything needs attention. |
+| `npm run server:progress` | The catalogue build and TMDb hydration, one line each time they move, until both finish. Ctrl+C stops it.                                                                                                                                                                 |
+| `npm run server:logs`     | The API's log, followed.                                                                                                                                                                                                                                                  |
+| `npm run server:drill`    | Injects one fault and times the recovery (see Drills).                                                                                                                                                                                                                    |
 
 `deploy:server` defaults to the same Host. `setup` then needs `--host`, because it cannot read the address from an alias.
+
+## Drills
+
+`npm run server:drill -- <scenario> [ssh target]` injects one fault, times how long the server takes to answer again on loopback and at the public address, and passes or fails against a limit. `npm run server:drill -- list` lists the scenarios. Before it starts, it checks that the server is answering and runs a backup unless one is under an hour old. It undoes its own fault on the way out, Ctrl+C included, and appends the result to `/var/lib/rescore/drills.log`.
+
+| Scenario         | What it does to the server                                             | Risk                                                   |
+| ---------------- | ---------------------------------------------------------------------- | ------------------------------------------------------ |
+| `crash`          | Kills the API                                                          | Seconds offline                                        |
+| `hang`           | Freezes the API until the watchdog restarts it, or 4 minutes pass      | Up to 4 minutes offline                                |
+| `clean-exit`     | Stops the API with SIGTERM, so it exits cleanly                        | Seconds offline                                        |
+| `oom`            | Lowers the API's memory limit until the kernel kills it, then lifts it | Seconds offline                                        |
+| `proxy`          | Kills Caddy                                                            | Seconds offline                                        |
+| `reboot`         | Reboots the server                                                     | A few minutes offline                                  |
+| `bad-release`    | Releases a copy of the current release that throws at start            | About 2 minutes offline while `release.sh` rolls back  |
+| `partition`      | Blocks HTTPS for 5 minutes; SSH stays open                             | 5 minutes offline; asks you to check the devices after |
+| `crash-on-write` | Kills the API while you rate titles on the desktop                     | Seconds offline; asks you to check every saved rating  |
+| `disk-full`      | Fills the data disk to 98% for a minute                                | Staging only                                           |
+| `restore`        | Restores the server from the newest backup                             | Staging only; needs `restore.sh`                       |
+
+Staging is the SSH Host `rescore-staging`; the script refuses `disk-full` and `restore` against any other. Run `crash`, `hang`, `clean-exit`, `proxy` and `bad-release` after changing the server files and monthly, and `restore` quarterly.
 
 ## Upkeep
 
@@ -95,6 +120,9 @@ Host rescore
   - Titles are not backed up, because the API rebuilds them from IMDb.
   - To restore into a built catalogue, stop the service and load a dump: `gunzip -c library-<date>.sql.gz | sqlite3 /var/lib/rescore/catalog.sqlite`.
   - Copy backups home now and then with `scp`.
+- **Reboots:** updates that need one, such as a new kernel, reboot the server at 04:30 UTC. Every unit and timer starts by itself.
+- **Journal:** capped at 500 MB.
+- **Turning the watchdog off:** `sudo systemctl disable --now rescore-health.timer`.
 - **A domain later:** point its DNS at the server and run `setup` again with `--host`. Then change the address in desktop Settings and pair the phone again.
 
 ## Limits

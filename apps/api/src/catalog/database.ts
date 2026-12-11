@@ -61,7 +61,7 @@ import {
   startCreditsRebuild,
   startTitleIngest,
   titleIdSet,
-  creditSignatures,
+  creditSignatureReader,
   existingPeopleNames,
   replaceTitleCredits,
   upsertRatingsChunked,
@@ -880,8 +880,8 @@ export class CatalogDatabase {
     return existingPeopleNames(this.db, nconsts);
   }
 
-  creditSignatures(): Map<string, string> {
-    return creditSignatures(this.db);
+  creditSignatureReader(): (titleId: string) => string {
+    return creditSignatureReader(this.db);
   }
 
   replaceTitleCredits(titleId: string, rows: CatalogPersonRow[]): void {

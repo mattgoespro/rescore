@@ -24,18 +24,14 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { DEFAULT_TARGET, isSshTarget, scp, ssh, system32 } from "./ssh.mjs";
 
 const repo = fileURLToPath(new URL("../", import.meta.url));
 const api = join(repo, "apps", "api");
 const serverFiles = join(repo, "deploy", "server");
 
-// Windows' own OpenSSH and tar: Git for Windows puts other copies on PATH,
-// and its tar reads "C:" in a path as a remote host.
-const system32 = join(process.env.SystemRoot ?? "C:\Windows", "System32");
-const windows = process.platform === "win32";
-const ssh = windows ? join(system32, "OpenSSH", "ssh.exe") : "ssh";
-const scp = windows ? join(system32, "OpenSSH", "scp.exe") : "scp";
-const tar = windows ? join(system32, "tar.exe") : "tar";
+// Windows' own tar: Git for Windows' tar reads "C:" in a path as a remote host.
+const tar = process.platform === "win32" ? join(system32, "tar.exe") : "tar";
 
 function fail(message) {
   console.error(message);
@@ -58,10 +54,9 @@ function option(args, name) {
   return value;
 }
 
-/** An SSH target: user@host or a configured alias, never a path or option. */
-/** Defaults to the SSH config Host `rescore`, as scripts/server.mjs does. */
-function sshTarget(value = "rescore") {
-  if (!/^([A-Za-z0-9._-]+@)?[A-Za-z0-9.:_-]+$/.test(value))
+/** An SSH target, defaulting to the SSH config Host `rescore`. */
+function sshTarget(value = DEFAULT_TARGET) {
+  if (!isSshTarget(value))
     fail("Name the server as <user>@<address> or an SSH config Host.");
   return value;
 }

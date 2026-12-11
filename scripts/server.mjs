@@ -10,18 +10,7 @@
 // here; the HTTPS check expects 401 from the public address without one.
 import { spawn, spawnSync } from "node:child_process";
 import { connect } from "node:tls";
-import { join } from "node:path";
-
-const windows = process.platform === "win32";
-const ssh = windows
-  ? join(
-      process.env.SystemRoot ?? "C:\\Windows",
-      "System32",
-      "OpenSSH",
-      "ssh.exe",
-    )
-  : "ssh";
-const DEFAULT_TARGET = "rescore";
+import { DEFAULT_TARGET, isSshTarget, ssh } from "./ssh.mjs";
 
 function fail(message) {
   console.error(message);
@@ -29,7 +18,7 @@ function fail(message) {
 }
 
 function sshTarget(value = DEFAULT_TARGET) {
-  if (!/^([A-Za-z0-9._-]+@)?[A-Za-z0-9.:_-]+$/.test(value))
+  if (!isSshTarget(value))
     fail("Name the server as <user>@<address> or an SSH config Host.");
   return value;
 }
@@ -132,6 +121,8 @@ echo "services=$(systemctl is-active rescore caddy | paste -sd, -)"
 echo "release=$(basename "$(readlink -f /opt/rescore/current 2>/dev/null)" 2>/dev/null)"
 echo "since=$(systemctl show rescore -p ActiveEnterTimestamp --value)"
 echo "restarts=$(systemctl show rescore -p NRestarts --value)"
+echo "watchdog=$(systemctl is-active rescore-health.timer)"
+echo "watchdogRestart=$(journalctl -u rescore-health -b --no-pager -o short-iso -g '^Restarting' 2>/dev/null | grep Restarting | tail -n 1 | cut -d' ' -f1)"
 echo "memory=$(free -m | awk '/^Mem:/{print $3" of "$2" MB"}')"
 echo "swap=$(free -m | awk '/^Swap:/{print $3" of "$2" MB"}')"
 echo "peak=$(( $(systemctl show rescore -p MemoryPeak --value 2>/dev/null || echo 0) / 1048576 ))"
@@ -162,12 +153,21 @@ echo "health=$(curl -fs --max-time 10 http://127.0.0.1:3847/health || echo null)
     !health.catalogError &&
     !health.creditsFailed &&
     restarts === 0 &&
+    values.watchdog === "active" &&
     publicOk;
 
   const rows = [
     [
       "API service",
       `${api ?? "?"}${values.since ? ` since ${values.since}` : ""}${restarts ? `, restarted ${restarts} times after crashing (npm run server:logs)` : ""}`,
+    ],
+    [
+      "Health watchdog",
+      values.watchdog !== "active"
+        ? `${values.watchdog || "?"}: a hung API will not be restarted`
+        : values.watchdogRestart
+          ? `active; last restarted the API at ${values.watchdogRestart}, when /health stopped answering`
+          : "active; has not restarted the API since boot",
     ],
     ["Caddy (HTTPS)", caddy ?? "?"],
     ["Release", values.release || "none"],

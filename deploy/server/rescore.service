@@ -13,8 +13,16 @@ WorkingDirectory=/opt/rescore/current
 # Node sizes its heap from the machine's memory, about 950 MB on 2 GB, and the
 # credits import needs more; swap covers the difference.
 ExecStart=/usr/bin/node --max-old-space-size=1536 dist/index.js
-Restart=on-failure
+# Any exit but `systemctl stop` restarts it, a clean one included. A crash
+# loop keeps retrying, since the default start limit never trips at 10 s.
+Restart=always
 RestartSec=10
+# When memory runs out the kernel kills the API, which comes back, rather
+# than Caddy or sshd, which would not.
+OOMScoreAdjust=500
+# No MemoryHigh or MemoryMax: the API is the only large process, and a
+# ceiling near its heap pushed the credits import into swap until health
+# checks failed.
 # The API flushes and closes SQLite within 29 seconds of SIGTERM.
 TimeoutStopSec=35
 NoNewPrivileges=true

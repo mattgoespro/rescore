@@ -309,6 +309,7 @@ async function runBuildCredits(
     log(`Resolving ${neededNames.size.toLocaleString()} names`, "credits");
     const names = await importNames(files.names, neededNames);
     for (const [nconst, name] of known) names.set(nconst, name);
+    neededNames.clear();
     log("Writing credits", "credits");
     await insertCredits(catalog, directors, cast, names, kept);
   });

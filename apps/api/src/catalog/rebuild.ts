@@ -147,24 +147,35 @@ export function existingPeopleNames(
   return names;
 }
 
-export function creditSignatures(db: Database.Database): Map<string, string> {
-  const rows = db
-    .prepare(
-      "SELECT title_id, nconst, role, position FROM title_people ORDER BY title_id, role, position",
-    )
-    .all() as Array<{
-    title_id: string;
-    nconst: string;
-    role: string;
-    position: number;
-  }>;
-  const signatures = new Map<string, string[]>();
-  for (const row of rows) {
-    const list = signatures.get(row.title_id) ?? [];
-    list.push(`${row.role}:${row.nconst}`);
-    signatures.set(row.title_id, list);
-  }
-  return new Map([...signatures].map(([id, parts]) => [id, parts.join("|")]));
+/** One title's credits as one string, the same for equal credits in any order. */
+export function creditSignature(
+  rows: ReadonlyArray<{ role: string; nconst: string; position: number }>,
+): string {
+  return [...rows]
+    .sort((a, b) => a.role.localeCompare(b.role) || a.position - b.position)
+    .map((row) => `${row.role}:${row.nconst}`)
+    .join("|");
+}
+
+/**
+ * Returns a lookup of one title's stored credit signature. A re-import
+ * compares title by title rather than loading every credit at once, which ran
+ * a 2 GB server out of heap next to the dump's own credits.
+ */
+export function creditSignatureReader(
+  db: Database.Database,
+): (titleId: string) => string {
+  const statement = db.prepare(
+    "SELECT nconst, role, position FROM title_people WHERE title_id = ?",
+  );
+  return (titleId) =>
+    creditSignature(
+      statement.all(titleId) as Array<{
+        nconst: string;
+        role: string;
+        position: number;
+      }>,
+    );
 }
 
 export function replaceTitleCredits(
