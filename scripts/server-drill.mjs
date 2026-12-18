@@ -1,6 +1,6 @@
 // Injects one fault into the catalogue server, times its recovery, and passes
-// or fails it against a limit. Plan and cadence:
-// docs/superpowers/plans/2026-12-10-server-resilience-6-fault-drills.md
+// or fails it against a limit. Scenarios and cadence: docs/server-deployment.md,
+// Drills.
 //
 //   npm run server:drill -- <scenario> [ssh target]
 //   npm run server:drill -- list

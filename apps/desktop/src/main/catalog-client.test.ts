@@ -156,7 +156,7 @@ test("a delete answered with 204 and no body succeeds", async () => {
   }
 });
 
-test("a library write is sent again while the catalogue is unreachable, and not after a refusal", async () => {
+test("a library write is sent again while the catalogue is unreachable, and not after a refusal or a switch", async () => {
   const waits: number[] = [];
   const wait = async (ms: number) => {
     waits.push(ms);
@@ -186,14 +186,14 @@ test("a library write is sent again while the catalogue is unreachable, and not 
   );
   assert.equal(sent, 1);
 
+  // However long the outage, until the caller's own check ends it.
+  sent = 0;
   await assert.rejects(
-    retryWhileUnreachable(
-      async () => {
-        throw new CatalogError("Cannot reach the catalogue API.", 0);
-      },
-      wait,
-      0,
-    ),
-    /Cannot reach/,
+    retryWhileUnreachable(async () => {
+      if (++sent > 400) throw new Error("Catalogue changed");
+      throw new CatalogError("Cannot reach the catalogue API.", 0);
+    }, wait),
+    /Catalogue changed/,
   );
+  assert.equal(sent, 401, "20 minutes of retries, then the switch ends it");
 });

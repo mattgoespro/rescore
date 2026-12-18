@@ -39,7 +39,7 @@ The catalogue API on the Alwyzon server recovers by itself, within 2 minutes, fr
    - Clean exit: `sudo systemctl kill -s TERM --kill-whom=main rescore`, then check `systemctl is-active rescore`. Expected: inactive.
    - Hang: `sudo systemctl kill -s STOP rescore`, wait 5 minutes, then `sudo systemctl kill -s CONT rescore`. Expected: never restarted.
 
-   Use `npm run server:drill -- <scenario>` instead if the fault-drill script exists (`2026-12-10-server-resilience-6-fault-drills.md`).
+   Use `npm run server:drill -- <scenario>`` instead (`scripts/server-drill.mjs`; scenarios in `docs/server-deployment.md`, Drills).
 
 2. **Measure the longest legitimate stall.** During or after an IMDb import, read `journalctl -u rescore | grep '"stall"'`. The watchdog threshold in step 2 must sit well above the longest one, or it will kill imports. If an import blocks the thread for minutes, fix that stall first, since it already blocks every client request, rather than raising the threshold.
 3. **Back up** with `sudo /opt/rescore/backup.sh` before changing the units.
@@ -82,7 +82,28 @@ Each against the server, timed from the injection to `/health` answering on loop
 
 ## Status
 
-Applied 11 December 2026. The longest stall in the journal, which covers the first full IMDb import, was 13 s, so the watchdog keeps 6 failures (3 minutes). Crash, clean exit, hang, Caddy crash, OOM and reboot pass (`npm run server:drill`; results in `2026-12-10-server-resilience-6-fault-drills.md`), and `oom_score_adj` reads 500. The forced IMDb rebuild on 11 December failed this proof. Titles reconciled (486,488 to 490,375), then the credits write ran Node out of its 1.5 GB heap in `creditSignatures()` (`apps/api/src/catalog/rebuild.ts`), which loads every `title_people` row while the dump's credits are still in memory. systemd restarted the API 10 s later, the old credits stayed, and the health check never restarted it. Before the crash, `MemoryHigh=1700M` throttled the API into swap: 24 s garbage collections, stalls up to 14.7 s and 4 of 6 failed health checks. It was lifted at runtime, then removed from the unit. The credits write now compares and builds credits one title at a time (`creditSignatureReader` in `apps/api/src/catalog/rebuild.ts`); it also stopped rewriting every title with both cast and directors, whose stored and fresh signatures listed the roles in different orders. A second forced rebuild on release `20261211T181917Z` passed: titles ready in 1 minute, credits ready 10 minutes later, no exit, one failed health check of 6, longest stall 15.7 s, API peak 1,622 MB. Every row in Proof passes. `shellcheck` is not installed locally or on the server, so only `bash -n` ran.
+Applied 11 December 2026. The longest stall in the journal, which covers the first full IMDb import, was 13 s, so the watchdog keeps 6 failures (3 minutes). Crash, clean exit, hang, Caddy crash, OOM and reboot pass (`npm run server:drill`; results below), and `oom_score_adj` reads 500. The forced IMDb rebuild on 11 December failed this proof. Titles reconciled (486,488 to 490,375), then the credits write ran Node out of its 1.5 GB heap in `creditSignatures()` (`apps/api/src/catalog/rebuild.ts`), which loads every `title_people` row while the dump's credits are still in memory. systemd restarted the API 10 s later, the old credits stayed, and the health check never restarted it. Before the crash, `MemoryHigh=1700M` throttled the API into swap: 24 s garbage collections, stalls up to 14.7 s and 4 of 6 failed health checks. It was lifted at runtime, then removed from the unit. The credits write now compares and builds credits one title at a time (`creditSignatureReader` in `apps/api/src/catalog/rebuild.ts`); it also stopped rewriting every title with both cast and directors, whose stored and fresh signatures listed the roles in different orders. A second forced rebuild on release `20261211T181917Z` passed: titles ready in 1 minute, credits ready 10 minutes later, no exit, one failed health check of 6, longest stall 15.7 s, API peak 1,622 MB. Every row in Proof passes. `shellcheck` is not installed locally or on the server, so only `bash -n` ran.
+
+### Drill results
+
+First run, 11 December 2026, release `20261205T193255Z`:
+
+| Scenario     | Result | Detail                                                                                    |
+| ------------ | ------ | ----------------------------------------------------------------------------------------- |
+| `crash`      | Pass   | Back in 19 s (limit 30 s); `integrity_check` ok                                           |
+| `hang`       | Fail   | Not back within 240 s; nothing noticed the frozen API until the drill unfroze it          |
+| `clean-exit` | Fail   | The API stopped cleanly in under a second, and systemd left it stopped (`Result=success`) |
+
+After the self-healing plan, 11 December 2026, same release:
+
+| Scenario     | Result | Detail                                                                       |
+| ------------ | ------ | ---------------------------------------------------------------------------- |
+| `crash`      | Pass   | Back in 16 s (limit 30 s); integrity_check ok                                |
+| `clean-exit` | Pass   | Back in 17 s (limit 45 s)                                                    |
+| `hang`       | Pass   | Back in 201 s (limit 240 s); the watchdog restarted it after 6 failed checks |
+| `proxy`      | Pass   | Public address back in 8 s (limit 15 s)                                      |
+| `oom`        | Pass   | Back in 19 s (limit 45 s)                                                    |
+| `reboot`     | Pass   | Back in 38 s (limit 180 s); both timers active after boot                    |
 
 ## Rollback
 

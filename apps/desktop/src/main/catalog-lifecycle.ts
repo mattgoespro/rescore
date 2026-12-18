@@ -133,7 +133,7 @@ export function createCatalogLifecycle(
   };
   const remote = () => adapters.remoteUrl?.() ?? null;
   const unreachableMessage = () =>
-    `Cannot reach the catalogue server at ${remote()}. Rescore keeps trying and carries on when it answers; edits made meanwhile are sent then. If the address is wrong, change it in Settings.`;
+    `Cannot reach the catalogue server at ${remote()}. Rescore keeps trying and carries on when it answers; edits made meanwhile are sent then, if Rescore is still open. If the address is wrong, change it in Settings.`;
   const errorStatus = (context: Context, error: unknown) => {
     const message = error instanceof Error ? error.message : String(error);
     return catalogStatusSnapshot(context.status, {
@@ -141,6 +141,8 @@ export function createCatalogLifecycle(
       message,
       error: message,
       download: null,
+      // Any other failure is not the remote outage, whatever came before.
+      unreachable: false,
     });
   };
   const probeChange = (context: Context, probe: Probe): Partial<Context> =>
@@ -265,6 +267,16 @@ export function createCatalogLifecycle(
           intent: () => "observe",
           attempts: () => 0,
           misses: () => 0,
+          // A new connection starts over rather than showing the old outage.
+          status: ({ context }) =>
+            context.status.unreachable
+              ? catalogStatusSnapshot(context.status, {
+                  phase: "starting",
+                  message: "Connecting to the catalogue…",
+                  error: null,
+                  unreachable: false,
+                })
+              : context.status,
         }),
       },
       REBUILD: {
@@ -696,7 +708,9 @@ export function createCatalogLifecycle(
                 },
                 { target: "wait" },
               ],
-              onError: "wait",
+              // A probe that throws, such as for a refused key, is not an
+              // outage that waiting ends: show why.
+              onError: { target: "#catalogue.unavailable", actions: "failure" },
             },
           },
         },

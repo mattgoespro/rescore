@@ -430,21 +430,21 @@ export function isUnreachable(error: unknown): boolean {
 }
 
 /**
- * Sends a library write until the catalogue takes it, while it is
- * unreachable, for up to 10 minutes. The write carries its own `editedAt`,
- * so sending it again is safe.
+ * Sends a library write every 3 seconds while the catalogue is unreachable,
+ * until it takes it, as edits held for the catalogue meanwhile are. The write
+ * carries its own `editedAt`, so sending it again is safe. It ends when
+ * `write` throws anything else, as the caller's write does once the user
+ * has switched catalogues.
  */
 export async function retryWhileUnreachable<T>(
   write: () => Promise<T>,
   wait: (ms: number) => Promise<void> = sleep,
-  limitMs = 10 * 60_000,
 ): Promise<T> {
-  const giveUpAt = Date.now() + limitMs;
   for (;;) {
     try {
       return await write();
     } catch (error) {
-      if (!isUnreachable(error) || Date.now() >= giveUpAt) throw error;
+      if (!isUnreachable(error)) throw error;
       await wait(3000);
     }
   }

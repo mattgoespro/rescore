@@ -409,6 +409,53 @@ test("a remote catalogue down at start shows the retrying state", async () => {
   assert.equal(f.child, false);
   await f.runtime.stop();
 });
+test("a remote catalogue that answers again but refuses the key says so instead of retrying", async () => {
+  const f = fixture();
+  f.adapters.serviceOwned = () => false;
+  f.adapters.remoteUrl = () => "https://catalogue.example";
+  f.runtime.start();
+  for (let i = 0; i < 5; i++) {
+    f.clock.increment(10);
+    await tick();
+  }
+  assert.equal(f.runtime.status().unreachable, true);
+  f.adapters.probe = async () => {
+    throw new Error("The remote catalogue refused this PC's device key.");
+  };
+  f.clock.increment(10);
+  await tick();
+  await tick();
+  assert.equal(f.runtime.status().phase, "error");
+  assert.equal(f.runtime.status().unreachable, false);
+  assert.match(f.runtime.status().message, /refused this PC's device key/);
+  await f.runtime.stop();
+});
+test("switching away from an unreachable remote catalogue drops the outage", async () => {
+  const f = fixture();
+  f.adapters.serviceOwned = () => false;
+  let remote: string | null = "https://catalogue.example";
+  f.adapters.remoteUrl = () => remote;
+  f.runtime.start();
+  for (let i = 0; i < 5; i++) {
+    f.clock.increment(10);
+    await tick();
+  }
+  assert.equal(f.runtime.status().unreachable, true);
+  remote = null;
+  f.adapters.spawn = async () => {
+    throw new Error("The local catalogue failed to start.");
+  };
+  f.runtime.retry();
+  await tick();
+  assert.equal(f.runtime.status().unreachable, false);
+  for (let i = 0; i < 5; i++) {
+    f.clock.increment(10);
+    await tick();
+  }
+  assert.equal(f.runtime.status().phase, "error");
+  assert.equal(f.runtime.status().unreachable, false);
+  await f.runtime.stop();
+});
 test("hydration updates preserve phase and late stream messages cannot leave stopped", async () => {
   const f = fixture();
   let report!: Parameters<LifecycleAdapters["subscribeHydration"]>[0];

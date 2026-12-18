@@ -118,26 +118,31 @@ export function createLibraryTasteWorkflow<
   // catalogue takes it if the catalogue stops answering meanwhile.
   const upsert = (payload: LibraryUpsert, editedAt = editedNow()) =>
     withLibraryWrite(taste, () =>
-      run(async (client) => {
+      run(async (client, captured) => {
         await keepNewerEdit(
-          retryWhileUnreachable(() =>
-            client.saveLibrary(
+          retryWhileUnreachable(() => {
+            // A write for a catalogue the user has left goes no further.
+            check(captured);
+            return client.saveLibrary(
               payload.movie,
               payload.status,
               editedAt,
               payload.rating,
               payload.ratedAt,
-            ),
-          ),
+            );
+          }),
         );
         return deliver(await client.listLibrary());
       }),
     );
   const remove = (id: string, editedAt = editedNow()) =>
     withLibraryWrite(taste, () =>
-      run(async (client) => {
+      run(async (client, captured) => {
         await keepNewerEdit(
-          retryWhileUnreachable(() => client.removeLibrary(id, editedAt)),
+          retryWhileUnreachable(() => {
+            check(captured);
+            return client.removeLibrary(id, editedAt);
+          }),
         );
         return deliver(await client.listLibrary());
       }),
@@ -145,8 +150,11 @@ export function createLibraryTasteWorkflow<
   // Entries another device edited after the clear stay, so read what is left.
   const clear = (editedAt = editedNow()) =>
     withLibraryWrite(taste, () =>
-      run(async (client) => {
-        await retryWhileUnreachable(() => client.clearLibrary(editedAt));
+      run(async (client, captured) => {
+        await retryWhileUnreachable(() => {
+          check(captured);
+          return client.clearLibrary(editedAt);
+        });
         return deliver(await client.listLibrary());
       }),
     );
