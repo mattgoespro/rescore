@@ -1,5 +1,7 @@
 **/.worktrees/
 **/build/
+# Catalogue build source, not build output.
+!apps/api/src/build/
 **/dist/
 **/node_modules/
 **/out/
