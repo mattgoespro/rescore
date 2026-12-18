@@ -64,13 +64,24 @@ class SyncEngine(
     /** Now, as the catalogue's clock reads it. */
     fun editTime(): String = EDIT_TIME.format(Instant.ofEpochMilli(now() + _state.value.clockOffsetMs))
 
-    /** Sets a title's status, and its score when [rating] is not null. */
-    suspend fun put(title: TitleDto, status: String, rating: Double?) = edit(
+    /**
+     * Sets a title's status, and its score when [rating] is not null. [ratedAt]
+     * and [watchlistedAt] keep earlier dates, as when a removal is undone.
+     */
+    suspend fun put(
+        title: TitleDto,
+        status: String,
+        rating: Double?,
+        ratedAt: String? = null,
+        watchlistedAt: String? = null,
+    ) = edit(
         PendingEdit(
             id = title.id.lowercase(),
             kind = EditKind.PUT,
             status = status,
             rating = rating,
+            ratedAt = ratedAt,
+            watchlistedAt = watchlistedAt,
             editedAt = editTime(),
             title = title,
         ),
@@ -132,7 +143,9 @@ class SyncEngine(
         for (edit in _state.value.queue) {
             try {
                 when (edit.kind) {
-                    EditKind.PUT -> client.saveLibrary(edit.id, edit.status ?: "watched", edit.rating, null, edit.editedAt)
+                    EditKind.PUT -> client.saveLibrary(
+                        edit.id, edit.status ?: "watched", edit.rating, edit.ratedAt, edit.editedAt, edit.watchlistedAt,
+                    )
                     EditKind.DELETE -> client.removeLibrary(edit.id, edit.editedAt)
                     EditKind.CLEAR -> client.clearLibrary(edit.editedAt)
                     EditKind.PREFERENCE -> client.setPreference(edit.key ?: continue, edit.status ?: continue, edit.editedAt)

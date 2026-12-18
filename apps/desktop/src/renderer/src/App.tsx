@@ -410,6 +410,7 @@ export default function App(): JSX.Element {
           status: entry.status,
           rating: entry.rating,
           ratedAt: entry.ratedAt,
+          watchlistedAt: entry.watchlistedAt,
         }),
       );
       setNotice(`${entry.title} restored to your library.`);
@@ -442,11 +443,6 @@ export default function App(): JSX.Element {
       entry={library.find(
         (e) => selected && titleKey(e) === titleKey(selected),
       )}
-      match={
-        "match" in (selected ?? {})
-          ? (selected as { match?: number }).match
-          : null
-      }
       busy={libraryBusy}
       tasteReady={profile?.ready === true}
       genreMap={genreMap}

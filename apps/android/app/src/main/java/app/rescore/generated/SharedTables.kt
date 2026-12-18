@@ -416,6 +416,17 @@ object SharedTables {
         "popularity.desc" to "Popularity",
     )
 
+    /** Saved searches kept on the phone, newest first. */
+    const val SEARCH_HISTORY_LIMIT = 16
+
+    /** Release-year presets: label, first year (null for none), or the last N years. */
+    val yearPresets: List<Triple<String, Int?, Int?>> = listOf(
+        Triple("Any year", null, null),
+        Triple("2000 on", 2000, null),
+        Triple("2010 on", 2010, null),
+        Triple("Last 5 years", null, 5),
+    )
+
     object Defaults {
         const val TITLE_KIND = "movie"
         val YEAR_MIN: Int? = 2000

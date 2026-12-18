@@ -13,6 +13,7 @@ import {
   SPARSE_SET_THRESHOLD,
 } from "./query.js";
 import { applyMigrations, TMDB_HYDRATION_PENDING_SQL } from "./schema.js";
+import { buildTitlePool } from "./title-pool.js";
 import type { TitleQuery } from "./types.js";
 
 // The catalogue holds about half a million titles, so a plan that reads the
@@ -239,4 +240,18 @@ test("hydration reads only its partial indexes, even with statistics from a fres
     catalog.close();
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("the For You pool reads titles by votes and by id, never the whole table", async () => {
+  const db = catalogue();
+  let building: Promise<unknown> = Promise.resolve();
+  // The build yields only after its first chunk, so both queries run in here.
+  const seen = plans(db, () => {
+    building = buildTitlePool(db);
+  });
+  await building;
+  db.close();
+  assert.equal(seen.length, 2);
+  assert.match(seen[0]!.plan, /SEARCH titles USING .*titles_votes_desc_idx/);
+  assert.match(seen[1]!.plan, /SEARCH titles USING .*\(id=\?\)/);
 });

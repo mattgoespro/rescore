@@ -3,6 +3,7 @@ import type {
   LibraryEntry,
   MovieDetails,
   MovieSummary,
+  RankedMovie,
   WatchStatus,
 } from "../../../../shared/types";
 import { languageName } from "@rescore/core/languages";
@@ -27,13 +28,13 @@ import { cn } from "../../lib/cn";
 import OverlayScroll from "../overlay-scroll";
 import MetaCaption from "./meta-caption";
 import RatingScale from "./rating-scale";
+import Reviews from "./reviews";
 import Stats from "./stats";
 
 export default function Inspector({
   movie,
   details,
   entry,
-  match,
   genreMap,
   creditsReady,
   creditsFailed,
@@ -46,12 +47,11 @@ export default function Inspector({
   movie: MovieSummary | null;
   details: MovieDetails | null;
   entry?: LibraryEntry;
-  match?: number | null;
   genreMap: Map<number, string>;
   creditsReady?: boolean;
   creditsFailed?: boolean;
   busy?: boolean;
-  /** Before the taste model is ready every match is 0; the stat is hidden. */
+  /** Before the taste model is ready its predictions mean little; they are hidden. */
   tasteReady?: boolean;
   /** Offered where the panel stands in for another one, as in For You. */
   onClose?: () => void;
@@ -95,9 +95,7 @@ export default function Inspector({
     details?.imdbId === movie.imdbId ? details.languages : movie.languages
   )?.[0];
   const language = originalLanguage ? languageName(originalLanguage) : null;
-  const matchValue = tasteReady
-    ? (match ?? ("match" in movie ? (movie as { match?: number }).match : null))
-    : null;
+  const scored: Partial<RankedMovie> = tasteReady ? movie : {};
   const subject = details ?? movie;
 
   return (
@@ -175,7 +173,8 @@ export default function Inspector({
             </p>
             <Stats
               voteAverage={data.voteAverage}
-              match={matchValue}
+              predicted={scored.predicted}
+              interest={scored.interest}
               voteCount={data.voteCount}
             />
             {creditsFailed &&
@@ -195,6 +194,7 @@ export default function Inspector({
               <Directors directors={details.directors} />
             ) : null}
             {details?.cast ? <CastList cast={details.cast} /> : null}
+            <Reviews imdbId={movie.imdbId} />
           </div>
         </div>
       </OverlayScroll>

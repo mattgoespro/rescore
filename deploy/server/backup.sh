@@ -2,6 +2,8 @@
 # Daily library backup, kept 14 days. The titles are not backed up: the API
 # rebuilds them from IMDb. Restore by loading a dump into a built catalogue:
 #   gunzip -c library-<date>.sql.gz | sqlite3 /var/lib/rescore/catalog.sqlite
+# Its rows list values by position, so load it into a catalogue with the same
+# library_entries columns; an update that adds one makes older dumps fail.
 set -euo pipefail
 data=/var/lib/rescore
 out="$data/backups"

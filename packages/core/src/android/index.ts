@@ -1,8 +1,14 @@
 import { AGE_RATINGS, EQUIVALENT_RATINGS } from "../certifications.js";
 import { DISCOVER_PAGE_SIZE } from "../discover.js";
-import { defaultFilters, SORT_OPTIONS } from "../filters.js";
+import {
+  defaultFilters,
+  SEARCH_HISTORY_LIMIT,
+  SORT_OPTIONS,
+  YEAR_PRESETS,
+} from "../filters.js";
 import { LANGUAGES, languageQueryCodes } from "../languages.js";
-import { PERSONAL_WEIGHT_SUM, RANKING } from "../ranking.js";
+import { RANKING } from "../ranking.js";
+import { TASTE_MODEL } from "../taste-model.js";
 import { WIRE_TYPES } from "../wire.js";
 import { rankingParityFixture } from "./fixture.js";
 import {
@@ -62,6 +68,17 @@ ${aliases.map(([id, codes]) => `        ${kString(id)} to listOf(${codes.map(kSt
       ),
     )}
 
+    /** Saved searches kept on the phone, newest first. */
+    const val SEARCH_HISTORY_LIMIT = ${SEARCH_HISTORY_LIMIT}
+
+    /** Release-year presets: label, first year (null for none), or the last N years. */
+    val yearPresets: List<Triple<String, Int?, Int?>> = ${list(
+      YEAR_PRESETS.map(
+        (preset) =>
+          `Triple(${kString(preset.label)}, ${preset.yearMin ?? "null"}, ${preset.lastYears ?? "null"})`,
+      ),
+    )}
+
     object Defaults {
         const val TITLE_KIND = ${kString(filters.titleKind)}
         val YEAR_MIN: Int? = ${filters.yearMin ?? "null"}
@@ -76,27 +93,26 @@ ${aliases.map(([id, codes]) => `        ${kString(id)} to listOf(${codes.map(kSt
 }
 
 function rankingConstants(): string {
-  const w = RANKING.weights;
-  return `${GENERATED_HEADER("packages/core/src/ranking.ts (RANKING)")}
+  const { modeStrength } = RANKING;
+  return `${GENERATED_HEADER("packages/core/src (ranking, taste-model)")}
 package ${PACKAGE}
 
 object RankingConstants {
-    const val W_GENRE = ${kDouble(w.genre)}
-    const val W_DIRECTOR = ${kDouble(w.director)}
-    const val W_CAST = ${kDouble(w.cast)}
-    const val W_DECADE = ${kDouble(w.decade)}
-    const val W_RUNTIME = ${kDouble(w.runtime)}
-    const val W_LANGUAGE = ${kDouble(w.language)}
-    const val W_PATTERN = ${kDouble(w.pattern)}
-    /** The weights' sum as JavaScript adds them, so both rankers divide by the same double. */
-    const val PERSONAL_WEIGHT_SUM = ${kDouble(PERSONAL_WEIGHT_SUM)}
-    const val GENRE_VETO_THRESHOLD = ${kDouble(RANKING.genreVetoThreshold)}
-    const val GENRE_VETO_PULL = ${kDouble(RANKING.genreVetoPull)}
-    const val RATING_DELTA = ${kDouble(RANKING.ratingDelta)}
-    const val PRIOR_STRENGTH = ${kDouble(RANKING.priorStrength)}
-    const val BAYES_VOTES = ${kDouble(RANKING.bayesVotes)}
-    const val BAYES_MEAN = ${kDouble(RANKING.bayesMean)}
     const val TASTE_READY_COUNT = ${RANKING.tasteReadyCount}
+    const val UNSEEN_COUNT = ${RANKING.unseenCount}
+    const val RECENT_HALF_LIFE_DAYS = ${kDouble(RANKING.recentHalfLifeDays)}
+    const val RECENT_PRIOR = ${kDouble(RANKING.recentPrior)}
+    const val STRENGTH_BALANCED = ${kDouble(modeStrength.balanced)}
+    const val STRENGTH_SAME = ${kDouble(modeStrength.same)}
+    const val STRENGTH_DIVERSE = ${kDouble(modeStrength.diverse)}
+
+    const val CAST_USED = ${TASTE_MODEL.castUsed}
+    const val SWEEPS = ${TASTE_MODEL.sweeps}
+    const val NEWTON_STEPS = ${TASTE_MODEL.newtonSteps}
+    const val SETTLED = ${kDouble(TASTE_MODEL.settled)}
+    const val TUNING_FOLDS = ${TASTE_MODEL.tuningFolds}
+    val PENALTIES: List<Double> = listOf(${TASTE_MODEL.penalties.map(kDouble).join(", ")})
+    const val UNSEEN_SHARE = ${kDouble(TASTE_MODEL.unseenShare)}
 }
 `;
 }

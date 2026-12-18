@@ -19,6 +19,10 @@ export interface RankReason {
 
 export interface RankedMovie extends MovieSummary {
   match: number;
+  /** The chance the user would choose it, in percent; absent until scored. */
+  interest?: number;
+  /** The rating the user would give it, out of 10; absent until scored. */
+  predicted?: number;
   reasons: RankReason[];
 }
 
@@ -35,6 +39,8 @@ export interface MovieEnrichment {
   voteAverage?: number;
   voteCount?: number;
   match?: number;
+  interest?: number;
+  predicted?: number;
   reasons?: RankReason[];
 }
 
@@ -60,6 +66,8 @@ export function applyMovieEnrichment(
     voteAverage: patch.voteAverage ?? movie.voteAverage,
     voteCount: patch.voteCount ?? movie.voteCount,
     match: patch.match ?? movie.match,
+    interest: patch.interest ?? movie.interest,
+    predicted: patch.predicted ?? movie.predicted,
     reasons: patch.reasons ?? movie.reasons,
   };
 }
@@ -84,7 +92,6 @@ export interface TasteProfile {
   topDirectors: Affinity[];
   topCast: Affinity[];
   topLanguages: Affinity[];
-  recentGenreIds: number[];
   ready: boolean;
 }
 

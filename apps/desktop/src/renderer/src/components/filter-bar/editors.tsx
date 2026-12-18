@@ -4,6 +4,7 @@ import type { DiscoverFilters, Genre } from "../../../../shared/types";
 import { mediaTypeOf } from "../../../../shared/types";
 import type { FilterFieldId } from "../../lib/filter-fields";
 import { AGE_RATINGS, EQUIVALENT_RATINGS } from "@rescore/core/certifications";
+import { YEAR_PRESETS, yearPresetRange } from "@rescore/core/filters";
 import { btn, chipClass } from "../../lib/ui";
 import GenreChips from "../filter-panel/genre-chips";
 import { YEAR_CEILING } from "../filter-panel/constants";
@@ -225,12 +226,6 @@ function ReleasedEditor({
   filters: DiscoverFilters;
   patch: Patch;
 }): JSX.Element {
-  const presets: Array<[string, number | null, number | null]> = [
-    ["Any year", null, null],
-    ["2000 on", 2000, YEAR_CEILING],
-    ["2010 on", 2010, YEAR_CEILING],
-    ["Last 5 years", YEAR_CEILING - 4, YEAR_CEILING],
-  ];
   return (
     <div className="flex flex-col gap-4">
       <YearRange
@@ -239,14 +234,14 @@ function ReleasedEditor({
         onChange={(yearMin, yearMax) => patch({ yearMin, yearMax })}
       />
       <div className="flex flex-wrap gap-1.5">
-        {presets.map(([label, yearMin, yearMax]) => (
+        {YEAR_PRESETS.map((preset) => (
           <button
-            key={label}
+            key={preset.label}
             type="button"
             className={btn("small")}
-            onClick={() => patch({ yearMin, yearMax })}
+            onClick={() => patch(yearPresetRange(preset, YEAR_CEILING))}
           >
-            {label}
+            {preset.label}
           </button>
         ))}
       </div>

@@ -10,8 +10,9 @@ import {
   type TitleKind,
 } from "./types";
 import { isLanguageCode } from "@rescore/core/languages";
+import { SEARCH_HISTORY_LIMIT } from "@rescore/core/filters";
 
-export const SEARCH_HISTORY_LIMIT = 16;
+export { SEARCH_HISTORY_LIMIT };
 
 export type SearchHistoryInput = Omit<SearchHistoryEntry, "id" | "savedAt">;
 

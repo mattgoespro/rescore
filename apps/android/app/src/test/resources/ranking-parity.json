@@ -1,4 +1,5 @@
 {
+  "now": "2026-06-01T10:00:00.000Z",
   "library": [
     {
       "imdbId": "tt0000001",
@@ -336,7 +337,1916 @@
       "castIds": [],
       "castNames": [],
       "status": "watchlist",
-      "updatedAt": "2026-05-01T10:00:00.000Z"
+      "updatedAt": "2026-05-01T10:00:00.000Z",
+      "watchlistedAt": "2026-05-01T10:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000100",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000100",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "1960-01-01",
+      "year": 1960,
+      "genreIds": [
+        296249024,
+        692473144
+      ],
+      "originalLanguage": "en",
+      "languages": [
+        "en"
+      ],
+      "popularity": 0,
+      "voteAverage": 4,
+      "voteCount": 5000,
+      "adult": false,
+      "runtime": 80,
+      "directorIds": [
+        530876387
+      ],
+      "directorNames": [
+        "Director 0"
+      ],
+      "castIds": [
+        2448113374,
+        2448113379
+      ],
+      "castNames": [
+        "Actor 0",
+        "Actor 5"
+      ],
+      "status": "watched",
+      "rating": 3,
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "watchlistedAt": "2026-01-01T00:00:00.000Z",
+      "ratedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000101",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000101",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "1977-01-01",
+      "year": 1977,
+      "genreIds": [
+        562735456
+      ],
+      "originalLanguage": "en",
+      "languages": [
+        "en"
+      ],
+      "popularity": 0,
+      "voteAverage": 4.7,
+      "voteCount": 5900,
+      "adult": false,
+      "runtime": 93,
+      "directorIds": [
+        530876388
+      ],
+      "directorNames": [
+        "Director 1"
+      ],
+      "castIds": [
+        2448113375,
+        2448113380
+      ],
+      "castNames": [
+        "Actor 1",
+        "Actor 6"
+      ],
+      "status": "skipped",
+      "updatedAt": "2026-02-02T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000102",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000102",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "1994-01-01",
+      "year": 1994,
+      "genreIds": [
+        494607613,
+        1009546686
+      ],
+      "originalLanguage": "ko",
+      "languages": [
+        "ko"
+      ],
+      "popularity": 0,
+      "voteAverage": 5.4,
+      "voteCount": 8600,
+      "adult": false,
+      "runtime": 106,
+      "directorIds": [
+        530876389
+      ],
+      "directorNames": [
+        "Director 2"
+      ],
+      "castIds": [
+        2448113376,
+        2448113381
+      ],
+      "castNames": [
+        "Actor 2",
+        "Actor 7"
+      ],
+      "status": "watchlist",
+      "updatedAt": "2026-03-03T00:00:00.000Z",
+      "watchlistedAt": "2026-03-03T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000103",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000103",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "2011-01-01",
+      "year": 2011,
+      "genreIds": [
+        706042993,
+        1710376287
+      ],
+      "originalLanguage": "fr",
+      "languages": [
+        "fr"
+      ],
+      "popularity": 0,
+      "voteAverage": 6.1,
+      "voteCount": 13100,
+      "adult": false,
+      "runtime": 119,
+      "directorIds": [
+        530876390
+      ],
+      "directorNames": [
+        "Director 3"
+      ],
+      "castIds": [
+        2448113377,
+        2448113382
+      ],
+      "castNames": [
+        "Actor 3",
+        "Actor 8"
+      ],
+      "status": "watched",
+      "rating": 5,
+      "updatedAt": "2026-04-04T00:00:00.000Z",
+      "ratedAt": "2026-04-04T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000104",
+      "mediaType": "tv",
+      "titleKind": "tv",
+      "title": "Title tt0000104",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "1963-01-01",
+      "year": 1963,
+      "genreIds": [
+        295333195,
+        296249024,
+        1710376287
+      ],
+      "originalLanguage": "en",
+      "languages": [
+        "en"
+      ],
+      "popularity": 0,
+      "voteAverage": 6.8,
+      "voteCount": 19400,
+      "adult": false,
+      "runtime": 132,
+      "directorIds": [
+        530876391
+      ],
+      "directorNames": [
+        "Director 4"
+      ],
+      "castIds": [
+        2448113378,
+        2448113379
+      ],
+      "castNames": [
+        "Actor 4",
+        "Actor 5"
+      ],
+      "status": "watched",
+      "rating": 7,
+      "updatedAt": "2026-05-05T00:00:00.000Z",
+      "ratedAt": "2026-05-05T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000105",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000105",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "1980-01-01",
+      "year": 1980,
+      "genreIds": [
+        296249024,
+        692473144
+      ],
+      "originalLanguage": "en",
+      "languages": [
+        "en"
+      ],
+      "popularity": 0,
+      "voteAverage": 7.5,
+      "voteCount": 27500,
+      "adult": false,
+      "runtime": 145,
+      "directorIds": [
+        530876392
+      ],
+      "directorNames": [
+        "Director 5"
+      ],
+      "castIds": [
+        2448113374,
+        2448113380
+      ],
+      "castNames": [
+        "Actor 0",
+        "Actor 6"
+      ],
+      "status": "skipped",
+      "updatedAt": "2026-01-06T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000106",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000106",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "1997-01-01",
+      "year": 1997,
+      "genreIds": [
+        562735456
+      ],
+      "originalLanguage": "ko",
+      "languages": [
+        "ko"
+      ],
+      "popularity": 0,
+      "voteAverage": 8.2,
+      "voteCount": 37400,
+      "adult": false,
+      "runtime": 158,
+      "directorIds": [
+        530876393
+      ],
+      "directorNames": [
+        "Director 6"
+      ],
+      "castIds": [
+        2448113375,
+        2448113381
+      ],
+      "castNames": [
+        "Actor 1",
+        "Actor 7"
+      ],
+      "status": "watchlist",
+      "updatedAt": "2026-02-07T00:00:00.000Z",
+      "watchlistedAt": "2026-02-07T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000107",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000107",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "2014-01-01",
+      "year": 2014,
+      "genreIds": [
+        494607613,
+        1009546686
+      ],
+      "originalLanguage": "fr",
+      "languages": [
+        "fr"
+      ],
+      "popularity": 0,
+      "voteAverage": 8.9,
+      "voteCount": 49100,
+      "adult": false,
+      "runtime": 81,
+      "directorIds": [
+        530876387
+      ],
+      "directorNames": [
+        "Director 0"
+      ],
+      "castIds": [
+        2448113376,
+        2448113382
+      ],
+      "castNames": [
+        "Actor 2",
+        "Actor 8"
+      ],
+      "status": "watched",
+      "rating": 9,
+      "updatedAt": "2026-03-08T00:00:00.000Z",
+      "ratedAt": "2026-03-08T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000108",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000108",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "1966-01-01",
+      "year": 1966,
+      "genreIds": [
+        706042993,
+        1710376287
+      ],
+      "originalLanguage": "en",
+      "languages": [
+        "en"
+      ],
+      "popularity": 0,
+      "voteAverage": 4.6,
+      "voteCount": 62600,
+      "adult": false,
+      "runtime": 94,
+      "directorIds": [
+        530876388
+      ],
+      "directorNames": [
+        "Director 1"
+      ],
+      "castIds": [
+        2448113377,
+        2448113379
+      ],
+      "castNames": [
+        "Actor 3",
+        "Actor 5"
+      ],
+      "status": "watched",
+      "rating": 6,
+      "updatedAt": "2026-04-09T00:00:00.000Z",
+      "watchlistedAt": "2026-01-09T00:00:00.000Z",
+      "ratedAt": "2026-04-09T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000109",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000109",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "1983-01-01",
+      "year": 1983,
+      "genreIds": [
+        295333195,
+        296249024,
+        1710376287
+      ],
+      "originalLanguage": "en",
+      "languages": [
+        "en"
+      ],
+      "popularity": 0,
+      "voteAverage": 5.3,
+      "voteCount": 77900,
+      "adult": false,
+      "runtime": 107,
+      "directorIds": [
+        530876389
+      ],
+      "directorNames": [
+        "Director 2"
+      ],
+      "castIds": [
+        2448113378,
+        2448113380
+      ],
+      "castNames": [
+        "Actor 4",
+        "Actor 6"
+      ],
+      "status": "skipped",
+      "updatedAt": "2026-05-10T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000110",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000110",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "2000-01-01",
+      "year": 2000,
+      "genreIds": [
+        296249024,
+        692473144
+      ],
+      "originalLanguage": "ko",
+      "languages": [
+        "ko"
+      ],
+      "popularity": 0,
+      "voteAverage": 6,
+      "voteCount": 95000,
+      "adult": false,
+      "runtime": 120,
+      "directorIds": [
+        530876390
+      ],
+      "directorNames": [
+        "Director 3"
+      ],
+      "castIds": [
+        2448113374,
+        2448113381
+      ],
+      "castNames": [
+        "Actor 0",
+        "Actor 7"
+      ],
+      "status": "watchlist",
+      "updatedAt": "2026-01-11T00:00:00.000Z",
+      "watchlistedAt": "2026-01-11T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000111",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000111",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "2017-01-01",
+      "year": 2017,
+      "genreIds": [
+        562735456
+      ],
+      "originalLanguage": "fr",
+      "languages": [
+        "fr"
+      ],
+      "popularity": 0,
+      "voteAverage": 6.7,
+      "voteCount": 113900,
+      "adult": false,
+      "runtime": 133,
+      "directorIds": [
+        530876391
+      ],
+      "directorNames": [
+        "Director 4"
+      ],
+      "castIds": [
+        2448113375,
+        2448113382
+      ],
+      "castNames": [
+        "Actor 1",
+        "Actor 8"
+      ],
+      "status": "watched",
+      "rating": 8,
+      "updatedAt": "2026-02-12T00:00:00.000Z",
+      "ratedAt": "2026-02-12T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000112",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000112",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "1969-01-01",
+      "year": 1969,
+      "genreIds": [
+        494607613,
+        1009546686
+      ],
+      "originalLanguage": "en",
+      "languages": [
+        "en"
+      ],
+      "popularity": 0,
+      "voteAverage": 7.4,
+      "voteCount": 134600,
+      "adult": false,
+      "runtime": 146,
+      "directorIds": [
+        530876392
+      ],
+      "directorNames": [
+        "Director 5"
+      ],
+      "castIds": [
+        2448113376,
+        2448113379
+      ],
+      "castNames": [
+        "Actor 2",
+        "Actor 5"
+      ],
+      "status": "watched",
+      "rating": 6,
+      "updatedAt": "2026-03-13T00:00:00.000Z",
+      "ratedAt": "2026-03-13T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000113",
+      "mediaType": "tv",
+      "titleKind": "tv",
+      "title": "Title tt0000113",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "1986-01-01",
+      "year": 1986,
+      "genreIds": [
+        706042993,
+        1710376287
+      ],
+      "originalLanguage": "en",
+      "languages": [
+        "en"
+      ],
+      "popularity": 0,
+      "voteAverage": 8.1,
+      "voteCount": 157100,
+      "adult": false,
+      "runtime": 159,
+      "directorIds": [
+        530876393
+      ],
+      "directorNames": [
+        "Director 6"
+      ],
+      "castIds": [
+        2448113377,
+        2448113380
+      ],
+      "castNames": [
+        "Actor 3",
+        "Actor 6"
+      ],
+      "status": "skipped",
+      "updatedAt": "2026-04-14T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000114",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000114",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "2003-01-01",
+      "year": 2003,
+      "genreIds": [
+        295333195,
+        296249024,
+        1710376287
+      ],
+      "originalLanguage": "ko",
+      "languages": [
+        "ko"
+      ],
+      "popularity": 0,
+      "voteAverage": 8.8,
+      "voteCount": 181400,
+      "adult": false,
+      "runtime": 82,
+      "directorIds": [
+        530876387
+      ],
+      "directorNames": [
+        "Director 0"
+      ],
+      "castIds": [
+        2448113378,
+        2448113381
+      ],
+      "castNames": [
+        "Actor 4",
+        "Actor 7"
+      ],
+      "status": "watchlist",
+      "updatedAt": "2026-05-15T00:00:00.000Z",
+      "watchlistedAt": "2026-05-15T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000115",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000115",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "2020-01-01",
+      "year": 2020,
+      "genreIds": [
+        296249024,
+        692473144
+      ],
+      "originalLanguage": "fr",
+      "languages": [
+        "fr"
+      ],
+      "popularity": 0,
+      "voteAverage": 4.5,
+      "voteCount": 207500,
+      "adult": false,
+      "runtime": 95,
+      "directorIds": [
+        530876388
+      ],
+      "directorNames": [
+        "Director 1"
+      ],
+      "castIds": [
+        2448113374,
+        2448113382
+      ],
+      "castNames": [
+        "Actor 0",
+        "Actor 8"
+      ],
+      "status": "watched",
+      "rating": 4,
+      "updatedAt": "2026-01-16T00:00:00.000Z",
+      "ratedAt": "2026-01-16T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000116",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000116",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "1972-01-01",
+      "year": 1972,
+      "genreIds": [
+        562735456
+      ],
+      "originalLanguage": "en",
+      "languages": [
+        "en"
+      ],
+      "popularity": 0,
+      "voteAverage": 5.2,
+      "voteCount": 235400,
+      "adult": false,
+      "runtime": 108,
+      "directorIds": [
+        530876389
+      ],
+      "directorNames": [
+        "Director 2"
+      ],
+      "castIds": [
+        2448113375,
+        2448113379
+      ],
+      "castNames": [
+        "Actor 1",
+        "Actor 5"
+      ],
+      "status": "watched",
+      "rating": 5,
+      "updatedAt": "2026-02-17T00:00:00.000Z",
+      "watchlistedAt": "2026-01-17T00:00:00.000Z",
+      "ratedAt": "2026-02-17T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000117",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000117",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "1989-01-01",
+      "year": 1989,
+      "genreIds": [
+        494607613,
+        1009546686
+      ],
+      "originalLanguage": "en",
+      "languages": [
+        "en"
+      ],
+      "popularity": 0,
+      "voteAverage": 5.9,
+      "voteCount": 265100,
+      "adult": false,
+      "runtime": 121,
+      "directorIds": [
+        530876390
+      ],
+      "directorNames": [
+        "Director 3"
+      ],
+      "castIds": [
+        2448113376,
+        2448113380
+      ],
+      "castNames": [
+        "Actor 2",
+        "Actor 6"
+      ],
+      "status": "skipped",
+      "updatedAt": "2026-03-18T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000118",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000118",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "2006-01-01",
+      "year": 2006,
+      "genreIds": [
+        706042993,
+        1710376287
+      ],
+      "originalLanguage": "ko",
+      "languages": [
+        "ko"
+      ],
+      "popularity": 0,
+      "voteAverage": 6.6,
+      "voteCount": 296600,
+      "adult": false,
+      "runtime": 134,
+      "directorIds": [
+        530876391
+      ],
+      "directorNames": [
+        "Director 4"
+      ],
+      "castIds": [
+        2448113377,
+        2448113381
+      ],
+      "castNames": [
+        "Actor 3",
+        "Actor 7"
+      ],
+      "status": "watchlist",
+      "updatedAt": "2026-04-19T00:00:00.000Z",
+      "watchlistedAt": "2026-04-19T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000119",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000119",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "2023-01-01",
+      "year": 2023,
+      "genreIds": [
+        295333195,
+        296249024,
+        1710376287
+      ],
+      "originalLanguage": "fr",
+      "languages": [
+        "fr"
+      ],
+      "popularity": 0,
+      "voteAverage": 7.3,
+      "voteCount": 329900,
+      "adult": false,
+      "runtime": 147,
+      "directorIds": [
+        530876392
+      ],
+      "directorNames": [
+        "Director 5"
+      ],
+      "castIds": [
+        2448113378,
+        2448113382
+      ],
+      "castNames": [
+        "Actor 4",
+        "Actor 8"
+      ],
+      "status": "watched",
+      "rating": 7,
+      "updatedAt": "2026-05-20T00:00:00.000Z",
+      "ratedAt": "2026-05-20T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000120",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000120",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "1975-01-01",
+      "year": 1975,
+      "genreIds": [
+        296249024,
+        692473144
+      ],
+      "originalLanguage": "en",
+      "languages": [
+        "en"
+      ],
+      "popularity": 0,
+      "voteAverage": 8,
+      "voteCount": 365000,
+      "adult": false,
+      "runtime": 160,
+      "directorIds": [
+        530876393
+      ],
+      "directorNames": [
+        "Director 6"
+      ],
+      "castIds": [
+        2448113374,
+        2448113379
+      ],
+      "castNames": [
+        "Actor 0",
+        "Actor 5"
+      ],
+      "status": "watched",
+      "rating": 9,
+      "updatedAt": "2026-01-21T00:00:00.000Z",
+      "ratedAt": "2026-01-21T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000121",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000121",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "1992-01-01",
+      "year": 1992,
+      "genreIds": [
+        562735456
+      ],
+      "originalLanguage": "en",
+      "languages": [
+        "en"
+      ],
+      "popularity": 0,
+      "voteAverage": 8.7,
+      "voteCount": 401900,
+      "adult": false,
+      "runtime": 83,
+      "directorIds": [
+        530876387
+      ],
+      "directorNames": [
+        "Director 0"
+      ],
+      "castIds": [
+        2448113375,
+        2448113380
+      ],
+      "castNames": [
+        "Actor 1",
+        "Actor 6"
+      ],
+      "status": "skipped",
+      "updatedAt": "2026-02-22T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000122",
+      "mediaType": "tv",
+      "titleKind": "tv",
+      "title": "Title tt0000122",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "2009-01-01",
+      "year": 2009,
+      "genreIds": [
+        494607613,
+        1009546686
+      ],
+      "originalLanguage": "ko",
+      "languages": [
+        "ko"
+      ],
+      "popularity": 0,
+      "voteAverage": 4.4,
+      "voteCount": 440600,
+      "adult": false,
+      "runtime": 96,
+      "directorIds": [
+        530876388
+      ],
+      "directorNames": [
+        "Director 1"
+      ],
+      "castIds": [
+        2448113376,
+        2448113381
+      ],
+      "castNames": [
+        "Actor 2",
+        "Actor 7"
+      ],
+      "status": "watchlist",
+      "updatedAt": "2026-03-23T00:00:00.000Z",
+      "watchlistedAt": "2026-03-23T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000123",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000123",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "1961-01-01",
+      "year": 1961,
+      "genreIds": [
+        706042993,
+        1710376287
+      ],
+      "originalLanguage": "fr",
+      "languages": [
+        "fr"
+      ],
+      "popularity": 0,
+      "voteAverage": 5.1,
+      "voteCount": 481100,
+      "adult": false,
+      "runtime": 109,
+      "directorIds": [
+        530876389
+      ],
+      "directorNames": [
+        "Director 2"
+      ],
+      "castIds": [
+        2448113377,
+        2448113382
+      ],
+      "castNames": [
+        "Actor 3",
+        "Actor 8"
+      ],
+      "status": "watched",
+      "rating": 6,
+      "updatedAt": "2026-04-24T00:00:00.000Z",
+      "ratedAt": "2026-04-24T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000124",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000124",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "1978-01-01",
+      "year": 1978,
+      "genreIds": [
+        295333195,
+        296249024,
+        1710376287
+      ],
+      "originalLanguage": "en",
+      "languages": [
+        "en"
+      ],
+      "popularity": 0,
+      "voteAverage": 5.8,
+      "voteCount": 523400,
+      "adult": false,
+      "runtime": 122,
+      "directorIds": [
+        530876390
+      ],
+      "directorNames": [
+        "Director 3"
+      ],
+      "castIds": [
+        2448113378,
+        2448113379
+      ],
+      "castNames": [
+        "Actor 4",
+        "Actor 5"
+      ],
+      "status": "watched",
+      "rating": 5,
+      "updatedAt": "2026-05-25T00:00:00.000Z",
+      "watchlistedAt": "2026-01-25T00:00:00.000Z",
+      "ratedAt": "2026-05-25T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000125",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000125",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "1995-01-01",
+      "year": 1995,
+      "genreIds": [
+        296249024,
+        692473144
+      ],
+      "originalLanguage": "en",
+      "languages": [
+        "en"
+      ],
+      "popularity": 0,
+      "voteAverage": 6.5,
+      "voteCount": 567500,
+      "adult": false,
+      "runtime": 135,
+      "directorIds": [
+        530876391
+      ],
+      "directorNames": [
+        "Director 4"
+      ],
+      "castIds": [
+        2448113374,
+        2448113380
+      ],
+      "castNames": [
+        "Actor 0",
+        "Actor 6"
+      ],
+      "status": "skipped",
+      "updatedAt": "2026-01-26T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000126",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000126",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "2012-01-01",
+      "year": 2012,
+      "genreIds": [
+        562735456
+      ],
+      "originalLanguage": "ko",
+      "languages": [
+        "ko"
+      ],
+      "popularity": 0,
+      "voteAverage": 7.2,
+      "voteCount": 613400,
+      "adult": false,
+      "runtime": 148,
+      "directorIds": [
+        530876392
+      ],
+      "directorNames": [
+        "Director 5"
+      ],
+      "castIds": [
+        2448113375,
+        2448113381
+      ],
+      "castNames": [
+        "Actor 1",
+        "Actor 7"
+      ],
+      "status": "watchlist",
+      "updatedAt": "2026-02-27T00:00:00.000Z",
+      "watchlistedAt": "2026-02-27T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000127",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000127",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "1964-01-01",
+      "year": 1964,
+      "genreIds": [
+        494607613,
+        1009546686
+      ],
+      "originalLanguage": "fr",
+      "languages": [
+        "fr"
+      ],
+      "popularity": 0,
+      "voteAverage": 7.9,
+      "voteCount": 661100,
+      "adult": false,
+      "runtime": 161,
+      "directorIds": [
+        530876393
+      ],
+      "directorNames": [
+        "Director 6"
+      ],
+      "castIds": [
+        2448113376,
+        2448113382
+      ],
+      "castNames": [
+        "Actor 2",
+        "Actor 8"
+      ],
+      "status": "watched",
+      "rating": 7,
+      "updatedAt": "2026-03-28T00:00:00.000Z",
+      "ratedAt": "2026-03-28T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000128",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000128",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "1981-01-01",
+      "year": 1981,
+      "genreIds": [
+        706042993,
+        1710376287
+      ],
+      "originalLanguage": "en",
+      "languages": [
+        "en"
+      ],
+      "popularity": 0,
+      "voteAverage": 8.6,
+      "voteCount": 710600,
+      "adult": false,
+      "runtime": 84,
+      "directorIds": [
+        530876387
+      ],
+      "directorNames": [
+        "Director 0"
+      ],
+      "castIds": [
+        2448113377,
+        2448113379
+      ],
+      "castNames": [
+        "Actor 3",
+        "Actor 5"
+      ],
+      "status": "watched",
+      "rating": 9,
+      "updatedAt": "2026-04-01T00:00:00.000Z",
+      "ratedAt": "2026-04-01T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000129",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000129",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "1998-01-01",
+      "year": 1998,
+      "genreIds": [
+        295333195,
+        296249024,
+        1710376287
+      ],
+      "originalLanguage": "en",
+      "languages": [
+        "en"
+      ],
+      "popularity": 0,
+      "voteAverage": 4.3,
+      "voteCount": 761900,
+      "adult": false,
+      "runtime": 97,
+      "directorIds": [
+        530876388
+      ],
+      "directorNames": [
+        "Director 1"
+      ],
+      "castIds": [
+        2448113378,
+        2448113380
+      ],
+      "castNames": [
+        "Actor 4",
+        "Actor 6"
+      ],
+      "status": "skipped",
+      "updatedAt": "2026-05-02T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000130",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000130",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "2015-01-01",
+      "year": 2015,
+      "genreIds": [
+        296249024,
+        692473144
+      ],
+      "originalLanguage": "ko",
+      "languages": [
+        "ko"
+      ],
+      "popularity": 0,
+      "voteAverage": 5,
+      "voteCount": 815000,
+      "adult": false,
+      "runtime": 110,
+      "directorIds": [
+        530876389
+      ],
+      "directorNames": [
+        "Director 2"
+      ],
+      "castIds": [
+        2448113374,
+        2448113381
+      ],
+      "castNames": [
+        "Actor 0",
+        "Actor 7"
+      ],
+      "status": "watchlist",
+      "updatedAt": "2026-01-03T00:00:00.000Z",
+      "watchlistedAt": "2026-01-03T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000131",
+      "mediaType": "tv",
+      "titleKind": "tv",
+      "title": "Title tt0000131",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "1967-01-01",
+      "year": 1967,
+      "genreIds": [
+        562735456
+      ],
+      "originalLanguage": "fr",
+      "languages": [
+        "fr"
+      ],
+      "popularity": 0,
+      "voteAverage": 5.7,
+      "voteCount": 869900,
+      "adult": false,
+      "runtime": 123,
+      "directorIds": [
+        530876390
+      ],
+      "directorNames": [
+        "Director 3"
+      ],
+      "castIds": [
+        2448113375,
+        2448113382
+      ],
+      "castNames": [
+        "Actor 1",
+        "Actor 8"
+      ],
+      "status": "watched",
+      "rating": 6,
+      "updatedAt": "2026-02-04T00:00:00.000Z",
+      "ratedAt": "2026-02-04T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000132",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000132",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "1984-01-01",
+      "year": 1984,
+      "genreIds": [
+        494607613,
+        1009546686
+      ],
+      "originalLanguage": "en",
+      "languages": [
+        "en"
+      ],
+      "popularity": 0,
+      "voteAverage": 6.4,
+      "voteCount": 926600,
+      "adult": false,
+      "runtime": 136,
+      "directorIds": [
+        530876391
+      ],
+      "directorNames": [
+        "Director 4"
+      ],
+      "castIds": [
+        2448113376,
+        2448113379
+      ],
+      "castNames": [
+        "Actor 2",
+        "Actor 5"
+      ],
+      "status": "watched",
+      "rating": 7,
+      "updatedAt": "2026-03-05T00:00:00.000Z",
+      "watchlistedAt": "2026-01-05T00:00:00.000Z",
+      "ratedAt": "2026-03-05T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000133",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000133",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "2001-01-01",
+      "year": 2001,
+      "genreIds": [
+        706042993,
+        1710376287
+      ],
+      "originalLanguage": "en",
+      "languages": [
+        "en"
+      ],
+      "popularity": 0,
+      "voteAverage": 7.1,
+      "voteCount": 985100,
+      "adult": false,
+      "runtime": 149,
+      "directorIds": [
+        530876392
+      ],
+      "directorNames": [
+        "Director 5"
+      ],
+      "castIds": [
+        2448113377,
+        2448113380
+      ],
+      "castNames": [
+        "Actor 3",
+        "Actor 6"
+      ],
+      "status": "skipped",
+      "updatedAt": "2026-04-06T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000134",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000134",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "2018-01-01",
+      "year": 2018,
+      "genreIds": [
+        295333195,
+        296249024,
+        1710376287
+      ],
+      "originalLanguage": "ko",
+      "languages": [
+        "ko"
+      ],
+      "popularity": 0,
+      "voteAverage": 7.8,
+      "voteCount": 1045400,
+      "adult": false,
+      "runtime": 162,
+      "directorIds": [
+        530876393
+      ],
+      "directorNames": [
+        "Director 6"
+      ],
+      "castIds": [
+        2448113378,
+        2448113381
+      ],
+      "castNames": [
+        "Actor 4",
+        "Actor 7"
+      ],
+      "status": "watchlist",
+      "updatedAt": "2026-05-07T00:00:00.000Z",
+      "watchlistedAt": "2026-05-07T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000135",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000135",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "1970-01-01",
+      "year": 1970,
+      "genreIds": [
+        296249024,
+        692473144
+      ],
+      "originalLanguage": "fr",
+      "languages": [
+        "fr"
+      ],
+      "popularity": 0,
+      "voteAverage": 8.5,
+      "voteCount": 1107500,
+      "adult": false,
+      "runtime": 85,
+      "directorIds": [
+        530876387
+      ],
+      "directorNames": [
+        "Director 0"
+      ],
+      "castIds": [
+        2448113374,
+        2448113382
+      ],
+      "castNames": [
+        "Actor 0",
+        "Actor 8"
+      ],
+      "status": "watched",
+      "rating": 10,
+      "updatedAt": "2026-01-08T00:00:00.000Z",
+      "ratedAt": "2026-01-08T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000136",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000136",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "1987-01-01",
+      "year": 1987,
+      "genreIds": [
+        562735456
+      ],
+      "originalLanguage": "en",
+      "languages": [
+        "en"
+      ],
+      "popularity": 0,
+      "voteAverage": 4.2,
+      "voteCount": 1171400,
+      "adult": false,
+      "runtime": 98,
+      "directorIds": [
+        530876388
+      ],
+      "directorNames": [
+        "Director 1"
+      ],
+      "castIds": [
+        2448113375,
+        2448113379
+      ],
+      "castNames": [
+        "Actor 1",
+        "Actor 5"
+      ],
+      "status": "watched",
+      "rating": 3,
+      "updatedAt": "2026-02-09T00:00:00.000Z",
+      "ratedAt": "2026-02-09T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000137",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000137",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "2004-01-01",
+      "year": 2004,
+      "genreIds": [
+        494607613,
+        1009546686
+      ],
+      "originalLanguage": "en",
+      "languages": [
+        "en"
+      ],
+      "popularity": 0,
+      "voteAverage": 4.9,
+      "voteCount": 1237100,
+      "adult": false,
+      "runtime": 111,
+      "directorIds": [
+        530876389
+      ],
+      "directorNames": [
+        "Director 2"
+      ],
+      "castIds": [
+        2448113376,
+        2448113380
+      ],
+      "castNames": [
+        "Actor 2",
+        "Actor 6"
+      ],
+      "status": "skipped",
+      "updatedAt": "2026-03-10T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000138",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000138",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "2021-01-01",
+      "year": 2021,
+      "genreIds": [
+        706042993,
+        1710376287
+      ],
+      "originalLanguage": "ko",
+      "languages": [
+        "ko"
+      ],
+      "popularity": 0,
+      "voteAverage": 5.6,
+      "voteCount": 1304600,
+      "adult": false,
+      "runtime": 124,
+      "directorIds": [
+        530876390
+      ],
+      "directorNames": [
+        "Director 3"
+      ],
+      "castIds": [
+        2448113377,
+        2448113381
+      ],
+      "castNames": [
+        "Actor 3",
+        "Actor 7"
+      ],
+      "status": "watchlist",
+      "updatedAt": "2026-04-11T00:00:00.000Z",
+      "watchlistedAt": "2026-04-11T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000139",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000139",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "1973-01-01",
+      "year": 1973,
+      "genreIds": [
+        295333195,
+        296249024,
+        1710376287
+      ],
+      "originalLanguage": "fr",
+      "languages": [
+        "fr"
+      ],
+      "popularity": 0,
+      "voteAverage": 6.3,
+      "voteCount": 1373900,
+      "adult": false,
+      "runtime": 137,
+      "directorIds": [
+        530876391
+      ],
+      "directorNames": [
+        "Director 4"
+      ],
+      "castIds": [
+        2448113378,
+        2448113382
+      ],
+      "castNames": [
+        "Actor 4",
+        "Actor 8"
+      ],
+      "status": "watched",
+      "rating": 5,
+      "updatedAt": "2026-05-12T00:00:00.000Z",
+      "ratedAt": "2026-05-12T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000140",
+      "mediaType": "tv",
+      "titleKind": "tv",
+      "title": "Title tt0000140",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "1990-01-01",
+      "year": 1990,
+      "genreIds": [
+        296249024,
+        692473144
+      ],
+      "originalLanguage": "en",
+      "languages": [
+        "en"
+      ],
+      "popularity": 0,
+      "voteAverage": 7,
+      "voteCount": 1445000,
+      "adult": false,
+      "runtime": 150,
+      "directorIds": [
+        530876392
+      ],
+      "directorNames": [
+        "Director 5"
+      ],
+      "castIds": [
+        2448113374,
+        2448113379
+      ],
+      "castNames": [
+        "Actor 0",
+        "Actor 5"
+      ],
+      "status": "watched",
+      "rating": 7,
+      "updatedAt": "2026-01-13T00:00:00.000Z",
+      "watchlistedAt": "2026-01-13T00:00:00.000Z",
+      "ratedAt": "2026-01-13T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000141",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000141",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "2007-01-01",
+      "year": 2007,
+      "genreIds": [
+        562735456
+      ],
+      "originalLanguage": "en",
+      "languages": [
+        "en"
+      ],
+      "popularity": 0,
+      "voteAverage": 7.7,
+      "voteCount": 1517900,
+      "adult": false,
+      "runtime": 163,
+      "directorIds": [
+        530876393
+      ],
+      "directorNames": [
+        "Director 6"
+      ],
+      "castIds": [
+        2448113375,
+        2448113380
+      ],
+      "castNames": [
+        "Actor 1",
+        "Actor 6"
+      ],
+      "status": "skipped",
+      "updatedAt": "2026-02-14T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000142",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000142",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "2024-01-01",
+      "year": 2024,
+      "genreIds": [
+        494607613,
+        1009546686
+      ],
+      "originalLanguage": "ko",
+      "languages": [
+        "ko"
+      ],
+      "popularity": 0,
+      "voteAverage": 8.4,
+      "voteCount": 1592600,
+      "adult": false,
+      "runtime": 86,
+      "directorIds": [
+        530876387
+      ],
+      "directorNames": [
+        "Director 0"
+      ],
+      "castIds": [
+        2448113376,
+        2448113381
+      ],
+      "castNames": [
+        "Actor 2",
+        "Actor 7"
+      ],
+      "status": "watchlist",
+      "updatedAt": "2026-03-15T00:00:00.000Z",
+      "watchlistedAt": "2026-03-15T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000143",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000143",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "1976-01-01",
+      "year": 1976,
+      "genreIds": [
+        706042993,
+        1710376287
+      ],
+      "originalLanguage": "fr",
+      "languages": [
+        "fr"
+      ],
+      "popularity": 0,
+      "voteAverage": 4.1,
+      "voteCount": 1669100,
+      "adult": false,
+      "runtime": 99,
+      "directorIds": [
+        530876388
+      ],
+      "directorNames": [
+        "Director 1"
+      ],
+      "castIds": [
+        2448113377,
+        2448113382
+      ],
+      "castNames": [
+        "Actor 3",
+        "Actor 8"
+      ],
+      "status": "watched",
+      "rating": 4,
+      "updatedAt": "2026-04-16T00:00:00.000Z",
+      "ratedAt": "2026-04-16T00:00:00.000Z"
+    },
+    {
+      "imdbId": "tt0000144",
+      "mediaType": "movie",
+      "titleKind": "movie",
+      "title": "Title tt0000144",
+      "overview": "",
+      "posterPath": null,
+      "posterStatus": "pending",
+      "backdropPath": null,
+      "releaseDate": "1993-01-01",
+      "year": 1993,
+      "genreIds": [
+        295333195,
+        296249024,
+        1710376287
+      ],
+      "originalLanguage": "en",
+      "languages": [
+        "en"
+      ],
+      "popularity": 0,
+      "voteAverage": 4.8,
+      "voteCount": 1747400,
+      "adult": false,
+      "runtime": 112,
+      "directorIds": [
+        530876389
+      ],
+      "directorNames": [
+        "Director 2"
+      ],
+      "castIds": [
+        2448113378,
+        2448113379
+      ],
+      "castNames": [
+        "Actor 4",
+        "Actor 5"
+      ],
+      "status": "watched",
+      "rating": 6,
+      "updatedAt": "2026-05-17T00:00:00.000Z",
+      "ratedAt": "2026-05-17T00:00:00.000Z"
     }
   ],
   "genres": [
@@ -536,154 +2446,1804 @@
       ]
     }
   ],
+  "unseen": [
+    {
+      "id": "tt0000500",
+      "title": "Title tt0000500",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 1960,
+      "runtimeMinutes": 80,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 4,
+      "imdbVotes": 5000,
+      "directors": [
+        "Director 0"
+      ],
+      "cast": [
+        "Actor 0",
+        "Actor 5"
+      ],
+      "languages": [
+        "en"
+      ],
+      "genres": [
+        "Drama",
+        "Romance"
+      ]
+    },
+    {
+      "id": "tt0000501",
+      "title": "Title tt0000501",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 1977,
+      "runtimeMinutes": 93,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 4.7,
+      "imdbVotes": 5900,
+      "directors": [
+        "Director 1"
+      ],
+      "cast": [
+        "Actor 1",
+        "Actor 6"
+      ],
+      "languages": [
+        "en"
+      ],
+      "genres": [
+        "Comedy"
+      ]
+    },
+    {
+      "id": "tt0000502",
+      "title": "Title tt0000502",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 1994,
+      "runtimeMinutes": 106,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 5.4,
+      "imdbVotes": 8600,
+      "directors": [
+        "Director 2"
+      ],
+      "cast": [
+        "Actor 2",
+        "Actor 7"
+      ],
+      "languages": [
+        "ko"
+      ],
+      "genres": [
+        "Action",
+        "Sci-Fi"
+      ]
+    },
+    {
+      "id": "tt0000503",
+      "title": "Title tt0000503",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 2011,
+      "runtimeMinutes": 119,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 6.1,
+      "imdbVotes": 13100,
+      "directors": [
+        "Director 3"
+      ],
+      "cast": [
+        "Actor 3",
+        "Actor 8"
+      ],
+      "languages": [
+        "fr"
+      ],
+      "genres": [
+        "Horror",
+        "Thriller"
+      ]
+    },
+    {
+      "id": "tt0000504",
+      "title": "Title tt0000504",
+      "originalTitle": null,
+      "kind": "tvSeries",
+      "year": 1963,
+      "runtimeMinutes": 132,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 6.8,
+      "imdbVotes": 19400,
+      "directors": [
+        "Director 4"
+      ],
+      "cast": [
+        "Actor 4",
+        "Actor 5"
+      ],
+      "languages": [
+        "en"
+      ],
+      "genres": [
+        "Crime",
+        "Drama",
+        "Thriller"
+      ]
+    },
+    {
+      "id": "tt0000505",
+      "title": "Title tt0000505",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 1980,
+      "runtimeMinutes": 145,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 7.5,
+      "imdbVotes": 27500,
+      "directors": [
+        "Director 5"
+      ],
+      "cast": [
+        "Actor 0",
+        "Actor 6"
+      ],
+      "languages": [
+        "en"
+      ],
+      "genres": [
+        "Drama",
+        "Romance"
+      ]
+    },
+    {
+      "id": "tt0000506",
+      "title": "Title tt0000506",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 1997,
+      "runtimeMinutes": 158,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 8.2,
+      "imdbVotes": 37400,
+      "directors": [
+        "Director 6"
+      ],
+      "cast": [
+        "Actor 1",
+        "Actor 7"
+      ],
+      "languages": [
+        "ko"
+      ],
+      "genres": [
+        "Comedy"
+      ]
+    },
+    {
+      "id": "tt0000507",
+      "title": "Title tt0000507",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 2014,
+      "runtimeMinutes": 81,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 8.9,
+      "imdbVotes": 49100,
+      "directors": [
+        "Director 0"
+      ],
+      "cast": [
+        "Actor 2",
+        "Actor 8"
+      ],
+      "languages": [
+        "fr"
+      ],
+      "genres": [
+        "Action",
+        "Sci-Fi"
+      ]
+    },
+    {
+      "id": "tt0000508",
+      "title": "Title tt0000508",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 1966,
+      "runtimeMinutes": 94,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 4.6,
+      "imdbVotes": 62600,
+      "directors": [
+        "Director 1"
+      ],
+      "cast": [
+        "Actor 3",
+        "Actor 5"
+      ],
+      "languages": [
+        "en"
+      ],
+      "genres": [
+        "Horror",
+        "Thriller"
+      ]
+    },
+    {
+      "id": "tt0000509",
+      "title": "Title tt0000509",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 1983,
+      "runtimeMinutes": 107,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 5.3,
+      "imdbVotes": 77900,
+      "directors": [
+        "Director 2"
+      ],
+      "cast": [
+        "Actor 4",
+        "Actor 6"
+      ],
+      "languages": [
+        "en"
+      ],
+      "genres": [
+        "Crime",
+        "Drama",
+        "Thriller"
+      ]
+    },
+    {
+      "id": "tt0000510",
+      "title": "Title tt0000510",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 2000,
+      "runtimeMinutes": 120,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 6,
+      "imdbVotes": 95000,
+      "directors": [
+        "Director 3"
+      ],
+      "cast": [
+        "Actor 0",
+        "Actor 7"
+      ],
+      "languages": [
+        "ko"
+      ],
+      "genres": [
+        "Drama",
+        "Romance"
+      ]
+    },
+    {
+      "id": "tt0000511",
+      "title": "Title tt0000511",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 2017,
+      "runtimeMinutes": 133,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 6.7,
+      "imdbVotes": 113900,
+      "directors": [
+        "Director 4"
+      ],
+      "cast": [
+        "Actor 1",
+        "Actor 8"
+      ],
+      "languages": [
+        "fr"
+      ],
+      "genres": [
+        "Comedy"
+      ]
+    },
+    {
+      "id": "tt0000512",
+      "title": "Title tt0000512",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 1969,
+      "runtimeMinutes": 146,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 7.4,
+      "imdbVotes": 134600,
+      "directors": [
+        "Director 5"
+      ],
+      "cast": [
+        "Actor 2",
+        "Actor 5"
+      ],
+      "languages": [
+        "en"
+      ],
+      "genres": [
+        "Action",
+        "Sci-Fi"
+      ]
+    },
+    {
+      "id": "tt0000513",
+      "title": "Title tt0000513",
+      "originalTitle": null,
+      "kind": "tvSeries",
+      "year": 1986,
+      "runtimeMinutes": 159,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 8.1,
+      "imdbVotes": 157100,
+      "directors": [
+        "Director 6"
+      ],
+      "cast": [
+        "Actor 3",
+        "Actor 6"
+      ],
+      "languages": [
+        "en"
+      ],
+      "genres": [
+        "Horror",
+        "Thriller"
+      ]
+    },
+    {
+      "id": "tt0000514",
+      "title": "Title tt0000514",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 2003,
+      "runtimeMinutes": 82,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 8.8,
+      "imdbVotes": 181400,
+      "directors": [
+        "Director 0"
+      ],
+      "cast": [
+        "Actor 4",
+        "Actor 7"
+      ],
+      "languages": [
+        "ko"
+      ],
+      "genres": [
+        "Crime",
+        "Drama",
+        "Thriller"
+      ]
+    },
+    {
+      "id": "tt0000515",
+      "title": "Title tt0000515",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 2020,
+      "runtimeMinutes": 95,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 4.5,
+      "imdbVotes": 207500,
+      "directors": [
+        "Director 1"
+      ],
+      "cast": [
+        "Actor 0",
+        "Actor 8"
+      ],
+      "languages": [
+        "fr"
+      ],
+      "genres": [
+        "Drama",
+        "Romance"
+      ]
+    },
+    {
+      "id": "tt0000516",
+      "title": "Title tt0000516",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 1972,
+      "runtimeMinutes": 108,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 5.2,
+      "imdbVotes": 235400,
+      "directors": [
+        "Director 2"
+      ],
+      "cast": [
+        "Actor 1",
+        "Actor 5"
+      ],
+      "languages": [
+        "en"
+      ],
+      "genres": [
+        "Comedy"
+      ]
+    },
+    {
+      "id": "tt0000517",
+      "title": "Title tt0000517",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 1989,
+      "runtimeMinutes": 121,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 5.9,
+      "imdbVotes": 265100,
+      "directors": [
+        "Director 3"
+      ],
+      "cast": [
+        "Actor 2",
+        "Actor 6"
+      ],
+      "languages": [
+        "en"
+      ],
+      "genres": [
+        "Action",
+        "Sci-Fi"
+      ]
+    },
+    {
+      "id": "tt0000518",
+      "title": "Title tt0000518",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 2006,
+      "runtimeMinutes": 134,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 6.6,
+      "imdbVotes": 296600,
+      "directors": [
+        "Director 4"
+      ],
+      "cast": [
+        "Actor 3",
+        "Actor 7"
+      ],
+      "languages": [
+        "ko"
+      ],
+      "genres": [
+        "Horror",
+        "Thriller"
+      ]
+    },
+    {
+      "id": "tt0000519",
+      "title": "Title tt0000519",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 2023,
+      "runtimeMinutes": 147,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 7.3,
+      "imdbVotes": 329900,
+      "directors": [
+        "Director 5"
+      ],
+      "cast": [
+        "Actor 4",
+        "Actor 8"
+      ],
+      "languages": [
+        "fr"
+      ],
+      "genres": [
+        "Crime",
+        "Drama",
+        "Thriller"
+      ]
+    },
+    {
+      "id": "tt0000520",
+      "title": "Title tt0000520",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 1975,
+      "runtimeMinutes": 160,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 8,
+      "imdbVotes": 365000,
+      "directors": [
+        "Director 6"
+      ],
+      "cast": [
+        "Actor 0",
+        "Actor 5"
+      ],
+      "languages": [
+        "en"
+      ],
+      "genres": [
+        "Drama",
+        "Romance"
+      ]
+    },
+    {
+      "id": "tt0000521",
+      "title": "Title tt0000521",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 1992,
+      "runtimeMinutes": 83,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 8.7,
+      "imdbVotes": 401900,
+      "directors": [
+        "Director 0"
+      ],
+      "cast": [
+        "Actor 1",
+        "Actor 6"
+      ],
+      "languages": [
+        "en"
+      ],
+      "genres": [
+        "Comedy"
+      ]
+    },
+    {
+      "id": "tt0000522",
+      "title": "Title tt0000522",
+      "originalTitle": null,
+      "kind": "tvSeries",
+      "year": 2009,
+      "runtimeMinutes": 96,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 4.4,
+      "imdbVotes": 440600,
+      "directors": [
+        "Director 1"
+      ],
+      "cast": [
+        "Actor 2",
+        "Actor 7"
+      ],
+      "languages": [
+        "ko"
+      ],
+      "genres": [
+        "Action",
+        "Sci-Fi"
+      ]
+    },
+    {
+      "id": "tt0000523",
+      "title": "Title tt0000523",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 1961,
+      "runtimeMinutes": 109,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 5.1,
+      "imdbVotes": 481100,
+      "directors": [
+        "Director 2"
+      ],
+      "cast": [
+        "Actor 3",
+        "Actor 8"
+      ],
+      "languages": [
+        "fr"
+      ],
+      "genres": [
+        "Horror",
+        "Thriller"
+      ]
+    },
+    {
+      "id": "tt0000524",
+      "title": "Title tt0000524",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 1978,
+      "runtimeMinutes": 122,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 5.8,
+      "imdbVotes": 523400,
+      "directors": [
+        "Director 3"
+      ],
+      "cast": [
+        "Actor 4",
+        "Actor 5"
+      ],
+      "languages": [
+        "en"
+      ],
+      "genres": [
+        "Crime",
+        "Drama",
+        "Thriller"
+      ]
+    },
+    {
+      "id": "tt0000525",
+      "title": "Title tt0000525",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 1995,
+      "runtimeMinutes": 135,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 6.5,
+      "imdbVotes": 567500,
+      "directors": [
+        "Director 4"
+      ],
+      "cast": [
+        "Actor 0",
+        "Actor 6"
+      ],
+      "languages": [
+        "en"
+      ],
+      "genres": [
+        "Drama",
+        "Romance"
+      ]
+    },
+    {
+      "id": "tt0000526",
+      "title": "Title tt0000526",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 2012,
+      "runtimeMinutes": 148,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 7.2,
+      "imdbVotes": 613400,
+      "directors": [
+        "Director 5"
+      ],
+      "cast": [
+        "Actor 1",
+        "Actor 7"
+      ],
+      "languages": [
+        "ko"
+      ],
+      "genres": [
+        "Comedy"
+      ]
+    },
+    {
+      "id": "tt0000527",
+      "title": "Title tt0000527",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 1964,
+      "runtimeMinutes": 161,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 7.9,
+      "imdbVotes": 661100,
+      "directors": [
+        "Director 6"
+      ],
+      "cast": [
+        "Actor 2",
+        "Actor 8"
+      ],
+      "languages": [
+        "fr"
+      ],
+      "genres": [
+        "Action",
+        "Sci-Fi"
+      ]
+    },
+    {
+      "id": "tt0000528",
+      "title": "Title tt0000528",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 1981,
+      "runtimeMinutes": 84,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 8.6,
+      "imdbVotes": 710600,
+      "directors": [
+        "Director 0"
+      ],
+      "cast": [
+        "Actor 3",
+        "Actor 5"
+      ],
+      "languages": [
+        "en"
+      ],
+      "genres": [
+        "Horror",
+        "Thriller"
+      ]
+    },
+    {
+      "id": "tt0000529",
+      "title": "Title tt0000529",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 1998,
+      "runtimeMinutes": 97,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 4.3,
+      "imdbVotes": 761900,
+      "directors": [
+        "Director 1"
+      ],
+      "cast": [
+        "Actor 4",
+        "Actor 6"
+      ],
+      "languages": [
+        "en"
+      ],
+      "genres": [
+        "Crime",
+        "Drama",
+        "Thriller"
+      ]
+    },
+    {
+      "id": "tt0000530",
+      "title": "Title tt0000530",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 2015,
+      "runtimeMinutes": 110,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 5,
+      "imdbVotes": 815000,
+      "directors": [
+        "Director 2"
+      ],
+      "cast": [
+        "Actor 0",
+        "Actor 7"
+      ],
+      "languages": [
+        "ko"
+      ],
+      "genres": [
+        "Drama",
+        "Romance"
+      ]
+    },
+    {
+      "id": "tt0000531",
+      "title": "Title tt0000531",
+      "originalTitle": null,
+      "kind": "tvSeries",
+      "year": 1967,
+      "runtimeMinutes": 123,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 5.7,
+      "imdbVotes": 869900,
+      "directors": [
+        "Director 3"
+      ],
+      "cast": [
+        "Actor 1",
+        "Actor 8"
+      ],
+      "languages": [
+        "fr"
+      ],
+      "genres": [
+        "Comedy"
+      ]
+    },
+    {
+      "id": "tt0000532",
+      "title": "Title tt0000532",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 1984,
+      "runtimeMinutes": 136,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 6.4,
+      "imdbVotes": 926600,
+      "directors": [
+        "Director 4"
+      ],
+      "cast": [
+        "Actor 2",
+        "Actor 5"
+      ],
+      "languages": [
+        "en"
+      ],
+      "genres": [
+        "Action",
+        "Sci-Fi"
+      ]
+    },
+    {
+      "id": "tt0000533",
+      "title": "Title tt0000533",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 2001,
+      "runtimeMinutes": 149,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 7.1,
+      "imdbVotes": 985100,
+      "directors": [
+        "Director 5"
+      ],
+      "cast": [
+        "Actor 3",
+        "Actor 6"
+      ],
+      "languages": [
+        "en"
+      ],
+      "genres": [
+        "Horror",
+        "Thriller"
+      ]
+    },
+    {
+      "id": "tt0000534",
+      "title": "Title tt0000534",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 2018,
+      "runtimeMinutes": 162,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 7.8,
+      "imdbVotes": 1045400,
+      "directors": [
+        "Director 6"
+      ],
+      "cast": [
+        "Actor 4",
+        "Actor 7"
+      ],
+      "languages": [
+        "ko"
+      ],
+      "genres": [
+        "Crime",
+        "Drama",
+        "Thriller"
+      ]
+    },
+    {
+      "id": "tt0000535",
+      "title": "Title tt0000535",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 1970,
+      "runtimeMinutes": 85,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 8.5,
+      "imdbVotes": 1107500,
+      "directors": [
+        "Director 0"
+      ],
+      "cast": [
+        "Actor 0",
+        "Actor 8"
+      ],
+      "languages": [
+        "fr"
+      ],
+      "genres": [
+        "Drama",
+        "Romance"
+      ]
+    },
+    {
+      "id": "tt0000536",
+      "title": "Title tt0000536",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 1987,
+      "runtimeMinutes": 98,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 4.2,
+      "imdbVotes": 1171400,
+      "directors": [
+        "Director 1"
+      ],
+      "cast": [
+        "Actor 1",
+        "Actor 5"
+      ],
+      "languages": [
+        "en"
+      ],
+      "genres": [
+        "Comedy"
+      ]
+    },
+    {
+      "id": "tt0000537",
+      "title": "Title tt0000537",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 2004,
+      "runtimeMinutes": 111,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 4.9,
+      "imdbVotes": 1237100,
+      "directors": [
+        "Director 2"
+      ],
+      "cast": [
+        "Actor 2",
+        "Actor 6"
+      ],
+      "languages": [
+        "en"
+      ],
+      "genres": [
+        "Action",
+        "Sci-Fi"
+      ]
+    },
+    {
+      "id": "tt0000538",
+      "title": "Title tt0000538",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 2021,
+      "runtimeMinutes": 124,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 5.6,
+      "imdbVotes": 1304600,
+      "directors": [
+        "Director 3"
+      ],
+      "cast": [
+        "Actor 3",
+        "Actor 7"
+      ],
+      "languages": [
+        "ko"
+      ],
+      "genres": [
+        "Horror",
+        "Thriller"
+      ]
+    },
+    {
+      "id": "tt0000539",
+      "title": "Title tt0000539",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 1973,
+      "runtimeMinutes": 137,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 6.3,
+      "imdbVotes": 1373900,
+      "directors": [
+        "Director 4"
+      ],
+      "cast": [
+        "Actor 4",
+        "Actor 8"
+      ],
+      "languages": [
+        "fr"
+      ],
+      "genres": [
+        "Crime",
+        "Drama",
+        "Thriller"
+      ]
+    },
+    {
+      "id": "tt0000540",
+      "title": "Title tt0000540",
+      "originalTitle": null,
+      "kind": "tvSeries",
+      "year": 1990,
+      "runtimeMinutes": 150,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 7,
+      "imdbVotes": 1445000,
+      "directors": [
+        "Director 5"
+      ],
+      "cast": [
+        "Actor 0",
+        "Actor 5"
+      ],
+      "languages": [
+        "en"
+      ],
+      "genres": [
+        "Drama",
+        "Romance"
+      ]
+    },
+    {
+      "id": "tt0000541",
+      "title": "Title tt0000541",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 2007,
+      "runtimeMinutes": 163,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 7.7,
+      "imdbVotes": 1517900,
+      "directors": [
+        "Director 6"
+      ],
+      "cast": [
+        "Actor 1",
+        "Actor 6"
+      ],
+      "languages": [
+        "en"
+      ],
+      "genres": [
+        "Comedy"
+      ]
+    },
+    {
+      "id": "tt0000542",
+      "title": "Title tt0000542",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 2024,
+      "runtimeMinutes": 86,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 8.4,
+      "imdbVotes": 1592600,
+      "directors": [
+        "Director 0"
+      ],
+      "cast": [
+        "Actor 2",
+        "Actor 7"
+      ],
+      "languages": [
+        "ko"
+      ],
+      "genres": [
+        "Action",
+        "Sci-Fi"
+      ]
+    },
+    {
+      "id": "tt0000543",
+      "title": "Title tt0000543",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 1976,
+      "runtimeMinutes": 99,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 4.1,
+      "imdbVotes": 1669100,
+      "directors": [
+        "Director 1"
+      ],
+      "cast": [
+        "Actor 3",
+        "Actor 8"
+      ],
+      "languages": [
+        "fr"
+      ],
+      "genres": [
+        "Horror",
+        "Thriller"
+      ]
+    },
+    {
+      "id": "tt0000544",
+      "title": "Title tt0000544",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 1993,
+      "runtimeMinutes": 112,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 4.8,
+      "imdbVotes": 1747400,
+      "directors": [
+        "Director 2"
+      ],
+      "cast": [
+        "Actor 4",
+        "Actor 5"
+      ],
+      "languages": [
+        "en"
+      ],
+      "genres": [
+        "Crime",
+        "Drama",
+        "Thriller"
+      ]
+    },
+    {
+      "id": "tt0000545",
+      "title": "Title tt0000545",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 2010,
+      "runtimeMinutes": 125,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 5.5,
+      "imdbVotes": 1827500,
+      "directors": [
+        "Director 3"
+      ],
+      "cast": [
+        "Actor 0",
+        "Actor 6"
+      ],
+      "languages": [
+        "en"
+      ],
+      "genres": [
+        "Drama",
+        "Romance"
+      ]
+    },
+    {
+      "id": "tt0000546",
+      "title": "Title tt0000546",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 1962,
+      "runtimeMinutes": 138,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 6.2,
+      "imdbVotes": 1909400,
+      "directors": [
+        "Director 4"
+      ],
+      "cast": [
+        "Actor 1",
+        "Actor 7"
+      ],
+      "languages": [
+        "ko"
+      ],
+      "genres": [
+        "Comedy"
+      ]
+    },
+    {
+      "id": "tt0000547",
+      "title": "Title tt0000547",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 1979,
+      "runtimeMinutes": 151,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 6.9,
+      "imdbVotes": 1993100,
+      "directors": [
+        "Director 5"
+      ],
+      "cast": [
+        "Actor 2",
+        "Actor 8"
+      ],
+      "languages": [
+        "fr"
+      ],
+      "genres": [
+        "Action",
+        "Sci-Fi"
+      ]
+    },
+    {
+      "id": "tt0000548",
+      "title": "Title tt0000548",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 1996,
+      "runtimeMinutes": 164,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 7.6,
+      "imdbVotes": 2078600,
+      "directors": [
+        "Director 6"
+      ],
+      "cast": [
+        "Actor 3",
+        "Actor 5"
+      ],
+      "languages": [
+        "en"
+      ],
+      "genres": [
+        "Horror",
+        "Thriller"
+      ]
+    },
+    {
+      "id": "tt0000549",
+      "title": "Title tt0000549",
+      "originalTitle": null,
+      "kind": "tvSeries",
+      "year": 2013,
+      "runtimeMinutes": 87,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 8.3,
+      "imdbVotes": 2165900,
+      "directors": [
+        "Director 0"
+      ],
+      "cast": [
+        "Actor 4",
+        "Actor 6"
+      ],
+      "languages": [
+        "en"
+      ],
+      "genres": [
+        "Crime",
+        "Drama",
+        "Thriller"
+      ]
+    },
+    {
+      "id": "tt0000550",
+      "title": "Title tt0000550",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 1965,
+      "runtimeMinutes": 100,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 4,
+      "imdbVotes": 2255000,
+      "directors": [
+        "Director 1"
+      ],
+      "cast": [
+        "Actor 0",
+        "Actor 7"
+      ],
+      "languages": [
+        "ko"
+      ],
+      "genres": [
+        "Drama",
+        "Romance"
+      ]
+    },
+    {
+      "id": "tt0000551",
+      "title": "Title tt0000551",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 1982,
+      "runtimeMinutes": 113,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 4.7,
+      "imdbVotes": 2345900,
+      "directors": [
+        "Director 2"
+      ],
+      "cast": [
+        "Actor 1",
+        "Actor 8"
+      ],
+      "languages": [
+        "fr"
+      ],
+      "genres": [
+        "Comedy"
+      ]
+    },
+    {
+      "id": "tt0000552",
+      "title": "Title tt0000552",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 1999,
+      "runtimeMinutes": 126,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 5.4,
+      "imdbVotes": 2438600,
+      "directors": [
+        "Director 3"
+      ],
+      "cast": [
+        "Actor 2",
+        "Actor 5"
+      ],
+      "languages": [
+        "en"
+      ],
+      "genres": [
+        "Action",
+        "Sci-Fi"
+      ]
+    },
+    {
+      "id": "tt0000553",
+      "title": "Title tt0000553",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 2016,
+      "runtimeMinutes": 139,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 6.1,
+      "imdbVotes": 2533100,
+      "directors": [
+        "Director 4"
+      ],
+      "cast": [
+        "Actor 3",
+        "Actor 6"
+      ],
+      "languages": [
+        "en"
+      ],
+      "genres": [
+        "Horror",
+        "Thriller"
+      ]
+    },
+    {
+      "id": "tt0000554",
+      "title": "Title tt0000554",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 1968,
+      "runtimeMinutes": 152,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 6.8,
+      "imdbVotes": 2629400,
+      "directors": [
+        "Director 5"
+      ],
+      "cast": [
+        "Actor 4",
+        "Actor 7"
+      ],
+      "languages": [
+        "ko"
+      ],
+      "genres": [
+        "Crime",
+        "Drama",
+        "Thriller"
+      ]
+    },
+    {
+      "id": "tt0000555",
+      "title": "Title tt0000555",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 1985,
+      "runtimeMinutes": 165,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 7.5,
+      "imdbVotes": 2727500,
+      "directors": [
+        "Director 6"
+      ],
+      "cast": [
+        "Actor 0",
+        "Actor 8"
+      ],
+      "languages": [
+        "fr"
+      ],
+      "genres": [
+        "Drama",
+        "Romance"
+      ]
+    },
+    {
+      "id": "tt0000556",
+      "title": "Title tt0000556",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 2002,
+      "runtimeMinutes": 88,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 8.2,
+      "imdbVotes": 2827400,
+      "directors": [
+        "Director 0"
+      ],
+      "cast": [
+        "Actor 1",
+        "Actor 5"
+      ],
+      "languages": [
+        "en"
+      ],
+      "genres": [
+        "Comedy"
+      ]
+    },
+    {
+      "id": "tt0000557",
+      "title": "Title tt0000557",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 2019,
+      "runtimeMinutes": 101,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 8.9,
+      "imdbVotes": 2929100,
+      "directors": [
+        "Director 1"
+      ],
+      "cast": [
+        "Actor 2",
+        "Actor 6"
+      ],
+      "languages": [
+        "en"
+      ],
+      "genres": [
+        "Action",
+        "Sci-Fi"
+      ]
+    },
+    {
+      "id": "tt0000558",
+      "title": "Title tt0000558",
+      "originalTitle": null,
+      "kind": "tvSeries",
+      "year": 1971,
+      "runtimeMinutes": 114,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 4.6,
+      "imdbVotes": 3032600,
+      "directors": [
+        "Director 2"
+      ],
+      "cast": [
+        "Actor 3",
+        "Actor 7"
+      ],
+      "languages": [
+        "ko"
+      ],
+      "genres": [
+        "Horror",
+        "Thriller"
+      ]
+    },
+    {
+      "id": "tt0000559",
+      "title": "Title tt0000559",
+      "originalTitle": null,
+      "kind": "movie",
+      "year": 1988,
+      "runtimeMinutes": 127,
+      "synopsis": null,
+      "posterUrl": null,
+      "certification": null,
+      "imdbRating": 5.3,
+      "imdbVotes": 3137900,
+      "directors": [
+        "Director 3"
+      ],
+      "cast": [
+        "Actor 4",
+        "Actor 8"
+      ],
+      "languages": [
+        "fr"
+      ],
+      "genres": [
+        "Crime",
+        "Drama",
+        "Thriller"
+      ]
+    }
+  ],
   "profile": {
-    "ratedCount": 5,
-    "watchedCount": 5,
-    "watchlistCount": 1,
-    "skippedCount": 3,
-    "globalAvg": 7.1,
-    "runtimeMean": 119,
+    "ratedCount": 28,
+    "watchedCount": 28,
+    "watchlistCount": 12,
+    "skippedCount": 14,
+    "globalAvg": 6.4,
+    "runtimeMean": 118,
     "topGenres": [
       {
-        "id": "296249024",
-        "name": "Drama",
-        "weight": 0.41,
-        "count": 2,
-        "avg": 9.8
+        "id": "494607613",
+        "name": "Action",
+        "weight": 0.29,
+        "count": 4,
+        "avg": 7.3
+      },
+      {
+        "id": "1009546686",
+        "name": "Sci-Fi",
+        "weight": 0.29,
+        "count": 4,
+        "avg": 7.3
       },
       {
         "id": "295333195",
         "name": "Crime",
-        "weight": 0.4,
-        "count": 2,
-        "avg": 9.5
+        "weight": 0.27,
+        "count": 7,
+        "avg": 7
       },
       {
         "id": "842312536",
         "name": "Mystery",
-        "weight": 0.25,
+        "weight": 0.27,
         "count": 1,
         "avg": 9.5
       },
       {
+        "id": "296249024",
+        "name": "Drama",
+        "weight": 0.25,
+        "count": 12,
+        "avg": 6.9
+      },
+      {
         "id": "1710376287",
         "name": "Thriller",
-        "weight": 0.23,
-        "count": 1,
-        "avg": 9
-      },
-      {
-        "id": "562735456",
-        "name": "Comedy",
-        "weight": -0.27,
-        "count": 1,
-        "avg": 4
-      },
-      {
-        "id": "692473144",
-        "name": "Romance",
-        "weight": -0.27,
-        "count": 1,
-        "avg": 4
+        "weight": -0.08,
+        "count": 11,
+        "avg": 6.3
       }
     ],
     "topDecades": [
       {
         "id": "1990",
         "name": "1990s",
-        "weight": 0.5,
-        "count": 3,
-        "avg": 9.5
+        "weight": 0.58,
+        "count": 5,
+        "avg": 8.3
       },
       {
-        "id": "2000",
-        "name": "2000s",
-        "weight": -0.27,
-        "count": 1,
-        "avg": 4
+        "id": "1980",
+        "name": "1980s",
+        "weight": -0.02,
+        "count": 3,
+        "avg": 6.3
+      },
+      {
+        "id": "1970",
+        "name": "1970s",
+        "weight": -0.03,
+        "count": 6,
+        "avg": 6.3
       },
       {
         "id": "2010",
         "name": "2010s",
-        "weight": -0.28,
-        "count": 1,
-        "avg": 3
+        "weight": -0.06,
+        "count": 4,
+        "avg": 6.3
+      },
+      {
+        "id": "2020",
+        "name": "2020s",
+        "weight": -0.21,
+        "count": 2,
+        "avg": 5.5
       }
     ],
     "topDirectors": [
       {
+        "id": "530876387",
+        "name": "Director 0",
+        "weight": 0.42,
+        "count": 4,
+        "avg": 7.8
+      },
+      {
         "id": "3391003658",
         "name": "David Fincher",
-        "weight": 0.38,
+        "weight": 0.42,
         "count": 2,
         "avg": 9.3
       },
       {
+        "id": "530876393",
+        "name": "Director 6",
+        "weight": 0.32,
+        "count": 2,
+        "avg": 8
+      },
+      {
         "id": "2563462868",
         "name": "Frank Darabont",
-        "weight": 0.27,
+        "weight": 0.28,
         "count": 1,
         "avg": 10
       },
       {
-        "id": "92607633",
-        "name": "Some Director",
-        "weight": -0.27,
-        "count": 1,
-        "avg": 4
-      },
-      {
-        "id": "645044897",
-        "name": "Fright Maker",
-        "weight": -0.28,
-        "count": 1,
-        "avg": 3
+        "id": "530876391",
+        "name": "Director 4",
+        "weight": 0.13,
+        "count": 4,
+        "avg": 6.8
       }
     ],
     "topCast": [
       {
         "id": "2109879513",
         "name": "Morgan Freeman",
-        "weight": 0.4,
+        "weight": 0.43,
         "count": 2,
         "avg": 9.5
       },
       {
         "id": "1783829919",
         "name": "Brad Pitt",
-        "weight": 0.38,
+        "weight": 0.42,
         "count": 2,
         "avg": 9.3
       },
       {
+        "id": "2448113376",
+        "name": "Actor 2",
+        "weight": 0.29,
+        "count": 4,
+        "avg": 7.3
+      },
+      {
         "id": "1315454370",
         "name": "Tim Robbins",
-        "weight": 0.27,
+        "weight": 0.28,
         "count": 1,
         "avg": 10
       },
       {
         "id": "126277728",
         "name": "Edward Norton",
-        "weight": 0.25,
+        "weight": 0.27,
         "count": 1,
         "avg": 9.5
-      },
-      {
-        "id": "600638857",
-        "name": "Comic Actor",
-        "weight": -0.27,
-        "count": 1,
-        "avg": 4
       }
     ],
     "topLanguages": [
       {
         "id": "en",
         "name": "en",
-        "weight": 0.35,
-        "count": 4,
-        "avg": 8.1
+        "weight": 0.1,
+        "count": 16,
+        "avg": 6.6
+      },
+      {
+        "id": "fr",
+        "name": "fr",
+        "weight": 0.02,
+        "count": 11,
+        "avg": 6.5
       },
       {
         "id": "es",
@@ -693,35 +4253,16 @@
         "avg": 3
       }
     ],
-    "recentGenreIds": [
-      296249024,
-      295333195,
-      706042993,
-      842312536
-    ],
     "ready": true
   },
   "insights": [
-    "You score Drama / Crime / Mystery highest — those genres carry the most weight.",
-    "Your ratings lean 1990s and 2000s.",
-    "David Fincher is a strong signal (avg 9.3 across 2 films).",
-    "Lately your watch pattern has been clustering around Drama and Crime.",
-    "Typical runtime you finish: ~119 minutes. Community rating baseline vs you: 7.1/10."
+    "You tend to choose Drama and Crime.",
+    "You tend to pass on Horror and Comedy.",
+    "You score Action / Sci-Fi / Crime highest, whether or not you choose them often.",
+    "Your ratings lean 1990s and 1980s.",
+    "Director 0 is a strong signal (avg 7.8 across 4 films).",
+    "Typical runtime you finish: ~118 minutes. Your average rating: 6.4/10."
   ],
-  "hints": {
-    "genres": [
-      "Drama",
-      "Crime",
-      "Mystery"
-    ],
-    "directors": [
-      "David Fincher",
-      "Frank Darabont"
-    ],
-    "decades": [
-      1990
-    ]
-  },
   "emptyInsights": [
     "Rate a handful of movies you have already seen so Rescore can learn your taste."
   ],
@@ -729,183 +4270,182 @@
     "balanced": [
       {
         "imdbId": "tt0000014",
-        "match": 83.9,
+        "match": 86.5,
+        "interest": 94.6,
+        "predicted": 9.1,
         "reasons": [
           {
-            "label": "Public rating",
-            "detail": "8.8 from 2.4M votes",
+            "label": "Cast",
+            "detail": "Morgan Freeman, Brad Pitt",
             "weight": 1
-          },
-          {
-            "label": "Runtime",
-            "detail": "139 min vs your ~119 min",
-            "weight": 0.69
-          },
-          {
-            "label": "Era",
-            "detail": "1990s",
-            "weight": 0.5
           },
           {
             "label": "Director",
             "detail": "David Fincher",
-            "weight": 0.38
+            "weight": 0.39
+          },
+          {
+            "label": "Predicted rating",
+            "detail": "9.1 against your average 6.4",
+            "weight": 0.36
+          },
+          {
+            "label": "Language",
+            "detail": "FR",
+            "weight": 0.3
           }
         ]
       },
       {
         "imdbId": "tt0000010",
-        "match": 80.7,
+        "match": 69.3,
+        "interest": 83.4,
+        "predicted": 8.3,
         "reasons": [
           {
-            "label": "Runtime",
-            "detail": "130 min vs your ~119 min",
-            "weight": 0.9
+            "label": "Language",
+            "detail": "EN, rarely your pick",
+            "weight": -0.91
           },
           {
-            "label": "Public rating",
-            "detail": "8.1 from 600k votes",
-            "weight": 0.79
+            "label": "Genre",
+            "detail": "Drama, Crime",
+            "weight": 0.51
           },
           {
-            "label": "Era",
-            "detail": "1990s",
-            "weight": 0.5
+            "label": "Cast",
+            "detail": "Morgan Freeman",
+            "weight": 0.43
           },
           {
-            "label": "Genre taste",
-            "detail": "Crime, Drama",
-            "weight": 0.41
+            "label": "Director",
+            "detail": "David Fincher",
+            "weight": 0.39
           }
         ]
       },
       {
         "imdbId": "tt0000012",
-        "match": 69.8,
+        "match": 59.2,
+        "interest": 74.3,
+        "predicted": 8,
         "reasons": [
           {
             "label": "Runtime",
-            "detail": "175 min vs your ~119 min",
-            "weight": -0.45
+            "detail": "175 min, rarely your pick",
+            "weight": -0.23
           },
           {
-            "label": "Public rating",
-            "detail": "7.9 from 120 votes",
-            "weight": 0.31
+            "label": "Predicted rating",
+            "detail": "8.0 against your average 6.4",
+            "weight": 0.22
           },
           {
-            "label": "Watch pattern",
-            "detail": "Balanced against recent watches",
-            "weight": 0.04
+            "label": "Era",
+            "detail": "2020s",
+            "weight": 0.16
           },
           {
-            "label": "Genre taste",
-            "detail": "Action",
-            "weight": 0
-          }
-        ]
-      },
-      {
-        "imdbId": "tt0000003",
-        "match": 69.4,
-        "reasons": [
-          {
-            "label": "Watch pattern",
-            "detail": "Balanced against recent watches",
-            "weight": -0.96
-          },
-          {
-            "label": "Runtime",
-            "detail": "110 min vs your ~119 min",
-            "weight": 0.94
-          },
-          {
-            "label": "Public rating",
-            "detail": "7.0 from 1.2M votes",
-            "weight": 0.33
-          },
-          {
-            "label": "Genre taste",
-            "detail": "Comedy, Romance clashes with your taste",
-            "weight": -0.27
+            "label": "Genre",
+            "detail": "Action, rarely your pick",
+            "weight": -0.08
           }
         ]
       },
       {
         "imdbId": "tt0000013",
-        "match": 69.2,
+        "match": 52.9,
+        "interest": 76.9,
+        "predicted": 6.9,
         "reasons": [
           {
-            "label": "Public rating",
-            "detail": "0.0 from 0 votes",
-            "weight": 0.25
-          },
-          {
-            "label": "Watch pattern",
-            "detail": "Balanced against recent watches",
-            "weight": 0.04
-          },
-          {
-            "label": "Genre taste",
-            "detail": "Limited genre overlap",
-            "weight": 0
-          },
-          {
-            "label": "Era",
-            "detail": "Unknown year",
-            "weight": 0
+            "label": "Predicted rating",
+            "detail": "6.9 against your average 6.4",
+            "weight": 0.07
           }
         ]
       },
       {
-        "imdbId": "tt0000011",
-        "match": 67,
+        "imdbId": "tt0000003",
+        "match": 44.1,
+        "interest": 63.2,
+        "predicted": 7,
         "reasons": [
           {
-            "label": "Runtime",
-            "detail": "92 min vs your ~119 min",
-            "weight": 0.5
+            "label": "Language",
+            "detail": "EN, rarely your pick",
+            "weight": -0.91
           },
           {
-            "label": "Genre taste",
-            "detail": "Horror, Comedy clashes with your taste",
-            "weight": -0.28
+            "label": "Genre",
+            "detail": "Comedy, Romance",
+            "weight": 0.29
+          },
+          {
+            "label": "Predicted rating",
+            "detail": "7.0 against your average 6.4",
+            "weight": 0.08
           },
           {
             "label": "Era",
-            "detail": "2010s",
-            "weight": -0.28
-          },
-          {
-            "label": "Public rating",
-            "detail": "6.5 from 4.5k votes",
-            "weight": 0.14
+            "detail": "2000s, rarely your pick",
+            "weight": -0.04
           }
         ]
       },
       {
         "imdbId": "tt0000005",
-        "match": 60.1,
+        "match": 19.2,
+        "interest": 38,
+        "predicted": 5.1,
         "reasons": [
           {
-            "label": "Watch pattern",
-            "detail": "Balanced against recent watches",
-            "weight": -0.96
+            "label": "Language",
+            "detail": "EN, rarely your pick",
+            "weight": -0.91
+          },
+          {
+            "label": "Genre",
+            "detail": "Horror, rarely your pick",
+            "weight": -0.64
+          },
+          {
+            "label": "Predicted rating",
+            "detail": "5.1 against your average 6.4",
+            "weight": -0.24
+          },
+          {
+            "label": "Era",
+            "detail": "2010s, rarely your pick",
+            "weight": -0.14
+          }
+        ]
+      },
+      {
+        "imdbId": "tt0000011",
+        "match": 18,
+        "interest": 28.4,
+        "predicted": 6.4,
+        "reasons": [
+          {
+            "label": "Genre",
+            "detail": "Horror, Comedy, rarely your pick",
+            "weight": -1.14
+          },
+          {
+            "label": "Language",
+            "detail": "EN, rarely your pick",
+            "weight": -0.91
+          },
+          {
+            "label": "Era",
+            "detail": "2010s, rarely your pick",
+            "weight": -0.14
           },
           {
             "label": "Runtime",
-            "detail": "110 min vs your ~119 min",
-            "weight": 0.94
-          },
-          {
-            "label": "Public rating",
-            "detail": "5.4 from 10k votes",
-            "weight": -0.29
-          },
-          {
-            "label": "Genre taste",
-            "detail": "Horror clashes with your taste",
-            "weight": -0.28
+            "detail": "92 min",
+            "weight": 0.06
           }
         ]
       }
@@ -913,183 +4453,182 @@
     "same": [
       {
         "imdbId": "tt0000014",
-        "match": 84.5,
+        "match": 85.6,
+        "interest": 93.6,
+        "predicted": 9.1,
         "reasons": [
           {
-            "label": "Public rating",
-            "detail": "8.8 from 2.4M votes",
+            "label": "Cast",
+            "detail": "Morgan Freeman, Brad Pitt",
             "weight": 1
           },
           {
-            "label": "Watch pattern",
-            "detail": "Continues your recent streak",
-            "weight": 0.92
+            "label": "Director",
+            "detail": "David Fincher",
+            "weight": 0.39
           },
           {
-            "label": "Runtime",
-            "detail": "139 min vs your ~119 min",
-            "weight": 0.69
+            "label": "Predicted rating",
+            "detail": "9.1 against your average 6.4",
+            "weight": 0.36
           },
           {
-            "label": "Era",
-            "detail": "1990s",
-            "weight": 0.5
+            "label": "Language",
+            "detail": "FR",
+            "weight": 0.3
           }
         ]
       },
       {
         "imdbId": "tt0000010",
-        "match": 81.3,
+        "match": 71.7,
+        "interest": 86.4,
+        "predicted": 8.3,
         "reasons": [
           {
-            "label": "Watch pattern",
-            "detail": "Continues your recent streak",
-            "weight": 1
+            "label": "Language",
+            "detail": "EN, rarely your pick",
+            "weight": -0.91
           },
           {
-            "label": "Runtime",
-            "detail": "130 min vs your ~119 min",
-            "weight": 0.9
+            "label": "Genre",
+            "detail": "Drama, Crime",
+            "weight": 0.51
           },
           {
-            "label": "Public rating",
-            "detail": "8.1 from 600k votes",
-            "weight": 0.79
+            "label": "Cast",
+            "detail": "Morgan Freeman",
+            "weight": 0.43
           },
           {
-            "label": "Era",
-            "detail": "1990s",
-            "weight": 0.5
+            "label": "Director",
+            "detail": "David Fincher",
+            "weight": 0.39
           }
         ]
       },
       {
         "imdbId": "tt0000012",
-        "match": 69.7,
+        "match": 58,
+        "interest": 72.9,
+        "predicted": 8,
         "reasons": [
           {
             "label": "Runtime",
-            "detail": "175 min vs your ~119 min",
-            "weight": -0.45
+            "detail": "175 min, rarely your pick",
+            "weight": -0.23
           },
           {
-            "label": "Public rating",
-            "detail": "7.9 from 120 votes",
-            "weight": 0.31
+            "label": "Predicted rating",
+            "detail": "8.0 against your average 6.4",
+            "weight": 0.22
           },
           {
-            "label": "Watch pattern",
-            "detail": "Continues your recent streak",
-            "weight": -0.15
+            "label": "Era",
+            "detail": "2020s",
+            "weight": 0.16
           },
           {
-            "label": "Genre taste",
-            "detail": "Action",
-            "weight": 0
-          }
-        ]
-      },
-      {
-        "imdbId": "tt0000003",
-        "match": 69.2,
-        "reasons": [
-          {
-            "label": "Watch pattern",
-            "detail": "Continues your recent streak",
-            "weight": -1.15
-          },
-          {
-            "label": "Runtime",
-            "detail": "110 min vs your ~119 min",
-            "weight": 0.94
-          },
-          {
-            "label": "Public rating",
-            "detail": "7.0 from 1.2M votes",
-            "weight": 0.33
-          },
-          {
-            "label": "Genre taste",
-            "detail": "Comedy, Romance clashes with your taste",
-            "weight": -0.27
+            "label": "Your usual",
+            "detail": "A change from what you have been adding",
+            "weight": -0.1
           }
         ]
       },
       {
         "imdbId": "tt0000013",
-        "match": 69.1,
+        "match": 52.9,
+        "interest": 76.9,
+        "predicted": 6.9,
         "reasons": [
           {
-            "label": "Public rating",
-            "detail": "0.0 from 0 votes",
-            "weight": 0.25
-          },
-          {
-            "label": "Watch pattern",
-            "detail": "Continues your recent streak",
-            "weight": -0.15
-          },
-          {
-            "label": "Genre taste",
-            "detail": "Limited genre overlap",
-            "weight": 0
-          },
-          {
-            "label": "Era",
-            "detail": "Unknown year",
-            "weight": 0
+            "label": "Predicted rating",
+            "detail": "6.9 against your average 6.4",
+            "weight": 0.07
           }
         ]
       },
       {
-        "imdbId": "tt0000011",
-        "match": 67.2,
+        "imdbId": "tt0000003",
+        "match": 41.4,
+        "interest": 59.4,
+        "predicted": 7,
         "reasons": [
           {
-            "label": "Runtime",
-            "detail": "92 min vs your ~119 min",
-            "weight": 0.5
+            "label": "Language",
+            "detail": "EN, rarely your pick",
+            "weight": -0.91
           },
           {
-            "label": "Watch pattern",
-            "detail": "Continues your recent streak",
-            "weight": 0.42
+            "label": "Your usual",
+            "detail": "A change from what you have been adding",
+            "weight": -0.35
           },
           {
-            "label": "Genre taste",
-            "detail": "Horror, Comedy clashes with your taste",
-            "weight": -0.28
+            "label": "Genre",
+            "detail": "Comedy, Romance",
+            "weight": 0.29
           },
           {
-            "label": "Era",
-            "detail": "2010s",
-            "weight": -0.28
+            "label": "Skips",
+            "detail": "Unlike what you have been skipping",
+            "weight": 0.18
           }
         ]
       },
       {
         "imdbId": "tt0000005",
-        "match": 60.4,
+        "match": 16.6,
+        "interest": 32.8,
+        "predicted": 5.1,
         "reasons": [
           {
-            "label": "Runtime",
-            "detail": "110 min vs your ~119 min",
-            "weight": 0.94
+            "label": "Language",
+            "detail": "EN, rarely your pick",
+            "weight": -0.91
           },
           {
-            "label": "Watch pattern",
-            "detail": "Continues your recent streak",
-            "weight": -0.58
+            "label": "Genre",
+            "detail": "Horror, rarely your pick",
+            "weight": -0.64
           },
           {
-            "label": "Public rating",
-            "detail": "5.4 from 10k votes",
-            "weight": -0.29
+            "label": "Predicted rating",
+            "detail": "5.1 against your average 6.4",
+            "weight": -0.24
           },
           {
-            "label": "Genre taste",
-            "detail": "Horror clashes with your taste",
-            "weight": -0.28
+            "label": "Era",
+            "detail": "2010s, rarely your pick",
+            "weight": -0.14
+          }
+        ]
+      },
+      {
+        "imdbId": "tt0000011",
+        "match": 14.9,
+        "interest": 23.5,
+        "predicted": 6.4,
+        "reasons": [
+          {
+            "label": "Genre",
+            "detail": "Horror, Comedy, rarely your pick",
+            "weight": -1.14
+          },
+          {
+            "label": "Language",
+            "detail": "EN, rarely your pick",
+            "weight": -0.91
+          },
+          {
+            "label": "Your usual",
+            "detail": "A change from what you have been adding",
+            "weight": -0.26
+          },
+          {
+            "label": "Era",
+            "detail": "2010s, rarely your pick",
+            "weight": -0.14
           }
         ]
       }
@@ -1097,186 +4636,523 @@
     "diverse": [
       {
         "imdbId": "tt0000014",
-        "match": 83.1,
+        "match": 87,
+        "interest": 95.2,
+        "predicted": 9.1,
         "reasons": [
           {
-            "label": "Watch pattern",
-            "detail": "Surprise mix vs recent watches",
-            "weight": -1.13
-          },
-          {
-            "label": "Public rating",
-            "detail": "8.8 from 2.4M votes",
+            "label": "Cast",
+            "detail": "Morgan Freeman, Brad Pitt",
             "weight": 1
           },
           {
-            "label": "Runtime",
-            "detail": "139 min vs your ~119 min",
-            "weight": 0.69
+            "label": "Director",
+            "detail": "David Fincher",
+            "weight": 0.39
           },
           {
-            "label": "Era",
-            "detail": "1990s",
-            "weight": 0.5
+            "label": "Predicted rating",
+            "detail": "9.1 against your average 6.4",
+            "weight": 0.36
+          },
+          {
+            "label": "Language",
+            "detail": "FR",
+            "weight": 0.3
           }
         ]
       },
       {
         "imdbId": "tt0000010",
-        "match": 80.1,
+        "match": 62.8,
+        "interest": 75.6,
+        "predicted": 8.3,
         "reasons": [
           {
-            "label": "Runtime",
-            "detail": "130 min vs your ~119 min",
-            "weight": 0.9
+            "label": "Language",
+            "detail": "EN, rarely your pick",
+            "weight": -0.91
           },
           {
-            "label": "Public rating",
-            "detail": "8.1 from 600k votes",
-            "weight": 0.79
+            "label": "Genre",
+            "detail": "Drama, Crime",
+            "weight": 0.51
           },
           {
-            "label": "Watch pattern",
-            "detail": "Surprise mix vs recent watches",
-            "weight": -0.7
+            "label": "Cast",
+            "detail": "Morgan Freeman",
+            "weight": 0.43
           },
           {
-            "label": "Era",
-            "detail": "1990s",
-            "weight": 0.5
+            "label": "Director",
+            "detail": "David Fincher",
+            "weight": 0.39
           }
         ]
       },
       {
         "imdbId": "tt0000012",
-        "match": 69.9,
+        "match": 61.1,
+        "interest": 76.8,
+        "predicted": 8,
         "reasons": [
           {
             "label": "Runtime",
-            "detail": "175 min vs your ~119 min",
-            "weight": -0.45
+            "detail": "175 min, rarely your pick",
+            "weight": -0.23
           },
           {
-            "label": "Public rating",
-            "detail": "7.9 from 120 votes",
-            "weight": 0.31
+            "label": "Predicted rating",
+            "detail": "8.0 against your average 6.4",
+            "weight": 0.22
           },
           {
-            "label": "Watch pattern",
-            "detail": "Surprise mix vs recent watches",
-            "weight": 0.25
+            "label": "Era",
+            "detail": "2020s",
+            "weight": 0.16
           },
           {
-            "label": "Genre taste",
-            "detail": "Action",
-            "weight": 0
-          }
-        ]
-      },
-      {
-        "imdbId": "tt0000003",
-        "match": 69.5,
-        "reasons": [
-          {
-            "label": "Runtime",
-            "detail": "110 min vs your ~119 min",
-            "weight": 0.94
-          },
-          {
-            "label": "Watch pattern",
-            "detail": "Surprise mix vs recent watches",
-            "weight": -0.75
-          },
-          {
-            "label": "Public rating",
-            "detail": "7.0 from 1.2M votes",
-            "weight": 0.33
-          },
-          {
-            "label": "Genre taste",
-            "detail": "Comedy, Romance clashes with your taste",
-            "weight": -0.27
+            "label": "Your usual",
+            "detail": "A change from what you have been adding",
+            "weight": 0.1
           }
         ]
       },
       {
         "imdbId": "tt0000013",
-        "match": 69.3,
+        "match": 52.9,
+        "interest": 76.9,
+        "predicted": 6.9,
         "reasons": [
           {
-            "label": "Public rating",
-            "detail": "0.0 from 0 votes",
-            "weight": 0.25
+            "label": "Predicted rating",
+            "detail": "6.9 against your average 6.4",
+            "weight": 0.07
+          }
+        ]
+      },
+      {
+        "imdbId": "tt0000003",
+        "match": 52,
+        "interest": 74.5,
+        "predicted": 7,
+        "reasons": [
+          {
+            "label": "Language",
+            "detail": "EN, rarely your pick",
+            "weight": -0.91
           },
           {
-            "label": "Watch pattern",
-            "detail": "Surprise mix vs recent watches",
-            "weight": 0.25
+            "label": "Your usual",
+            "detail": "A change from what you have been adding",
+            "weight": 0.35
           },
           {
-            "label": "Genre taste",
-            "detail": "Limited genre overlap",
-            "weight": 0
+            "label": "Genre",
+            "detail": "Comedy, Romance",
+            "weight": 0.29
           },
           {
-            "label": "Era",
-            "detail": "Unknown year",
-            "weight": 0
+            "label": "Skips",
+            "detail": "Unlike what you have been skipping",
+            "weight": 0.18
           }
         ]
       },
       {
         "imdbId": "tt0000011",
-        "match": 66.7,
+        "match": 21.7,
+        "interest": 34.2,
+        "predicted": 6.4,
         "reasons": [
           {
-            "label": "Runtime",
-            "detail": "92 min vs your ~119 min",
-            "weight": 0.5
+            "label": "Genre",
+            "detail": "Horror, Comedy, rarely your pick",
+            "weight": -1.14
           },
           {
-            "label": "Watch pattern",
-            "detail": "Surprise mix vs recent watches",
-            "weight": -0.43
+            "label": "Language",
+            "detail": "EN, rarely your pick",
+            "weight": -0.91
           },
           {
-            "label": "Genre taste",
-            "detail": "Horror, Comedy clashes with your taste",
-            "weight": -0.28
+            "label": "Your usual",
+            "detail": "A change from what you have been adding",
+            "weight": 0.26
           },
           {
             "label": "Era",
-            "detail": "2010s",
-            "weight": -0.28
+            "detail": "2010s, rarely your pick",
+            "weight": -0.14
           }
         ]
       },
       {
         "imdbId": "tt0000005",
-        "match": 59.8,
+        "match": 19.9,
+        "interest": 39.3,
+        "predicted": 5.1,
         "reasons": [
           {
-            "label": "Watch pattern",
-            "detail": "Surprise mix vs recent watches",
-            "weight": -1.43
+            "label": "Language",
+            "detail": "EN, rarely your pick",
+            "weight": -0.91
           },
           {
-            "label": "Runtime",
-            "detail": "110 min vs your ~119 min",
-            "weight": 0.94
+            "label": "Genre",
+            "detail": "Horror, rarely your pick",
+            "weight": -0.64
           },
           {
-            "label": "Public rating",
-            "detail": "5.4 from 10k votes",
-            "weight": -0.29
+            "label": "Predicted rating",
+            "detail": "5.1 against your average 6.4",
+            "weight": -0.24
           },
           {
-            "label": "Genre taste",
-            "detail": "Horror clashes with your taste",
-            "weight": -0.28
+            "label": "Era",
+            "detail": "2010s, rarely your pick",
+            "weight": -0.14
           }
         ]
       }
     ]
-  }
+  },
+  "best": [
+    {
+      "imdbId": "tt0000014",
+      "match": 86.5,
+      "interest": 94.6,
+      "predicted": 9.1,
+      "reasons": [
+        {
+          "label": "Cast",
+          "detail": "Morgan Freeman, Brad Pitt",
+          "weight": 1
+        },
+        {
+          "label": "Director",
+          "detail": "David Fincher",
+          "weight": 0.39
+        },
+        {
+          "label": "Predicted rating",
+          "detail": "9.1 against your average 6.4",
+          "weight": 0.36
+        },
+        {
+          "label": "Language",
+          "detail": "FR",
+          "weight": 0.3
+        }
+      ]
+    },
+    {
+      "imdbId": "tt0000514",
+      "match": 80.1,
+      "interest": 87.9,
+      "predicted": 9.1,
+      "reasons": [
+        {
+          "label": "Predicted rating",
+          "detail": "9.1 against your average 6.4",
+          "weight": 0.35
+        },
+        {
+          "label": "Language",
+          "detail": "KO",
+          "weight": 0.33
+        },
+        {
+          "label": "Genre",
+          "detail": "Drama, Crime",
+          "weight": 0.24
+        },
+        {
+          "label": "Cast",
+          "detail": "Actor 7, Actor 4",
+          "weight": 0.12
+        }
+      ]
+    },
+    {
+      "imdbId": "tt0000507",
+      "match": 78.5,
+      "interest": 85.5,
+      "predicted": 9.2,
+      "reasons": [
+        {
+          "label": "Predicted rating",
+          "detail": "9.2 against your average 6.4",
+          "weight": 0.36
+        },
+        {
+          "label": "Language",
+          "detail": "FR",
+          "weight": 0.3
+        },
+        {
+          "label": "Cast",
+          "detail": "Actor 8, Actor 2",
+          "weight": 0.22
+        },
+        {
+          "label": "Era",
+          "detail": "2010s, rarely your pick",
+          "weight": -0.14
+        }
+      ]
+    },
+    {
+      "imdbId": "tt0000535",
+      "match": 77.6,
+      "interest": 88.3,
+      "predicted": 8.8,
+      "reasons": [
+        {
+          "label": "Predicted rating",
+          "detail": "8.8 against your average 6.4",
+          "weight": 0.32
+        },
+        {
+          "label": "Language",
+          "detail": "FR",
+          "weight": 0.3
+        },
+        {
+          "label": "Genre",
+          "detail": "Drama, Romance",
+          "weight": 0.21
+        },
+        {
+          "label": "Cast",
+          "detail": "Actor 8, Actor 0",
+          "weight": 0.11
+        }
+      ]
+    },
+    {
+      "imdbId": "tt0000542",
+      "match": 77,
+      "interest": 89.3,
+      "predicted": 8.6,
+      "reasons": [
+        {
+          "label": "Language",
+          "detail": "KO",
+          "weight": 0.33
+        },
+        {
+          "label": "Predicted rating",
+          "detail": "8.6 against your average 6.4",
+          "weight": 0.3
+        },
+        {
+          "label": "Cast",
+          "detail": "Actor 7, Actor 2",
+          "weight": 0.25
+        },
+        {
+          "label": "Era",
+          "detail": "2020s",
+          "weight": 0.16
+        }
+      ]
+    },
+    {
+      "imdbId": "tt0000010",
+      "match": 69.3,
+      "interest": 83.4,
+      "predicted": 8.3,
+      "reasons": [
+        {
+          "label": "Language",
+          "detail": "EN, rarely your pick",
+          "weight": -0.91
+        },
+        {
+          "label": "Genre",
+          "detail": "Drama, Crime",
+          "weight": 0.51
+        },
+        {
+          "label": "Cast",
+          "detail": "Morgan Freeman",
+          "weight": 0.43
+        },
+        {
+          "label": "Director",
+          "detail": "David Fincher",
+          "weight": 0.39
+        }
+      ]
+    },
+    {
+      "imdbId": "tt0000506",
+      "match": 68.4,
+      "interest": 81.6,
+      "predicted": 8.4,
+      "reasons": [
+        {
+          "label": "Language",
+          "detail": "KO",
+          "weight": 0.33
+        },
+        {
+          "label": "Predicted rating",
+          "detail": "8.4 against your average 6.4",
+          "weight": 0.27
+        },
+        {
+          "label": "Cast",
+          "detail": "Actor 7, Actor 1",
+          "weight": 0.25
+        },
+        {
+          "label": "Runtime",
+          "detail": "158 min, rarely your pick",
+          "weight": -0.17
+        }
+      ]
+    },
+    {
+      "imdbId": "tt0000527",
+      "match": 68.1,
+      "interest": 84.8,
+      "predicted": 8,
+      "reasons": [
+        {
+          "label": "Language",
+          "detail": "FR",
+          "weight": 0.3
+        },
+        {
+          "label": "Cast",
+          "detail": "Actor 8, Actor 2",
+          "weight": 0.22
+        },
+        {
+          "label": "Predicted rating",
+          "detail": "8.0 against your average 6.4",
+          "weight": 0.22
+        },
+        {
+          "label": "Runtime",
+          "detail": "161 min, rarely your pick",
+          "weight": -0.18
+        }
+      ]
+    },
+    {
+      "imdbId": "tt0000556",
+      "match": 67.5,
+      "interest": 80.1,
+      "predicted": 8.4,
+      "reasons": [
+        {
+          "label": "Cast",
+          "detail": "Actor 5, Actor 1",
+          "weight": 1.17
+        },
+        {
+          "label": "Language",
+          "detail": "EN, rarely your pick",
+          "weight": -0.91
+        },
+        {
+          "label": "Predicted rating",
+          "detail": "8.4 against your average 6.4",
+          "weight": 0.27
+        },
+        {
+          "label": "Genre",
+          "detail": "Comedy, rarely your pick",
+          "weight": -0.13
+        }
+      ]
+    },
+    {
+      "imdbId": "tt0000528",
+      "match": 65.7,
+      "interest": 73.6,
+      "predicted": 8.9,
+      "reasons": [
+        {
+          "label": "Cast",
+          "detail": "Actor 5, Actor 3",
+          "weight": 1.67
+        },
+        {
+          "label": "Language",
+          "detail": "EN, rarely your pick",
+          "weight": -0.91
+        },
+        {
+          "label": "Genre",
+          "detail": "Horror, Thriller, rarely your pick",
+          "weight": -0.75
+        },
+        {
+          "label": "Predicted rating",
+          "detail": "8.9 against your average 6.4",
+          "weight": 0.33
+        }
+      ]
+    },
+    {
+      "imdbId": "tt0000520",
+      "match": 65.7,
+      "interest": 80.2,
+      "predicted": 8.2,
+      "reasons": [
+        {
+          "label": "Cast",
+          "detail": "Actor 5, Actor 0",
+          "weight": 1.05
+        },
+        {
+          "label": "Language",
+          "detail": "EN, rarely your pick",
+          "weight": -0.91
+        },
+        {
+          "label": "Predicted rating",
+          "detail": "8.2 against your average 6.4",
+          "weight": 0.24
+        },
+        {
+          "label": "Genre",
+          "detail": "Drama, Romance",
+          "weight": 0.21
+        }
+      ]
+    },
+    {
+      "imdbId": "tt0000534",
+      "match": 65.1,
+      "interest": 82,
+      "predicted": 7.9,
+      "reasons": [
+        {
+          "label": "Language",
+          "detail": "KO",
+          "weight": 0.33
+        },
+        {
+          "label": "Genre",
+          "detail": "Drama, Crime",
+          "weight": 0.24
+        },
+        {
+          "label": "Predicted rating",
+          "detail": "7.9 against your average 6.4",
+          "weight": 0.21
+        },
+        {
+          "label": "Runtime",
+          "detail": "162 min, rarely your pick",
+          "weight": -0.18
+        }
+      ]
+    }
+  ]
 }

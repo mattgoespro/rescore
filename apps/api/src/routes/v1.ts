@@ -11,7 +11,7 @@ import { emit } from "../log/write.js";
 import { syncDataset } from "../services/dataset.js";
 import type { RatingsStore } from "../services/ratings-store.js";
 import { mediaHandler } from "./media.js";
-import { forYouHandler } from "./for-you.js";
+import { forYouHandler, titlePoolHandler } from "./for-you.js";
 import { queryList } from "./query-list.js";
 import { publishSyncChange } from "./sync.js";
 import { certificationKey } from "../catalog/schema.js";
@@ -20,6 +20,7 @@ import {
   fillTitles,
   isPosterEnrichmentRunning,
 } from "../services/tmdb-posters.js";
+import { TitleNotFoundError, titleReviews } from "../services/tmdb-reviews.js";
 
 const titleId = z
   .string()
@@ -144,6 +145,8 @@ const libraryBody = z
     note: z.string().trim().max(2000).nullable().optional(),
     /** When the user made the edit; an older edit than the catalogue's gets 409. */
     editedAt: z.string().datetime().optional(),
+    /** Set when a removal is undone, to keep the date; the catalogue dates other additions. */
+    watchlistedAt: z.string().datetime().optional(),
   })
   .strict()
   .refine(
@@ -165,8 +168,21 @@ export function v1Router(db: CatalogDatabase, ratings: RatingsStore): Router {
     if (!title) return res.status(404).json({ error: "Title not found" });
     return res.json({ data: title });
   });
+  router.get("/titles/:id/reviews", async (req, res) => {
+    const id = titleId.parse(req.params.id);
+    try {
+      return res.json({ data: await titleReviews(db, id) });
+    } catch (error) {
+      if (error instanceof TitleNotFoundError)
+        return res.status(404).json({ error: "Title not found" });
+      return res.status(502).json({
+        error: `TMDb reviews are unavailable. ${error instanceof Error ? error.message : String(error)}`,
+      });
+    }
+  });
   router.get("/facets", (_req, res) => res.json(db.facets()));
   router.get("/for-you", forYouHandler(db));
+  router.get("/for-you/pool", titlePoolHandler(db));
   router.get("/media", mediaHandler);
 
   router.post("/catalog/rebuild", (req, res) => {
@@ -301,6 +317,7 @@ function toLibraryArgs(
   string | null,
   string | undefined,
   string | undefined,
+  string | undefined,
 ] {
   return [
     body.status,
@@ -308,5 +325,6 @@ function toLibraryArgs(
     body.note ?? null,
     body.ratedAt,
     body.editedAt,
+    body.watchlistedAt,
   ];
 }

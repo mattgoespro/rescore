@@ -24,7 +24,9 @@ import app.rescore.sync.SyncWorker
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import okhttp3.Interceptor
+import okhttp3.Cache
 import okhttp3.OkHttpClient
+import java.io.File
 
 /** Everything the screens share, built once per process. */
 class AppContainer(context: Context) {
@@ -68,7 +70,14 @@ class AppContainer(context: Context) {
         sync.setPreference("rankingMode", mode.wire)
     }
 
-    val repository: Repository = Repository(http, shared, sync, { settings.settings.first().connection }, scope)
+    val repository: Repository = Repository(
+        http,
+        Cache(File(context.cacheDir, "title-pool"), 32L * 1024 * 1024),
+        shared,
+        sync,
+        { settings.settings.first().connection },
+        scope,
+    )
 
     init {
         scope.launch {

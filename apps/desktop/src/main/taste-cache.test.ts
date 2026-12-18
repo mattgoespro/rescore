@@ -111,13 +111,3 @@ function rated(imdbId: string, rating: number): LibraryEntry {
     updatedAt: "2026-10-04T00:00:00.000Z",
   };
 }
-
-test("recent genre preferences use imported rating dates ahead of import timestamps", () => {
-  const rows = Array.from({ length: 13 }, (_, index) => ({
-    ...rated(`tt${index}`, 8),
-    genreIds: [index],
-    ratedAt: `${index === 0 ? "2000" : "2024"}-01-${String(index + 1).padStart(2, "0")}T00:00:00.000Z`,
-    updatedAt: "2026-10-13T00:00:00.000Z",
-  }));
-  assert.ok(!buildProfile(rows, []).recentGenreIds.includes(0));
-});

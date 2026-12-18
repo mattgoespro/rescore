@@ -98,7 +98,8 @@ export interface LibraryEntry {
   status: WatchStatus;
   rating?: number;
   ratedAt?: string;
-  watchedAt?: string;
+  /** When it joined the watchlist; kept once it is watched. */
+  watchlistedAt?: string;
   updatedAt: string;
 }
 

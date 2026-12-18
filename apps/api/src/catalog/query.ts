@@ -446,6 +446,7 @@ export function libraryEntriesFromWrites(
     updated_at: string;
     revision: number;
     edited_at: string | null;
+    watchlisted_at: string | null;
   }>,
 ): LibraryEntryDto[] {
   if (!rows.length) return [];
@@ -470,6 +471,7 @@ export function libraryEntriesFromWrites(
         updatedAt: row.updated_at,
         revision: row.revision,
         editedAt: row.edited_at ?? row.updated_at,
+        watchlistedAt: row.watchlisted_at,
       },
     ];
   });
@@ -481,7 +483,7 @@ export function libraryEntriesFromWrites(
  * every title probing for an entry.
  */
 export function libraryListSql(status?: LibraryStatus): string {
-  return `SELECT l.status,l.personal_rating,l.rated_at,l.note,l.updated_at AS library_updated_at,l.revision AS library_revision,l.edited_at AS library_edited_at,t.* FROM library_entries l CROSS JOIN titles t ON t.id=l.title_id ${status ? "WHERE l.status=?" : ""} ORDER BY l.updated_at DESC, l.title_id`;
+  return `SELECT l.status,l.personal_rating,l.rated_at,l.note,l.updated_at AS library_updated_at,l.revision AS library_revision,l.edited_at AS library_edited_at,l.watchlisted_at AS library_watchlisted_at,t.* FROM library_entries l CROSS JOIN titles t ON t.id=l.title_id ${status ? "WHERE l.status=?" : ""} ORDER BY l.updated_at DESC, l.title_id`;
 }
 
 export function listLibrary(
@@ -499,6 +501,7 @@ export function listLibrary(
       library_updated_at: string;
       library_revision: number;
       library_edited_at: string | null;
+      library_watchlisted_at: string | null;
     }
   >;
   const titles = hydrateTitles(db, rows);
@@ -511,19 +514,20 @@ export function listLibrary(
     updatedAt: row.library_updated_at,
     revision: row.library_revision,
     editedAt: row.library_edited_at ?? row.library_updated_at,
+    watchlistedAt: row.library_watchlisted_at,
   }));
 }
 
 /** Votes a candidate needs before its IMDb rating means much. */
-const FOR_YOU_VOTE_FLOOR = 5000;
+export const FOR_YOU_VOTE_FLOOR = 5000;
 /** A director's lesser-known work counts from here. */
 const FOR_YOU_DIRECTOR_VOTE_FLOOR = 1000;
 
 /**
  * Candidates for taste ranking, from up to three pools: the most-voted
  * titles, the best-rated titles in the user's top genres and decades, and
- * titles by their top directors. The desktop scores the union, so a taste
- * outside the mainstream still has titles to surface.
+ * titles by their top directors. Apps from before the title pool
+ * (title-pool.ts) still ask for these.
  */
 export function listForYouCandidates(
   db: Database.Database,

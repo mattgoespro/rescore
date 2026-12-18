@@ -18,14 +18,18 @@ enum class WatchStatus(val wire: String, val label: String) {
 
 enum class TitleKind(val wire: String, val label: String, val singular: String) {
     MOVIE("movie", "Movies", "Movie"),
-    TV("tv", "TV Series", "TV Series"),
-    MINISERIES("miniseries", "Mini-Series", "Mini-Series"),
+    TV("tv", "TV series", "TV Series"),
+    MINISERIES("miniseries", "Mini-series", "Mini-Series"),
 }
 
 enum class RankingMode(val wire: String, val label: String) {
-    BALANCED("balanced", "Balanced: taste plus a little recent context"),
-    SAME("same", "More of the same: lean into your current streak"),
-    DIVERSE("diverse", "Surprise me: downrank genres you just watched");
+    BALANCED("balanced", "Balanced: what you would pick and enjoy"),
+    SAME("same", "More like this: lean towards genres you add most, lately above all"),
+    DIVERSE("diverse", "Surprise me: lean towards genres you seldom add");
+
+    /** "Surprise me", and what it does. */
+    val title: String get() = label.substringBefore(": ")
+    val description: String get() = label.substringAfter(": ").replaceFirstChar(Char::uppercase)
 
     companion object {
         fun from(wire: String?): RankingMode = entries.firstOrNull { it.wire == wire } ?: BALANCED
@@ -66,6 +70,8 @@ data class LibraryEntry(
     val rating: Double? = null,
     val ratedAt: String? = null,
     val updatedAt: String,
+    /** When it joined the watchlist; kept once it is watched. */
+    val watchlistedAt: String? = null,
 )
 
 data class RankReason(val label: String, val detail: String, val weight: Double)
@@ -74,6 +80,10 @@ data class RankedMovie(
     val movie: MovieSummary,
     val match: Double = 0.0,
     val reasons: List<RankReason> = emptyList(),
+    /** The chance the user would choose it, in percent; null until scored. */
+    val interest: Double? = null,
+    /** The rating the user would give it, out of 10; null until scored. */
+    val predicted: Double? = null,
 )
 
 /** The desktop's name hash, so ids agree across both apps. */
@@ -155,6 +165,7 @@ fun libraryEntryFromDto(row: LibraryEntryDto): LibraryEntry = LibraryEntry(
     rating = row.personalRating,
     ratedAt = row.ratedAt,
     updatedAt = row.updatedAt,
+    watchlistedAt = row.watchlistedAt,
 )
 
 private fun ratingTenths(value: Double): Long = Math.round(value * 10)

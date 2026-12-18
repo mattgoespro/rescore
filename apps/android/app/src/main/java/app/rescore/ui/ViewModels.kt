@@ -19,7 +19,16 @@ import app.rescore.domain.RankedMovie
 import app.rescore.domain.RankingMode
 import app.rescore.data.ForYouResult
 import app.rescore.domain.WatchStatus
+import app.rescore.domain.SavedSearch
+import app.rescore.domain.defaultShelfSort
+import app.rescore.domain.upsert
+import app.rescore.domain.visibleResults
+import app.rescore.generated.SharedTables
+import app.rescore.generated.TitleReviews
+import java.time.Instant
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -72,6 +81,10 @@ data class DiscoverState(
     val canLoadMore: Boolean = false,
     val error: String = "",
     val searched: Boolean = false,
+    /** Counts first pages received, so the screen can start each new search at the top. */
+    val searches: Int = 0,
+    /** Titles a search by name found outside the filters, when none inside them matched. */
+    val beyond: List<RankedMovie> = emptyList(),
 )
 
 class DiscoverViewModel(private val app: AppContainer) : ViewModel() {
@@ -111,6 +124,38 @@ class DiscoverViewModel(private val app: AppContainer) : ViewModel() {
 
     fun reset() = update(DiscoverFilters.defaults())
 
+    /** Searches the user starred, newest first. */
+    val savedSearches: StateFlow<List<SavedSearch>> = app.settings.savedSearches
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Results as a poster grid rather than a list. */
+    val grid: StateFlow<Boolean> = app.settings.discoverGrid.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun setGrid(grid: Boolean) {
+        viewModelScope.launch { app.settings.setDiscoverGrid(grid) }
+    }
+
+    fun save() {
+        val filters = _state.value.filters
+        viewModelScope.launch { app.settings.updateSavedSearches { it.upsert(filters, Instant.now().toString()) } }
+    }
+
+    fun forget(search: SavedSearch) {
+        viewModelScope.launch { app.settings.updateSavedSearches { list -> list.filter { it.id != search.id } } }
+    }
+
+    /** Puts a forgotten search back where it was. */
+    fun restore(search: SavedSearch, index: Int) {
+        viewModelScope.launch {
+            app.settings.updateSavedSearches { list ->
+                if (list.any { it.id == search.id }) list
+                else list.toMutableList().apply { add(index.coerceIn(0, size), search) }.take(SharedTables.SEARCH_HISTORY_LIMIT)
+            }
+        }
+    }
+
+    fun apply(search: SavedSearch) = update(search.filters)
+
     fun search(delayMs: Long = 0) {
         val ticket = ++generation
         job?.cancel()
@@ -118,17 +163,29 @@ class DiscoverViewModel(private val app: AppContainer) : ViewModel() {
             if (delayMs > 0) delay(delayMs)
             // The screen asks for pairing itself; no request, no second message.
             if (!app.repository.connection.value.configured) {
-                _state.update { it.copy(results = emptyList(), loading = false, error = "", searched = false) }
+                _state.update { it.copy(results = emptyList(), beyond = emptyList(), loading = false, error = "", searched = false) }
                 return@launch
             }
             _state.update { it.copy(loading = true, error = "") }
             try {
                 val mode = app.rankingMode.first()
-                val page = app.repository.discover(_state.value.filters, null, mode)
+                val filters = _state.value.filters
+                val page = app.repository.discover(filters, null, mode)
+                // A title searched for by name should turn up even when a filter hides it.
+                val missed = filters.query.isNotBlank() &&
+                    visibleResults(page.results, app.repository.library.value, filters).isEmpty()
+                val beyond = if (missed) app.repository.searchTitles(filters.query, mode) else emptyList()
                 if (ticket != generation) return@launch
                 cursor = page.nextCursor
                 _state.update {
-                    it.copy(results = page.results, canLoadMore = page.canLoadMore, loading = false, searched = true)
+                    it.copy(
+                        results = page.results,
+                        beyond = beyond,
+                        canLoadMore = page.canLoadMore,
+                        loading = false,
+                        searched = true,
+                        searches = it.searches + 1,
+                    )
                 }
                 fill(ticket)
             } catch (error: Throwable) {
@@ -167,10 +224,10 @@ class DiscoverViewModel(private val app: AppContainer) : ViewModel() {
     }
 
     private suspend fun fill(ticket: Int) {
-        val ids = needsMedia(_state.value.results)
+        val ids = needsMedia(_state.value.run { results + beyond })
         if (ids.isEmpty()) return
         val fills = runCatching { app.repository.fillMedia(ids) }.getOrDefault(emptyList())
-        if (ticket == generation) _state.update { it.copy(results = it.results.withMedia(fills)) }
+        if (ticket == generation) _state.update { it.copy(results = it.results.withMedia(fills), beyond = it.beyond.withMedia(fills)) }
     }
 }
 
@@ -184,6 +241,13 @@ class ForYouViewModel(private val app: AppContainer) : ViewModel() {
     private val _state = MutableStateFlow(ForYouState())
     val state: StateFlow<ForYouState> = _state.asStateFlow()
     private var generation = 0
+
+    /** The ranking mode both apps share. */
+    val rankingMode: StateFlow<RankingMode> = app.rankingMode.stateIn(viewModelScope, SharingStarted.Eagerly, RankingMode.BALANCED)
+
+    fun setRankingMode(mode: RankingMode) {
+        viewModelScope.launch { app.chooseRankingMode(mode) }
+    }
 
     init {
         viewModelScope.launch {
@@ -238,6 +302,36 @@ fun AppContainer.syncStatus(): kotlinx.coroutines.flow.Flow<SyncStatus> =
 
 class LibraryViewModel(private val app: AppContainer) : ViewModel() {
     val library: StateFlow<Map<String, LibraryEntry>> = app.repository.library
+
+    /** Each shelf's order. */
+    val sorts: Map<WatchStatus, StateFlow<String>> = WatchStatus.entries.associateWith { status ->
+        app.settings.shelfSort(status).stateIn(viewModelScope, SharingStarted.Eagerly, defaultShelfSort(status))
+    }
+
+    fun setSort(status: WatchStatus, sort: String) {
+        viewModelScope.launch { app.settings.setShelfSort(status, sort) }
+    }
+
+    /** The shelves as poster grids rather than lists. */
+    val grid: StateFlow<Boolean> = app.settings.libraryGrid.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun setGrid(grid: Boolean) {
+        viewModelScope.launch { app.settings.setLibraryGrid(grid) }
+    }
+
+    /** Each title's taste match in the current ranking mode, for the best-match order. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val matches: StateFlow<Map<String, Double>> = combine(app.repository.library, app.rankingMode) { library, mode -> library to mode }
+        .mapLatest { (library, mode) -> runCatching { app.repository.matches(library.values, mode) }.getOrDefault(emptyMap()) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    fun remove(entry: LibraryEntry) {
+        viewModelScope.launch { app.repository.remove(entry.movie.imdbId) }
+    }
+
+    fun restore(entry: LibraryEntry) {
+        viewModelScope.launch { app.repository.restore(entry) }
+    }
     private val _loading = MutableStateFlow(false)
     val loading: StateFlow<Boolean> = _loading.asStateFlow()
     private val _error = MutableStateFlow("")
@@ -270,6 +364,9 @@ data class TitleState(
     val loading: Boolean = true,
     val busy: Boolean = false,
     val error: String = "",
+    /** What TMDb users say; null while loading or after [reviewsError]. */
+    val reviews: TitleReviews? = null,
+    val reviewsError: String = "",
 )
 
 /**
@@ -283,6 +380,7 @@ class TitleViewModel(private val app: AppContainer) : ViewModel() {
     val entry: StateFlow<LibraryEntry?> = combine(app.repository.library, imdbId) { library, id -> library[id] }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
     private var loading: Job? = null
+    private var reviewing: Job? = null
 
     /** Shows [id], loading it unless it is already the title on show. */
     fun show(id: String) {
@@ -291,6 +389,7 @@ class TitleViewModel(private val app: AppContainer) : ViewModel() {
         imdbId.value = key
         _state.value = TitleState()
         load()
+        loadReviews()
     }
 
     fun load() {
@@ -312,6 +411,24 @@ class TitleViewModel(private val app: AppContainer) : ViewModel() {
                 if (error is kotlinx.coroutines.CancellationException) throw error
                 if (imdbId.value == id)
                     _state.update { it.copy(loading = false, error = error.text("Could not load this title.")) }
+            }
+        }
+    }
+
+    /** Reviews load apart from the title, which shows without waiting for TMDb. */
+    fun loadReviews() {
+        val id = imdbId.value
+        if (id.isEmpty()) return
+        reviewing?.cancel()
+        reviewing = viewModelScope.launch {
+            _state.update { it.copy(reviews = null, reviewsError = "") }
+            try {
+                val reviews = app.repository.reviews(id)
+                if (imdbId.value == id) _state.update { it.copy(reviews = reviews) }
+            } catch (error: Throwable) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                if (imdbId.value == id)
+                    _state.update { it.copy(reviewsError = error.text("TMDb reviews could not be loaded.")) }
             }
         }
     }
@@ -342,6 +459,8 @@ class TitleViewModel(private val app: AppContainer) : ViewModel() {
     fun rate(movie: MovieSummary, rating: Int) = write { app.repository.save(movie, WatchStatus.WATCHED, rating.toDouble()) }
 
     fun remove() = write { app.repository.remove(imdbId.value) }
+
+    fun restore(entry: LibraryEntry) = write { app.repository.restore(entry) }
 }
 
 data class SettingsState(
@@ -356,6 +475,7 @@ data class SettingsState(
 class SettingsViewModel(private val app: AppContainer) : ViewModel() {
     val settings: StateFlow<AppSettings> = app.settings.settings
         .stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
+    val library: StateFlow<Map<String, LibraryEntry>> = app.repository.library
     val sync: StateFlow<SyncStatus> = app.syncStatus().stateIn(viewModelScope, SharingStarted.Eagerly, SyncStatus())
 
     fun syncNow() {
@@ -391,7 +511,7 @@ class SettingsViewModel(private val app: AppContainer) : ViewModel() {
         viewModelScope.launch { app.settings.setConnection(url, key) }
     }
 
-    /** The ranking mode both apps share, for the radio buttons. */
+    /** The ranking mode both apps share. */
     val rankingMode: StateFlow<RankingMode> = app.rankingMode
         .stateIn(viewModelScope, SharingStarted.Eagerly, RankingMode.BALANCED)
 
@@ -401,6 +521,27 @@ class SettingsViewModel(private val app: AppContainer) : ViewModel() {
 
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch { app.settings.setThemeMode(mode) }
+    }
+
+    fun setAccentColor(hex: String) {
+        viewModelScope.launch { app.settings.setAccentColor(hex) }
+    }
+
+    /** Writes the library to a file the user chose; [done] hears how it went. */
+    fun exportLibrary(resolver: ContentResolver, uri: Uri, done: (String) -> Unit) {
+        viewModelScope.launch {
+            val message = try {
+                val text = app.repository.exportJson(Instant.now().toString())
+                withContext(Dispatchers.IO) {
+                    resolver.openOutputStream(uri, "wt")?.bufferedWriter()?.use { it.write(text) }
+                } ?: throw IllegalStateException("Could not open that file.")
+                "Library exported."
+            } catch (error: Throwable) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                error.text("Could not export the library.")
+            }
+            done(message)
+        }
     }
 
     fun importCsv(resolver: ContentResolver, uri: Uri) {

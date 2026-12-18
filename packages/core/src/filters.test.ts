@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { defaultFilters, SORT_OPTIONS } from "./filters.js";
+import {
+  defaultFilters,
+  SORT_OPTIONS,
+  YEAR_PRESETS,
+  yearPresetRange,
+} from "./filters.js";
 import { isLanguageCode } from "./languages.js";
 
 test("default discover filters do not advertise catalogue fields IMDb dumps lack", () => {
@@ -29,4 +34,13 @@ test("changing language exclusions does not change another default filter instan
   const filters = defaultFilters();
   filters.excludeLanguages.length = 0;
   assert.equal(defaultFilters().excludeLanguages.length, 68);
+});
+
+test("year presets run to this year, and Any year clears both ends", () => {
+  const ranges = Object.fromEntries(
+    YEAR_PRESETS.map((preset) => [preset.label, yearPresetRange(preset, 2026)]),
+  );
+  assert.deepEqual(ranges["Any year"], { yearMin: null, yearMax: null });
+  assert.deepEqual(ranges["2010 on"], { yearMin: 2010, yearMax: 2026 });
+  assert.deepEqual(ranges["Last 5 years"], { yearMin: 2022, yearMax: 2026 });
 });

@@ -1,8 +1,9 @@
 package app.rescore.domain
 
+import app.rescore.generated.PoolTitle
 import app.rescore.generated.TitleDto
+import app.rescore.generated.TitlePool
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -15,6 +16,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.time.Instant
 
 /**
  * The shared TypeScript ranker wrote ranking-parity.json (npm run
@@ -58,6 +60,7 @@ class RankingParityTest {
             rating = row["rating"]?.jsonPrimitive?.double,
             ratedAt = row["ratedAt"]?.str(),
             updatedAt = row["updatedAt"]!!.str()!!,
+            watchlistedAt = row["watchlistedAt"]?.str(),
         )
     }
 
@@ -77,7 +80,14 @@ class RankingParityTest {
     private val genres = fixture["genres"]!!.jsonArray.map {
         Genre(it.jsonObject["id"]!!.jsonPrimitive.long, it.jsonObject["name"]!!.str()!!)
     }
-    private val profile = buildProfile(library, genres)
+
+    private fun titles(key: String): List<MovieSummary> = fixture[key]!!.jsonArray
+        .map { movieFromTitle(json.decodeFromJsonElement<TitleDto>(it)) }
+
+    private val nowMs = Instant.parse(fixture["now"]!!.str()!!).toEpochMilli()
+
+    // Reversed, as the order a device stores titles in must not matter.
+    private val taste = buildTaste(library.reversed(), genres, titles("unseen").reversed(), nowMs)
 
     @Test
     fun genreIdsMatchTheDesktopHash() {
@@ -87,7 +97,7 @@ class RankingParityTest {
     @Test
     fun profileMatchesTheDesktop() {
         val expected = fixture["profile"]!!.jsonObject
-        val actual = publicProfile(profile)
+        val actual = publicProfile(taste.profile)
         assertEquals(expected["ratedCount"]!!.jsonPrimitive.int, actual.ratedCount)
         assertEquals(expected["watchedCount"]!!.jsonPrimitive.int, actual.watchedCount)
         assertEquals(expected["watchlistCount"]!!.jsonPrimitive.int, actual.watchlistCount)
@@ -99,51 +109,67 @@ class RankingParityTest {
         assertEquals(affinities(expected["topDirectors"]), actual.topDirectors)
         assertEquals(affinities(expected["topCast"]), actual.topCast)
         assertEquals(affinities(expected["topLanguages"]), actual.topLanguages)
-        assertEquals(expected.longs("recentGenreIds"), actual.recentGenreIds)
     }
 
     @Test
-    fun insightsAndHintsMatchTheDesktop() {
-        assertEquals(fixture.strings("insights"), describeProfile(profile))
-        assertEquals(fixture.strings("emptyInsights"), describeProfile(buildProfile(emptyList(), emptyList())))
-        val hints = fixture["hints"]!!.jsonObject
+    fun insightsMatchTheDesktop() {
+        assertEquals(fixture.strings("insights"), describeTaste(taste))
         assertEquals(
-            ForYouHints(
-                genres = hints.strings("genres"),
-                directors = hints.strings("directors"),
-                decades = hints["decades"]!!.jsonArray.map { it.jsonPrimitive.int },
-            ),
-            forYouHints(profile),
+            fixture.strings("emptyInsights"),
+            describeTaste(buildTaste(emptyList(), emptyList(), emptyList(), nowMs)),
         )
     }
 
-    @Test
-    fun matchesAndReasonsMatchTheDesktopInEveryMode() {
-        val candidates = fixture["candidates"]!!.jsonArray
-            .map { json.decodeFromJsonElement<TitleDto>(it) }
-            .map(::movieFromTitle)
-        val entries = library.associateBy { it.movie.imdbId }
-        val ranked = fixture["ranked"]!!.jsonObject
-        for (mode in RankingMode.entries) {
-            val expected = (ranked[mode.wire] as JsonArray).map { it.jsonObject }
-            val actual = sortRanked(candidates.map { scoreMovie(it, profile, mode, entries) }, "match")
-            assertEquals(mode.wire, expected.map { it["imdbId"]!!.str() }, actual.map { it.movie.imdbId })
-            expected.zip(actual).forEach { (want, got) ->
-                val label = "${mode.wire} ${got.movie.imdbId}"
-                assertEquals(label, want["match"]!!.jsonPrimitive.double, got.match, 0.0)
-                assertEquals(
-                    label,
-                    want["reasons"]!!.jsonArray.map {
-                        val reason = it.jsonObject
-                        RankReason(
-                            reason["label"]!!.str()!!,
-                            reason["detail"]!!.str()!!,
-                            reason["weight"]!!.jsonPrimitive.double,
-                        )
-                    },
-                    got.reasons,
-                )
-            }
+    private fun assertRanked(label: String, expected: JsonElement, actual: List<RankedMovie>) {
+        val rows = expected.jsonArray.map { it.jsonObject }
+        assertEquals(label, rows.map { it["imdbId"]!!.str() }, actual.map { it.movie.imdbId })
+        rows.zip(actual).forEach { (want, got) ->
+            val title = "$label ${got.movie.imdbId}"
+            assertEquals(title, want["match"]!!.jsonPrimitive.double, got.match, 0.0)
+            assertEquals(title, want["interest"]!!.jsonPrimitive.double, got.interest!!, 0.0)
+            assertEquals(title, want["predicted"]!!.jsonPrimitive.double, got.predicted!!, 0.0)
+            assertEquals(
+                title,
+                want["reasons"]!!.jsonArray.map {
+                    val reason = it.jsonObject
+                    RankReason(
+                        reason["label"]!!.str()!!,
+                        reason["detail"]!!.str()!!,
+                        reason["weight"]!!.jsonPrimitive.double,
+                    )
+                },
+                got.reasons,
+            )
         }
+    }
+
+    @Test
+    fun scoresAndReasonsMatchTheDesktopInEveryMode() {
+        val ranked = fixture["ranked"]!!.jsonObject
+        for (mode in RankingMode.entries)
+            assertRanked(
+                mode.wire,
+                ranked[mode.wire]!!,
+                sortRanked(titles("candidates").map { scoreTitle(it, taste, mode) }, "match"),
+            )
+    }
+
+    @Test
+    fun theBestOfManyTitlesMatchTheDesktop() {
+        val many = titles("candidates") + titles("unseen")
+        assertRanked("best", fixture["best"]!!, rankTitles(many, taste, RankingMode.BALANCED, 12))
+    }
+
+    @Test
+    fun poolTitlesComeBackWithTheirNamesAndIds() {
+        val title = PoolTitle(
+            id = "tt1", title = "One", kind = "movie", language = "en",
+            genres = listOf(0), directors = listOf(1), cast = listOf(0),
+        )
+        val movie = poolMovies(TitlePool(listOf("Drama"), listOf("Ann Lee", "Bo Park"), listOf(title))).single()
+        assertEquals(listOf(genreId("Drama")), movie.genreIds)
+        assertEquals(listOf("Bo Park"), movie.directorNames)
+        assertEquals(listOf(genreId("Ann Lee")), movie.castIds)
+        assertEquals("en", movie.originalLanguage)
     }
 }

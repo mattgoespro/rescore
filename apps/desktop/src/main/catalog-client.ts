@@ -15,14 +15,15 @@ import type {
 } from "../shared/types";
 import type {
   FacetsResponse,
-  ForYouHints,
-  ForYouResponse,
   LibraryEntryDto,
   PreferenceDto,
   TitleDto,
   TitleListResponse,
+  TitlePool,
+  TitleReviews,
 } from "@rescore/core/wire";
 import { genreId, movieFromTitle } from "@rescore/core/movie";
+import { poolMovies } from "@rescore/core/title-pool";
 import type {
   DeviceList,
   NetworkAccess,
@@ -185,6 +186,16 @@ export class CatalogClient {
     return toDetails(response.data);
   }
 
+  /** What TMDb users say about a title; the catalogue may ask TMDb first. */
+  async reviews(imdbId: string): Promise<TitleReviews> {
+    const response = await this.request<{ data: TitleReviews }>(
+      `/v1/titles/${encodeURIComponent(imdbId)}/reviews`,
+      undefined,
+      "fill",
+    );
+    return response.data;
+  }
+
   /** Concurrent first callers share one request; a failed one is retried. */
   genres(): Promise<Genre[]> {
     this.genreCache ??= this.request<FacetsResponse>("/v1/facets").then(
@@ -201,16 +212,14 @@ export class CatalogClient {
     return this.genreCache;
   }
 
-  async forYouPage(
-    limit = 80,
-    hints: ForYouHints = {},
-  ): Promise<ForYouResponse> {
-    return this.request<ForYouResponse>("/v1/for-you", {
-      limit,
-      genre: hints.genres,
-      director: hints.directors,
-      decade: hints.decades,
-    });
+  /** Every title For You may recommend, or null from an API without the list. */
+  async titlePool(): Promise<MovieSummary[] | null> {
+    try {
+      return poolMovies(await this.request<TitlePool>("/v1/for-you/pool"));
+    } catch (error) {
+      if (error instanceof CatalogError && error.status === 404) return null;
+      throw error;
+    }
   }
 
   private async genreNames(ids: number[]): Promise<string[]> {
@@ -250,6 +259,7 @@ export class CatalogClient {
     editedAt: string,
     rating?: number,
     ratedAt?: string,
+    watchlistedAt?: string,
   ): Promise<void> {
     await this.request(
       `/v1/library/${encodeURIComponent(movie.imdbId)}`,
@@ -261,6 +271,7 @@ export class CatalogClient {
           status,
           personalRating: rating,
           ratedAt,
+          watchlistedAt,
           editedAt,
         },
       },

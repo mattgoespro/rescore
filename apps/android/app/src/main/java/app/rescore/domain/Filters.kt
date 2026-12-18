@@ -10,6 +10,7 @@ class SharedData(
     val languageAliases: Map<String, List<String>>,
     val ageRatings: List<AgeRatingOption>,
     val sortOptions: List<SortOption>,
+    val yearPresets: List<YearPreset> = emptyList(),
 ) {
     private val names = languages.associate { it.id to it.name }
 
@@ -36,6 +37,7 @@ class SharedData(
             languageAliases = SharedTables.languageAliases,
             ageRatings = SharedTables.ageRatings.map { (id, equivalents) -> AgeRatingOption(id, equivalents) },
             sortOptions = SharedTables.sortOptions.map { (value, label) -> SortOption(value, label) },
+            yearPresets = SharedTables.yearPresets.map { (label, yearMin, lastYears) -> YearPreset(label, yearMin, lastYears) },
         )
     }
 }
@@ -45,6 +47,34 @@ data class LanguageOption(val id: String, val name: String)
 data class AgeRatingOption(val id: String, val equivalents: List<String>)
 
 data class SortOption(val value: String, val label: String)
+
+/** A one-tap release range (packages/core/src/filters.ts, YEAR_PRESETS). */
+data class YearPreset(val label: String, val yearMin: Int?, val lastYears: Int?) {
+    /** The years it stands for this year; "Any year" clears both ends. Port of yearPresetRange. */
+    fun range(thisYear: Int): Pair<Int?, Int?> = when {
+        lastYears != null -> (thisYear - lastYears + 1) to thisYear
+        yearMin == null -> null to null
+        else -> yearMin to thisYear
+    }
+}
+
+/**
+ * Discover results as the library now stands: a title marked Not for me never
+ * shows, and one just marked watched or watchlisted leaves at once when those
+ * are hidden. Port of visibleDiscoverItems (desktop discover-results.ts).
+ */
+fun visibleResults(
+    results: List<RankedMovie>,
+    library: Map<String, LibraryEntry>,
+    filters: DiscoverFilters,
+): List<RankedMovie> = results.filter { ranked ->
+    when (library[ranked.movie.imdbId]?.status) {
+        WatchStatus.SKIPPED -> false
+        WatchStatus.WATCHED -> !filters.hideWatched
+        WatchStatus.WATCHLIST -> !filters.hideWatchlist
+        null -> true
+    }
+}
 
 /** Port of DiscoverFilters (packages/core/src/filters.ts). */
 @Serializable

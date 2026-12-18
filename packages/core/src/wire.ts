@@ -72,6 +72,8 @@ export const libraryEntryDto = z.object({
   revision: long(),
   /** When the user made the edit, which decides conflicts between devices. */
   editedAt: z.string(),
+  /** When the title joined the watchlist; kept once it is watched. */
+  watchlistedAt: z.string().nullable().optional(),
 });
 export type LibraryEntryDto = z.infer<typeof libraryEntryDto>;
 
@@ -79,6 +81,33 @@ export const libraryListResponse = z.object({ data: z.array(libraryEntryDto) });
 
 export const forYouResponse = z.object({ candidates: z.array(titleDto) });
 export type ForYouResponse = z.infer<typeof forYouResponse>;
+
+/** A title as the taste models read it. Lists hold positions in the pool's names. */
+export const poolTitle = z.object({
+  id: z.string(),
+  title: z.string(),
+  kind: z.string(),
+  year: z.number().int().nullable(),
+  runtimeMinutes: z.number().int().nullable(),
+  imdbRating: z.number().nullable(),
+  imdbVotes: long().nullable(),
+  language: z.string().nullable(),
+  genres: z.array(z.number().int()),
+  directors: z.array(z.number().int()),
+  /** The leading cast, as many as the models read. */
+  cast: z.array(z.number().int()),
+});
+
+/**
+ * GET /v1/for-you/pool: every title For You may recommend. Names repeat across
+ * thousands of titles, so each is sent once.
+ */
+export const titlePool = z.object({
+  genres: z.array(z.string()),
+  people: z.array(z.string()),
+  titles: z.array(poolTitle),
+});
+export type TitlePool = z.infer<typeof titlePool>;
 
 /** What the user's ratings favour, sent so candidates reach past the most-voted titles. */
 export interface ForYouHints {
@@ -106,6 +135,36 @@ export const tmdbHydration = z.object({
   complete: z.boolean(),
   message: z.string(),
 });
+
+/** One TMDb user's review of a title. */
+export const titleReview = z.object({
+  author: z.string(),
+  /** The reviewer's own score out of 10, when they gave one. */
+  rating: z.number().nullable(),
+  createdAt: z.string(),
+  /** Plain text, cut short when very long; `url` has all of it. */
+  content: z.string(),
+  url: z.string(),
+});
+export type TitleReview = z.infer<typeof titleReview>;
+
+/**
+ * GET /v1/titles/:id/reviews: what TMDb users say about a title, newest
+ * first. `tmdbUrl` is null when TMDb has no record of the title.
+ */
+export const titleReviews = z.object({
+  id: z.string(),
+  tmdbRating: z.number().nullable(),
+  tmdbVotes: long().nullable(),
+  /** Every review TMDb holds, which may be more than `reviews` carries. */
+  totalReviews: long(),
+  reviews: z.array(titleReview),
+  tmdbUrl: z.string().nullable(),
+  fetchedAt: z.string(),
+});
+export type TitleReviews = z.infer<typeof titleReviews>;
+
+export const titleReviewsResponse = z.object({ data: titleReviews });
 
 /** Something failing quietly on the server while it still answers. */
 export const serverWarning = z.object({
@@ -229,9 +288,14 @@ export const WIRE_TYPES = {
   LibraryEntryDto: libraryEntryDto,
   LibraryListResponse: libraryListResponse,
   ForYouResponse: forYouResponse,
+  PoolTitle: poolTitle,
+  TitlePool: titlePool,
   MediaFill: mediaFill,
   MediaFillResponse: mediaFillResponse,
   TmdbHydration: tmdbHydration,
+  TitleReview: titleReview,
+  TitleReviews: titleReviews,
+  TitleReviewsResponse: titleReviewsResponse,
   ServerWarning: serverWarning,
   CatalogHealth: catalogHealth,
   PreferenceDto: preferenceDto,

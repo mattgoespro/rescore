@@ -226,6 +226,9 @@ export function registerIpc(
   ipcMain.handle("catalog:title", (_event, imdbId: string) =>
     whenReady(() => getClient().title(imdbId)),
   );
+  ipcMain.handle("catalog:reviews", (_event, imdbId: string) =>
+    whenReady(() => getClient().reviews(imdbId)),
+  );
   ipcMain.handle("catalog:fillMedia", (_event, ids: string[]) =>
     whenReady(() => getClient().fillMedia(ids)),
   );

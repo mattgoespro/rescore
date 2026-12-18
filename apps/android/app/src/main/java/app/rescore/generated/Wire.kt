@@ -73,6 +73,7 @@ data class LibraryEntryDto(
     val updatedAt: String,
     val revision: Long,
     val editedAt: String,
+    val watchlistedAt: String? = null,
 )
 
 @Serializable
@@ -83,6 +84,28 @@ data class LibraryListResponse(
 @Serializable
 data class ForYouResponse(
     val candidates: List<TitleDto> = emptyList(),
+)
+
+@Serializable
+data class PoolTitle(
+    val id: String,
+    val title: String,
+    val kind: String,
+    val year: Int? = null,
+    val runtimeMinutes: Int? = null,
+    val imdbRating: Double? = null,
+    val imdbVotes: Long? = null,
+    val language: String? = null,
+    val genres: List<Int> = emptyList(),
+    val directors: List<Int> = emptyList(),
+    val cast: List<Int> = emptyList(),
+)
+
+@Serializable
+data class TitlePool(
+    val genres: List<String> = emptyList(),
+    val people: List<String> = emptyList(),
+    val titles: List<PoolTitle> = emptyList(),
 )
 
 @Serializable
@@ -106,6 +129,31 @@ data class TmdbHydration(
     val percent: Double,
     val complete: Boolean,
     val message: String,
+)
+
+@Serializable
+data class TitleReview(
+    val author: String,
+    val rating: Double? = null,
+    val createdAt: String,
+    val content: String,
+    val url: String,
+)
+
+@Serializable
+data class TitleReviews(
+    val id: String,
+    val tmdbRating: Double? = null,
+    val tmdbVotes: Long? = null,
+    val totalReviews: Long,
+    val reviews: List<TitleReview> = emptyList(),
+    val tmdbUrl: String? = null,
+    val fetchedAt: String,
+)
+
+@Serializable
+data class TitleReviewsResponse(
+    val data: TitleReviews,
 )
 
 @Serializable

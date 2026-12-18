@@ -17,13 +17,14 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.CollectionsBookmark
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CollectionsBookmark
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.ui.Alignment
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.layout.AnimatedPane
@@ -65,22 +66,28 @@ import app.rescore.ui.ForYouViewModel
 import app.rescore.ui.LibraryScreen
 import app.rescore.ui.LibraryViewModel
 import app.rescore.ui.LocalApiUrl
+import app.rescore.ui.LocalNotices
+import app.rescore.ui.Notices
 import app.rescore.ui.Message
 import app.rescore.ui.RescoreTheme
 import app.rescore.ui.SettingsScreen
 import app.rescore.ui.SettingsViewModel
 import app.rescore.ui.TitleScreen
 import app.rescore.ui.TitleViewModel
+import app.rescore.ui.TasteScreen
+import app.rescore.ui.belowStatusBar
 import app.rescore.ui.isDark
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 private enum class Tab(val label: String, val icon: ImageVector) {
-    DISCOVER("Discover", Icons.Filled.Search),
-    FOR_YOU("For you", Icons.Filled.AutoAwesome),
-    LIBRARY("Library", Icons.Filled.CollectionsBookmark),
-    SETTINGS("Settings", Icons.Filled.Settings),
+    DISCOVER("Discover", Icons.Rounded.Search),
+    FOR_YOU("For you", Icons.Rounded.AutoAwesome),
+    LIBRARY("Library", Icons.Rounded.CollectionsBookmark),
 }
+
+/** A page that covers the tabs until Back. */
+private enum class Page { SETTINGS, TASTE }
 
 /** The system's own translucent scrim for three-button navigation, per theme. */
 private val LIGHT_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
@@ -103,7 +110,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val settings by app.settings.settings.collectAsStateWithLifecycle(initialValue = AppSettings())
             val dark = isDark(settings.themeMode)
-            RescoreTheme(settings.themeMode) {
+            RescoreTheme(settings.themeMode, settings.accentColor) {
                 // System bar icons follow the app's theme, not the phone's:
                 // the app can be dark while the phone is light.
                 val background = MaterialTheme.colorScheme.background.toArgb()
@@ -126,8 +133,9 @@ class MainActivity : ComponentActivity() {
 }
 
 /**
- * Bottom bar on phones, rail on wider windows. Discover, For you and Library
- * each list titles beside or above the open title, as the window allows;
+ * Bottom bar on phones, rail on wider windows, each an icon per tab. Discover,
+ * For you and Library each list titles beside or above the open title, as the
+ * window allows;
  * re-tapping the current tab goes back to its list, then to the top of it.
  */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
@@ -156,16 +164,18 @@ private fun RescoreApp(app: AppContainer) {
         Tab.LIBRARY to rememberListDetailPaneScaffoldNavigator<String>(),
     )
     var tab by rememberSaveable { mutableStateOf(Tab.DISCOVER) }
+    var page by rememberSaveable { mutableStateOf<Page?>(null) }
     // Bumped when the current tab is tapped again at its list: scroll to top.
     var reselect by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
-    val navigator = navigators[tab]
+    val navigator = navigators.getValue(tab)
+    val snackbar = remember { SnackbarHostState() }
+    val notices = remember(scope) { Notices(snackbar, scope) }
 
-    // On a phone an open title takes the whole screen, bar included.
-    val titleAlone = navigator != null &&
-        navigator.scaffoldDirective.maxHorizontalPartitions == 1 &&
+    // A page, or on a phone an open title, takes the whole screen, bar included.
+    val titleAlone = navigator.scaffoldDirective.maxHorizontalPartitions == 1 &&
         navigator.currentDestination?.pane == ListDetailPaneScaffoldRole.Detail
-    val layout = if (titleAlone) NavigationSuiteType.None
+    val layout = if (titleAlone || page != null) NavigationSuiteType.None
     else NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(currentWindowAdaptiveInfoV2())
 
     fun select(target: Tab) {
@@ -174,14 +184,14 @@ private fun RescoreApp(app: AppContainer) {
             return
         }
         // Closes the open title even beside the list, where plain back would not.
-        val current = navigators[target]
+        val current = navigators.getValue(target)
         val back = BackNavigationBehavior.PopUntilContentChange
-        if (current != null && current.canNavigateBack(back)) scope.launch { current.navigateBack(back) }
+        if (current.canNavigateBack(back)) scope.launch { current.navigateBack(back) }
         else reselect++
     }
 
     // Back from another tab's list returns to Discover before leaving the app.
-    BackHandler(enabled = tab != Tab.DISCOVER && navigator?.canNavigateBack() != true) { tab = Tab.DISCOVER }
+    BackHandler(enabled = page == null && tab != Tab.DISCOVER && !navigator.canNavigateBack()) { tab = Tab.DISCOVER }
 
     NavigationSuiteScaffold(
         layoutType = layout,
@@ -190,36 +200,43 @@ private fun RescoreApp(app: AppContainer) {
                 item(
                     selected = item == tab,
                     onClick = { select(item) },
-                    icon = { Icon(item.icon, contentDescription = null) },
-                    label = { Text(item.label) },
+                    icon = { Icon(item.icon, contentDescription = item.label) },
                 )
             }
         },
     ) {
-        // The bar or rail keeps clear of the edge it sits on; the content
-        // keeps clear of the others.
+        // The bar or rail keeps clear of the edge it sits on, the content of the
+        // other sides, and each screen of the status bar, which a title's
+        // backdrop runs under.
         val sides = when (layout) {
-            NavigationSuiteType.NavigationBar -> WindowInsetsSides.Top + WindowInsetsSides.Horizontal
-            NavigationSuiteType.None -> WindowInsetsSides.Top + WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
-            else -> WindowInsetsSides.Top + WindowInsetsSides.End + WindowInsetsSides.Bottom
+            NavigationSuiteType.NavigationBar -> WindowInsetsSides.Horizontal
+            NavigationSuiteType.None -> WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
+            else -> WindowInsetsSides.End + WindowInsetsSides.Bottom
         }
         val saved = rememberSaveableStateHolder()
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(sides))) {
-            saved.SaveableStateProvider(tab.name) {
-                val openSettings = { tab = Tab.SETTINGS }
-                when (tab) {
-                    Tab.DISCOVER -> TitlePanes(navigators.getValue(Tab.DISCOVER), titles.getValue(Tab.DISCOVER)) { open ->
-                        DiscoverScreen(discover, app, open, openSettings, reselect)
+            CompositionLocalProvider(LocalNotices provides notices) {
+                val open = page
+                if (open != null) {
+                    val close = { page = null }
+                    BackHandler(onBack = close)
+                    when (open) {
+                        Page.SETTINGS -> SettingsScreen(settingsModel, close)
+                        Page.TASTE -> TasteScreen(forYou, app, close)
                     }
-                    Tab.FOR_YOU -> TitlePanes(navigators.getValue(Tab.FOR_YOU), titles.getValue(Tab.FOR_YOU)) { open ->
-                        ForYouScreen(forYou, app, open, openSettings, reselect)
+                } else saved.SaveableStateProvider(tab.name) {
+                    val openSettings = { page = Page.SETTINGS }
+                    TitlePanes(navigator, titles.getValue(tab)) { openTitle ->
+                        when (tab) {
+                            Tab.DISCOVER -> DiscoverScreen(discover, app, openTitle, openSettings, reselect)
+                            Tab.FOR_YOU -> ForYouScreen(forYou, app, openTitle, openSettings, { page = Page.TASTE }, reselect)
+                            Tab.LIBRARY -> LibraryScreen(library, openTitle, openSettings, reselect)
+                        }
                     }
-                    Tab.LIBRARY -> TitlePanes(navigators.getValue(Tab.LIBRARY), titles.getValue(Tab.LIBRARY)) { open ->
-                        LibraryScreen(library, open, openSettings, reselect)
-                    }
-                    Tab.SETTINGS -> SettingsScreen(settingsModel, reselect)
                 }
             }
+
+            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
         }
     }
 }
@@ -249,7 +266,7 @@ private fun TitlePanes(
         detailPane = {
             AnimatedPane {
                 val id = navigator.currentDestination?.contentKey
-                if (id == null) Message("Choose a title to see it here.")
+                if (id == null) Message("Choose a title to see it here.", Modifier.belowStatusBar())
                 else {
                     LaunchedEffect(id) { title.show(id) }
                     TitleScreen(title, showBack = !twoPanes, onBack = { scope.launch { navigator.navigateBack() } })

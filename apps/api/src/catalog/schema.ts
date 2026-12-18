@@ -237,6 +237,27 @@ export const migrations = [
          strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
        ON CONFLICT(title_id) DO UPDATE SET revision = excluded.revision, edited_at = excluded.edited_at;
    END;`,
+  // When a title joined the watchlist, kept once it is watched: the only date
+  // that says when the user was interested, since a rating may come years after
+  // the viewing. Setting edited_at to itself stamps a new revision, so clients
+  // that already synced these entries read them again.
+  `ALTER TABLE library_entries ADD COLUMN watchlisted_at TEXT;
+   UPDATE library_entries SET watchlisted_at = COALESCE(edited_at, updated_at), edited_at = edited_at
+     WHERE status = 'watchlist';`,
+  // TMDb user reviews, fetched when a title is opened and kept a week. The
+  // TMDb id saves the IMDb lookup on a refresh. No foreign key: a rebuild
+  // replaces titles, and a review row for a lost title is pruned by age.
+  `CREATE TABLE title_reviews (
+     title_id TEXT PRIMARY KEY,
+     tmdb_id INTEGER,
+     tmdb_kind TEXT,
+     tmdb_rating REAL,
+     tmdb_votes INTEGER,
+     total_reviews INTEGER NOT NULL,
+     reviews TEXT NOT NULL,
+     fetched_at TEXT NOT NULL
+   );
+   CREATE INDEX title_reviews_fetched_idx ON title_reviews(fetched_at);`,
 ];
 
 /**

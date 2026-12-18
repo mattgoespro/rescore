@@ -69,6 +69,18 @@ class SyncStateTest {
     }
 
     @Test
+    fun theWatchlistDateOutlivesBeingWatchedEvenBeforeTheCatalogueHearsOfIt() {
+        fun put(status: String, minute: Int) =
+            PendingEdit("tt1", EditKind.PUT, status = status, editedAt = at(minute), title = title("tt1"))
+        val state = SyncState().enqueue(put("watchlist", 1)).enqueue(put("watched", 2))
+        assertEquals(at(1), state.view()["tt1"]?.watchlistedAt)
+        assertEquals(at(1), state.queue.single().watchlistedAt)
+        // The catalogue dates an addition it is told of itself.
+        assertNull(SyncState().enqueue(put("watchlist", 1)).queue.single().watchlistedAt)
+        assertNull(SyncState().enqueue(put("watched", 1)).view()["tt1"]?.watchlistedAt)
+    }
+
+    @Test
     fun aDeltaUpdatesTheMirrorAndAnotherCatalogueStartsOver() {
         val state = SyncState(
             catalogId = "a",
@@ -126,6 +138,14 @@ class SyncStateTest {
         val state = SyncState().enqueue(first).enqueue(second)
         assertEquals(listOf(second), state.settle(first).queue)
         assertTrue(state.settle(second).queue.isEmpty())
+    }
+
+    @Test
+    fun anUndoneRemovalPutsBackWhenTheTitleWasRated() {
+        val restored = PendingEdit(
+            "tt1", EditKind.PUT, status = "watched", rating = 8.0, ratedAt = at(1), editedAt = at(9), title = title("tt1"),
+        )
+        assertEquals(at(1), SyncState().enqueue(restored).view()["tt1"]?.ratedAt)
     }
 }
 

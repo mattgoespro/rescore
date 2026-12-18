@@ -9,6 +9,7 @@ export function libraryEntryFromDto(row: LibraryEntryDto): LibraryEntry {
     rating: row.personalRating ?? undefined,
     updatedAt: row.updatedAt,
     ratedAt: row.ratedAt ?? undefined,
+    watchlistedAt: row.watchlistedAt ?? undefined,
     directorIds: movie.directorIds ?? [],
     directorNames: movie.directorNames ?? [],
     castIds: movie.castIds ?? [],

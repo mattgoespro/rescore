@@ -18,6 +18,22 @@ android {
         versionName = "1.0.0"
     }
 
+    // Release keeps one key forever, so a new build updates the installed app
+    // (and keeps its pairing) instead of needing an uninstall. It lives outside
+    // the repo, apart from debug.keystore, which Android tooling may recreate.
+    // scripts/android.mjs reads the same path and names.
+    signingConfigs {
+        create("release") {
+            storeFile = file(
+                providers.environmentVariable("RESCORE_RELEASE_KEYSTORE").orNull
+                    ?: "${System.getProperty("user.home")}/.android/rescore-release.keystore",
+            )
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         // Its own app beside the release build, so installing one never
         // replaces the other (or its pairing) on the same phone.
@@ -28,8 +44,7 @@ android {
         release {
             manifestPlaceholders["appLabel"] = "Rescore"
             isMinifyEnabled = false
-            // A personal build: sign release with the debug key so it installs.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 

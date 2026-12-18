@@ -3,17 +3,24 @@
 A Kotlin and Jetpack Compose client of the Rescore catalogue API. It has the
 desktop's Discover filters, Ranked for you, the library (watched, watchlist,
 not for me, with 1 to 10 scores), title details with match reasons, IMDb
-ratings.csv import, ranking mode and theme. The library lives in the
+ratings.csv import, library JSON export, saved searches, ranking mode and
+theme. The library lives in the
 catalogue, so the phone and the desktop share one library when they use the
 same catalogue.
 
 Phones get a bottom bar and open titles full screen; landscape, tablets and
-foldables get a side rail and show the open title beside its list. Tapping the
-current tab again closes the open title, then scrolls the list to the top.
+foldables get a side rail and show the open title beside its list. Its three
+icons are Discover, For you and Library, with no text beside them; screen
+readers still hear the names. Tapping the current one again closes the open
+title, then scrolls the list to the top. Settings opens from the gear on each
+of the three, and Your taste from For you.
+
+When a Discover search has no match inside the filters, it searches every title
+and says which filters hide each one. Swipe a Library row left, or hold it, to
+remove the title; Undo puts it back.
 
 Not ported: IMDb Check-ins import (it signs in to IMDb in a browser window),
-library JSON export, saved search history, and catalogue rebuild and service
-controls, which stay on the PC that hosts the catalogue.
+and catalogue rebuild and service controls, which stay on the PC that hosts the catalogue.
 
 ## Connect to your PC
 
@@ -22,7 +29,8 @@ controls, which stay on the PC that hosts the catalogue.
    device is paired.
 2. Allow that port through Windows Firewall once (elevated PowerShell):
    `New-NetFirewallRule -DisplayName "Rescore paired devices" -Direction Inbound -Protocol TCP -LocalPort 3848 -Action Allow -Profile Private`
-3. In the app, **Settings → Scan pairing code**, or type the address and key.
+3. In the app, **Settings → Connection**, scan the pairing code, or type the
+   address and key.
 
 A catalogue on a web server works the same way: its address (use `https://`)
 and a key from `rescore-clients add <name>` on that server, which also prints a
@@ -64,9 +72,24 @@ npm run android:debug
 `android:release` builds and installs **Rescore** (`app.rescore`), the app for
 everyday use. `android:debug` builds, installs and launches **Rescore Debug**
 (`app.rescore.debug`), a separate app with its own data and pairing, so
-testing never replaces the release app. Both need exactly one connected
-device; with several, set `ANDROID_SERIAL` to the one to use. The release build
-is signed with the debug key, so it installs without a keystore.
+testing never replaces the release app. Both install on the connected phone,
+or on a running emulator when no phone is connected; set `ANDROID_SERIAL` to
+choose another device.
+
+### Release key
+
+Android updates an installed app only with a build signed by the same key, and
+uninstalling to get past that loses the app's pairing. So the release build has
+its own key, `%USERPROFILE%\.android\rescore-release.keystore` (or the path in
+`RESCORE_RELEASE_KEYSTORE`), kept apart from `debug.keystore`, which Android
+tooling may recreate. Its alias and passwords are the debug key's
+(`androiddebugkey`, `android`); `build.gradle.kts` and
+`scripts/android-signing.mjs` both name them.
+
+**Back the keystore up.** If it is lost, the next release install needs an
+uninstall and a new pairing. Before Gradle runs, `android:release` checks the
+key that signed the Rescore on the device and stops if it is not the release
+key. It never uninstalls the app.
 
 `npm run test:android` runs the unit tests. The scripts run Gradle through
 `scripts/android.mjs`; Gradle directly (`.\gradlew.bat :app:assembleDebug` in
@@ -84,10 +107,11 @@ Nothing here is a hand copy of the shared core (`packages/core`).
   `packages/core/src/wire.ts`.
 - `generated/SharedTables.kt`: languages, language aliases, age ratings, sort
   options and default filters.
-- `generated/RankingConstants.kt`: the ranker's weights and thresholds.
+- `generated/RankingConstants.kt`: the ranker's settings.
 - `src/test/resources/ranking-parity.json`: the TypeScript ranker's answers
   for a fixed library.
 
 The core's `android.test.ts` fails when these fall behind, and
-`RankingParityTest` checks that the Kotlin ranker (`domain/Ranking.kt`) gives
-the TypeScript ranker's matches, reasons and profile in every ranking mode.
+`RankingParityTest` checks that the Kotlin ranker (`domain/Ranking.kt`, with
+its models in `domain/TasteModel.kt`) gives the TypeScript ranker's matches,
+predictions, reasons and profile in every ranking mode.

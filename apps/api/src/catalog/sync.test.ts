@@ -165,7 +165,10 @@ test("upgrading gives existing entries revisions in the order they were stored",
   const record = db.prepare(
     "INSERT INTO schema_migrations(version, applied_at) VALUES(?, ?)",
   );
-  migrations.slice(0, -1).forEach((sql, index) => {
+  const sync = migrations.findIndex((sql) =>
+    sql.includes("CREATE TABLE library_tombstones"),
+  );
+  migrations.slice(0, sync).forEach((sql, index) => {
     db.exec(sql);
     record.run(index + 1, at(0));
   });
@@ -178,7 +181,7 @@ test("upgrading gives existing entries revisions in the order they were stored",
   db.prepare(
     "INSERT INTO catalog_meta(key, value) VALUES('librarySkipRev', '7')",
   ).run();
-  applyMigrations(db);
+  db.exec(migrations[sync]!);
   assert.deepEqual(
     db
       .prepare(
@@ -308,6 +311,62 @@ test("over HTTP an older edit gets 409 with the catalogue's entry, and listeners
   } finally {
     events.abort();
     server.close();
+    db.close();
+  }
+});
+
+test("the watchlist date survives watching, rating and an undone removal", () => {
+  const db = catalog();
+  const dated = (id: string) =>
+    db.listLibrary().find((entry) => entry.title.id === id)?.watchlistedAt;
+  try {
+    db.saveLibrary("tt1", "watchlist", undefined, null, undefined, at(1));
+    // Saving it to the watchlist again does not make it a new addition.
+    db.saveLibrary("tt1", "watchlist", undefined, null, undefined, at(2));
+    db.saveLibrary("tt1", "watched", 8, null, undefined, at(3));
+    assert.equal(dated("tt1"), at(1));
+    assert.equal(db.syncDelta(0).library[0]?.watchlistedAt, at(1));
+
+    db.deleteLibrary("tt1", at(4));
+    db.saveLibrary("tt1", "watched", 8, null, undefined, at(5), at(1));
+    assert.equal(dated("tt1"), at(1));
+
+    db.saveLibrary("tt2", "watched", 7, null, undefined, at(6));
+    assert.equal(dated("tt2"), null);
+    db.saveLibrary("tt2", "watchlist", undefined, null, undefined, at(7));
+    assert.equal(dated("tt2"), at(7));
+  } finally {
+    db.close();
+  }
+});
+
+test("upgrading dates the current watchlist and has clients read it again", () => {
+  const db = new Database(":memory:");
+  try {
+    const before = migrations.findIndex((sql) =>
+      sql.includes("ADD COLUMN watchlisted_at"),
+    );
+    for (const sql of migrations.slice(0, before)) db.exec(sql);
+    db.exec(`INSERT INTO titles(id, title, kind, updated_at) VALUES
+        ('tt1', 'One', 'movie', '2026-01-01'), ('tt2', 'Two', 'movie', '2026-01-01');
+      INSERT INTO library_entries(title_id, status, updated_at, edited_at) VALUES
+        ('tt1', 'watchlist', '2026-01-01', '${at(1)}'), ('tt2', 'watched', '2026-01-01', '${at(2)}');`);
+    db.exec(migrations[before]!);
+    const rows = db
+      .prepare(
+        "SELECT title_id, watchlisted_at, edited_at, revision FROM library_entries ORDER BY title_id",
+      )
+      .all();
+    assert.deepEqual(rows, [
+      {
+        title_id: "tt1",
+        watchlisted_at: at(1),
+        edited_at: at(1),
+        revision: 3,
+      },
+      { title_id: "tt2", watchlisted_at: null, edited_at: at(2), revision: 2 },
+    ]);
+  } finally {
     db.close();
   }
 });

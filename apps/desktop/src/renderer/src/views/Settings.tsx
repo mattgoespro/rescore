@@ -41,9 +41,16 @@ import {
 } from "../lib/ui";
 
 const RANKING_OPTIONS = [
-  { value: "balanced", label: "Balanced — taste plus a little recent context" },
-  { value: "same", label: "More of the same — lean into your current streak" },
-  { value: "diverse", label: "Surprise me — downrank genres you just watched" },
+  { value: "balanced", label: "Balanced — what you would pick and enjoy" },
+  {
+    value: "same",
+    label:
+      "More like this — lean towards genres you add most, lately above all",
+  },
+  {
+    value: "diverse",
+    label: "Surprise me — lean towards genres you seldom add",
+  },
 ] as const;
 
 export default function SettingsView({

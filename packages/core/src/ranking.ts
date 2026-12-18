@@ -1,5 +1,6 @@
 import {
-  titleKey,
+  sortMovies,
+  titleKindLabel,
   type Genre,
   type LibraryEntry,
   type MovieSummary,
@@ -11,7 +12,15 @@ import type {
   RankingMode,
   TasteProfile,
 } from "./ranking-types.js";
-import type { ForYouHints } from "./wire.js";
+import {
+  enjoymentFeatures,
+  fitEnjoyment,
+  fitInterest,
+  TASTE_MODEL,
+  tasteFeatures,
+  type EnjoymentModel,
+  type InterestModel,
+} from "./taste-model.js";
 
 interface InternalProfile {
   ratedCount: number;
@@ -25,8 +34,6 @@ interface InternalProfile {
   directors: Map<number, Stat>;
   cast: Map<number, Stat>;
   languages: Map<string, Stat>;
-  skippedGenres: Map<number, number>;
-  recentGenreIds: number[];
   names: {
     genres: Map<number, string>;
     directors: Map<number, string>;
@@ -47,35 +54,21 @@ interface Stat {
  * Kotlin that `npm run generate:android` writes from this object.
  */
 export const RANKING = {
-  weights: {
-    genre: 0.3,
-    director: 0.16,
-    cast: 0.12,
-    decade: 0.1,
-    runtime: 0.06,
-    language: 0.05,
-    pattern: 0.07,
-  },
-  genreVetoThreshold: -0.25,
-  genreVetoPull: 0.9,
-  ratingDelta: 2.2,
-  priorStrength: 8,
-  /** Votes and mean of the Bayesian prior on the public rating. */
-  bayesVotes: 800,
-  bayesMean: 6.8,
   /** Ratings needed before titles rank by taste. */
   tasteReadyCount: 3,
+  /** About how many unseen titles the interest model learns from. */
+  unseenCount: 700,
+  /** Days for a watchlist addition or a skip to count half as recent. */
+  recentHalfLifeDays: 90,
+  /** Recent choices' worth of the usual mix, so a few cannot sway everything. */
+  recentPrior: 5,
+  /**
+   * How far each mode leans towards the genres the user adds most, lately above
+   * all. Balanced stays at zero until there is enough dated history to show
+   * that following recent additions helps.
+   */
+  modeStrength: { balanced: 0, same: 1, diverse: -1 },
 } as const;
-
-const WEIGHTS = RANKING.weights;
-export const PERSONAL_WEIGHT_SUM = Object.values(WEIGHTS).reduce(
-  (sum, weight) => sum + weight,
-  0,
-);
-const GENRE_VETO_THRESHOLD = RANKING.genreVetoThreshold;
-const GENRE_VETO_PULL = RANKING.genreVetoPull;
-const RATING_DELTA = RANKING.ratingDelta;
-const PRIOR_STRENGTH = RANKING.priorStrength;
 
 export function buildProfile(
   library: LibraryEntry[],
@@ -105,8 +98,6 @@ export function buildProfile(
     directors: new Map(),
     cast: new Map(),
     languages: new Map(),
-    skippedGenres: new Map(),
-    recentGenreIds: [],
     names: {
       genres: genreNames,
       directors: new Map(),
@@ -150,30 +141,6 @@ export function buildProfile(
     }
   }
 
-  for (const entry of library.filter((e) => e.status === "skipped")) {
-    for (const id of entry.genreIds) {
-      profile.skippedGenres.set(id, (profile.skippedGenres.get(id) ?? 0) + 1);
-    }
-  }
-
-  const recent = [...watched]
-    .sort((a, b) =>
-      (b.watchedAt ?? b.ratedAt ?? b.updatedAt).localeCompare(
-        a.watchedAt ?? a.ratedAt ?? a.updatedAt,
-      ),
-    )
-    .slice(0, 12);
-  const recentCounts = new Map<number, number>();
-  for (const entry of recent) {
-    for (const id of entry.genreIds) {
-      recentCounts.set(id, (recentCounts.get(id) ?? 0) + 1);
-    }
-  }
-  profile.recentGenreIds = [...recentCounts.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 4)
-    .map(([id]) => id);
-
   return profile;
 }
 
@@ -189,22 +156,6 @@ export function tasteRanked<T>(
   return tasteReady(ratedCount) ? rank(movies) : movies;
 }
 
-/**
- * The genres, directors and decades the ratings favour, for the catalogue to
- * add titles matching them to the most-voted candidates. Only what rates
- * above the user's average counts, and nothing before the model is ready.
- */
-export function forYouHints(profile: InternalProfile): ForYouHints {
-  if (!tasteReady(profile.ratedCount)) return {};
-  const liked = (affinities: Affinity[]): Affinity[] =>
-    affinities.filter((affinity) => affinity.weight > 0);
-  return {
-    genres: liked(topAffinities(profile.genres, 3)).map((a) => a.name),
-    directors: liked(topAffinities(profile.directors, 5)).map((a) => a.name),
-    decades: liked(topAffinities(profile.decades, 3)).map((a) => Number(a.id)),
-  };
-}
-
 export function publicProfile(profile: InternalProfile): TasteProfile {
   return {
     ratedCount: profile.ratedCount,
@@ -218,209 +169,336 @@ export function publicProfile(profile: InternalProfile): TasteProfile {
     topDirectors: topAffinities(profile.directors, 5),
     topCast: topAffinities(profile.cast, 5),
     topLanguages: topAffinities(profile.languages, 4),
-    recentGenreIds: profile.recentGenreIds,
     ready: tasteReady(profile.ratedCount),
   };
 }
 
-export function describeProfile(profile: InternalProfile): string[] {
+export function describeTaste(taste: Taste): string[] {
+  const { profile } = taste;
+  if (!profile.ratedCount)
+    return [
+      "Rate a handful of movies you have already seen so Rescore can learn your taste.",
+    ];
   const insights: string[] = [];
   const genres = topAffinities(profile.genres, 3);
   const decades = topAffinities(profile.decades, 2);
   const directors = topAffinities(profile.directors, 2);
-
-  if (!profile.ratedCount) {
+  const picks = genreLeanings(taste);
+  if (picks.chosen.length)
+    insights.push(`You tend to choose ${picks.chosen.join(" and ")}.`);
+  if (picks.passed.length)
+    insights.push(`You tend to pass on ${picks.passed.join(" and ")}.`);
+  if (genres.length)
     insights.push(
-      "Rate a handful of movies you have already seen so Rescore can learn your taste.",
+      `You score ${genres.map((g) => g.name).join(" / ")} highest, whether or not you choose them often.`,
     );
-    return insights;
-  }
-
-  if (genres.length) {
-    insights.push(
-      `You score ${genres.map((g) => g.name).join(" / ")} highest — those genres carry the most weight.`,
-    );
-  }
-  if (decades.length) {
+  if (decades.length)
     insights.push(
       `Your ratings lean ${decades.map((d) => d.name).join(" and ")}.`,
     );
-  }
-  if (directors.length && directors[0].count >= 2) {
+  if (directors.length && directors[0]!.count >= 2)
     insights.push(
-      `${directors[0].name} is a strong signal (avg ${directors[0].avg.toFixed(1)} across ${directors[0].count} films).`,
+      `${directors[0]!.name} is a strong signal (avg ${directors[0]!.avg.toFixed(1)} across ${directors[0]!.count} films).`,
     );
-  }
-  if (profile.recentGenreIds.length && profile.watchedCount >= 4) {
-    const names = profile.recentGenreIds
-      .map((id) => profile.names.genres.get(id))
-      .filter(Boolean)
-      .slice(0, 2);
-    if (names.length) {
-      insights.push(
-        `Lately your watch pattern has been clustering around ${names.join(" and ")}.`,
-      );
-    }
-  }
   insights.push(
-    `Typical runtime you finish: ~${Math.round(profile.runtimeMean)} minutes. Community rating baseline vs you: ${profile.globalAvg.toFixed(1)}/10.`,
+    `Typical runtime you finish: ~${Math.round(profile.runtimeMean)} minutes. Your average rating: ${profile.globalAvg.toFixed(1)}/10.`,
   );
   return insights;
 }
 
-export function scoreMovie(
-  movie: MovieSummary,
-  profile: InternalProfile,
-  mode: RankingMode,
-  library: Map<string, LibraryEntry>,
-): RankedMovie {
-  const reasons: RankReason[] = [];
-  const entry = library.get(titleKey(movie));
-
-  const genre = genreAffinity(movie.genreIds, profile);
-  pushReason(reasons, genre.score, "Genre taste", genre.detail);
-
-  const decade = movie.year ? decadeOf(movie.year) : "";
-  const decadeScore = decade ? (profile.decades.get(decade)?.weight ?? 0) : 0;
-  pushReason(
-    reasons,
-    decadeScore,
-    "Era",
-    decade ? `${decade}s` : "Unknown year",
-  );
-
-  const directorScore = max(
-    (movie.directorIds ?? []).map(
-      (id) => profile.directors.get(id)?.weight ?? 0,
-    ),
-  );
-  const directorName = (movie.directorNames ?? [])[0];
-  if (directorName || directorScore !== 0) {
-    pushReason(
-      reasons,
-      directorScore,
-      "Director",
-      directorName ?? "No director match yet",
-    );
-  }
-
-  const castWeights = (movie.castIds ?? [])
-    .map((id) => profile.cast.get(id)?.weight ?? 0)
-    .filter((w) => w !== 0)
-    .slice(0, 3);
-  const castScore = average(castWeights);
-  const knownCast = (movie.castNames ?? []).filter(
-    (_, i) =>
-      (movie.castIds ?? [])[i] && profile.cast.has((movie.castIds ?? [])[i]),
-  );
-  if (knownCast.length) {
-    pushReason(reasons, castScore, "Cast", knownCast.slice(0, 2).join(", "));
-  }
-
-  const publicRating = bayesianRating(movie.voteAverage, movie.voteCount);
-  const quality = clamp((publicRating - 6.2) / 2.4, -1, 1);
-  pushReason(
-    reasons,
-    quality,
-    "Public rating",
-    `${movie.voteAverage.toFixed(1)} from ${formatCount(movie.voteCount)} votes`,
-  );
-
-  const runtimeScore =
-    movie.runtime && profile.runtimeMean
-      ? Math.exp(
-          -((movie.runtime - profile.runtimeMean) ** 2) / (2 * 35 ** 2),
-        ) *
-          2 -
-        1
-      : 0;
-  if (movie.runtime) {
-    pushReason(
-      reasons,
-      runtimeScore,
-      "Runtime",
-      `${movie.runtime} min vs your ~${Math.round(profile.runtimeMean)} min`,
-    );
-  }
-
-  const languageScore = movie.originalLanguage
-    ? (profile.languages.get(movie.originalLanguage)?.weight ?? 0)
-    : 0;
-
-  const overlap = movie.genreIds.filter((id) =>
-    profile.recentGenreIds.includes(id),
-  ).length;
-  let pattern = 0;
-  if (mode === "same") pattern = overlap ? Math.min(1, overlap / 2) : -0.15;
-  else if (mode === "diverse") pattern = overlap ? -0.35 * overlap : 0.25;
-  else pattern = overlap ? 0.12 : 0.04;
-
-  for (const id of movie.genreIds) {
-    const skips = profile.skippedGenres.get(id) ?? 0;
-    if (skips >= 3) pattern -= 0.08;
-  }
-
-  if (entry?.status === "skipped") pattern -= 0.8;
-  if (entry?.status === "watched") pattern -= 1;
-
-  pushReason(
-    reasons,
-    pattern,
-    "Watch pattern",
-    mode === "diverse"
-      ? "Surprise mix vs recent watches"
-      : mode === "same"
-        ? "Continues your recent streak"
-        : "Balanced against recent watches",
-  );
-
-  const personal =
-    (WEIGHTS.genre * genre.score +
-      WEIGHTS.director * directorScore +
-      WEIGHTS.cast * castScore +
-      WEIGHTS.decade * decadeScore +
-      WEIGHTS.runtime * runtimeScore +
-      WEIGHTS.language * languageScore +
-      WEIGHTS.pattern * pattern) /
-    PERSONAL_WEIGHT_SUM;
-
-  const personalRating = profile.globalAvg + personal * RATING_DELTA;
-  const priorMix = PRIOR_STRENGTH / (PRIOR_STRENGTH + profile.ratedCount);
-  const predicted = priorMix * publicRating + (1 - priorMix) * personalRating;
-  const match = clamp(round1(predicted * 10), 1, 99);
-
+/** The two genres the interest model favours most, and the two it favours least. */
+function genreLeanings(taste: Taste): { chosen: string[]; passed: string[] } {
+  const leanings = [...taste.profile.names.genres]
+    .map(([id, name]) => ({
+      name,
+      weight: round2(taste.interest.model.weights.get(`genre:${id}`) ?? 0),
+    }))
+    .sort((a, b) => b.weight - a.weight || compareText(a.name, b.name));
+  const names = (rows: typeof leanings): string[] =>
+    rows.slice(0, 2).map((row) => row.name);
   return {
-    ...movie,
-    match,
-    reasons: reasons
-      .sort((a, b) => Math.abs(b.weight) - Math.abs(a.weight))
-      .slice(0, 4),
+    chosen: names(leanings.filter((row) => row.weight > 0)),
+    passed: names(leanings.filter((row) => row.weight < 0).reverse()),
   };
 }
 
-export function pickSeeds(library: LibraryEntry[]): LibraryEntry[] {
-  const watched = library.filter(
-    (e) =>
-      (e.mediaType ?? "movie") === "movie" &&
-      e.status === "watched" &&
-      (e.rating ?? 0) >= 7,
+/** Everything learned from the library, built once per library state. */
+export interface Taste {
+  profile: InternalProfile;
+  /** Predicts the rating the user would give. */
+  enjoyment: EnjoymentModel;
+  /** Predicts whether the user would choose the title at all. */
+  interest: InterestModel;
+  /** By genre, what the user has been adding and skipping. */
+  habits: Map<number, Habit>;
+}
+
+/** Both are logarithms of a ratio, from -1 to 1: 0 says nothing either way. */
+interface Habit {
+  /** How much of what the user adds, lately above all, has this genre. */
+  added: number;
+  /** How much more often than usual it has been skipped lately. */
+  skipped: number;
+}
+
+/**
+ * Learns from the library and `unseen`, a sample of titles not in it (see
+ * `unseenSample`). Both apps must learn alike from the same library however
+ * they store it, so titles are taken in id order.
+ */
+export function buildTaste(
+  library: LibraryEntry[],
+  genres: Genre[],
+  unseen: MovieSummary[],
+  now: number,
+): Taste {
+  const entries = [...library].sort(byId);
+  return {
+    profile: buildProfile(entries, genres),
+    enjoyment: fitEnjoyment(entries),
+    interest: fitInterest(entries, [...unseen].sort(byId)),
+    habits: habitsOf(entries, genres, now),
+  };
+}
+
+/**
+ * Only dates that show intent count as recent: joining the watchlist and being
+ * skipped. A rating's date does not, as the viewing may have been years before.
+ */
+function habitsOf(
+  library: LibraryEntry[],
+  genres: Genre[],
+  now: number,
+): Map<number, Habit> {
+  const chosen = genreShares(
+    library.filter((entry) => entry.status !== "skipped"),
+    (entry) => entry.watchlistedAt,
+    now,
   );
-  const ranked = [...watched].sort(
-    (a, b) =>
-      (b.rating ?? 0) - (a.rating ?? 0) ||
-      (b.voteAverage ?? 0) - (a.voteAverage ?? 0),
+  const skipped = genreShares(
+    library.filter((entry) => entry.status === "skipped"),
+    (entry) => entry.updatedAt,
+    now,
   );
-  const seeds: LibraryEntry[] = [];
-  const usedGenres = new Set<number>();
-  for (const entry of ranked) {
-    const novel = entry.genreIds.some((id) => !usedGenres.has(id));
-    if (novel || seeds.length < 3) {
-      seeds.push(entry);
-      entry.genreIds.forEach((id) => usedGenres.add(id));
+  // What an average genre gets, for the others to be more or less than.
+  const typical = average(genres.map(({ id }) => chosen(id).usual));
+  return new Map(
+    genres.map(({ id }) => [
+      id,
+      {
+        added: logRatio(chosen(id).recent, typical),
+        skipped: logRatio(skipped(id).recent, skipped(id).usual),
+      },
+    ]),
+  );
+}
+
+/** The share of entries with a genre: of them all, and weighted to the recent. */
+function genreShares(
+  entries: LibraryEntry[],
+  dateOf: (entry: LibraryEntry) => string | undefined,
+  now: number,
+): (genre: number) => { usual: number; recent: number } {
+  const counts = new Map<number, { all: number; recent: number }>();
+  let total = 0;
+  for (const entry of entries) {
+    const at = Date.parse(dateOf(entry) ?? "");
+    const days = Math.max(0, (now - at) / 86_400_000);
+    const weight = Number.isNaN(at)
+      ? 0
+      : Math.exp((-Math.LN2 * days) / RANKING.recentHalfLifeDays);
+    total += weight;
+    for (const id of entry.genreIds) {
+      const count = counts.get(id) ?? { all: 0, recent: 0 };
+      count.all += 1;
+      count.recent += weight;
+      counts.set(id, count);
     }
-    if (seeds.length >= 8) break;
   }
-  return seeds;
+  const prior = RANKING.recentPrior;
+  return (genre) => {
+    const count = counts.get(genre) ?? { all: 0, recent: 0 };
+    const usual = entries.length ? count.all / entries.length : 0;
+    return { usual, recent: (count.recent + prior * usual) / (total + prior) };
+  };
+}
+
+/** Limited, so a genre never touched counts as rare rather than as infinitely so. */
+function logRatio(share: number, against: number): number {
+  if (!against) return 0;
+  return share ? clamp(Math.log(share / against), -1, 1) : -1;
+}
+
+/**
+ * Ranks a title by the chance the user would choose it times the rating they
+ * would give it. The two disagree often enough that each is kept beside the
+ * match: what someone rates highest is not what they put on.
+ */
+export function scoreTitle(
+  movie: MovieSummary,
+  taste: Taste,
+  mode: RankingMode,
+): RankedMovie {
+  const { lean, predicted, interest, match } = judge(movie, taste, mode);
+  return {
+    ...movie,
+    match,
+    interest: round1(interest * 100),
+    predicted: round1(predicted),
+    reasons: reasonsFor(movie, taste, lean, predicted),
+  };
+}
+
+/**
+ * The best `count` of many titles. Only those few get reasons, as explaining
+ * every title in the pool would take longer than ranking it.
+ */
+export function rankTitles(
+  movies: MovieSummary[],
+  taste: Taste,
+  mode: RankingMode,
+  count: number,
+): RankedMovie[] {
+  return sortMovies(
+    movies.map((movie) => ({
+      ...movie,
+      match: judge(movie, taste, mode).match,
+      reasons: [],
+    })),
+    "match",
+  )
+    .slice(0, count)
+    .map((movie) => scoreTitle(movie, taste, mode));
+}
+
+function judge(
+  movie: MovieSummary,
+  taste: Taste,
+  mode: RankingMode,
+): { lean: Habit; predicted: number; interest: number; match: number } {
+  const strength = RANKING.modeStrength[mode];
+  const habits = movie.genreIds.map((id) => taste.habits.get(id));
+  // Surprise is a turn away from the usual, never towards what gets skipped.
+  const lean = {
+    added: average(habits.map((habit) => habit?.added ?? 0)) * strength,
+    skipped:
+      average(habits.map((habit) => habit?.skipped ?? 0)) * -Math.abs(strength),
+  };
+  const features = enjoymentFeatures(movie);
+  const predicted = taste.enjoyment.predictFrom(features);
+  const interest = taste.interest.predictFrom(
+    features,
+    lean.added + lean.skipped,
+  );
+  const match = clamp(round1(interest * predicted * 10), 1, 99);
+  return { lean, predicted, interest, match };
+}
+
+/** What moved the score most, for and against. */
+function reasonsFor(
+  movie: MovieSummary,
+  taste: Taste,
+  lean: Habit,
+  predicted: number,
+): RankReason[] {
+  const { weights } = taste.interest.model;
+  const sums = new Map<string, number>();
+  for (const [name, value] of tasteFeatures(movie)) {
+    const group = name.split(":")[0]!.replace("genres", "genre");
+    sums.set(group, (sums.get(group) ?? 0) + (weights.get(name) ?? 0) * value);
+  }
+  /** The names that moved the score most, from ids the model has a weight for. */
+  const strongest = (
+    kind: string,
+    ids: number[],
+    nameOf: (id: number, index: number) => string | undefined,
+  ): string =>
+    ids
+      .map((id, index) => ({
+        name: nameOf(id, index),
+        weight: Math.abs(round2(weights.get(`${kind}:${id}`) ?? 0)),
+      }))
+      .filter((row) => row.name && row.weight)
+      .sort((a, b) => b.weight - a.weight)
+      .slice(0, 2)
+      .map((row) => row.name)
+      .join(", ");
+  const reasons: RankReason[] = [];
+  const add = (label: string, weight: number, detail: string): void => {
+    const rounded = round2(weight);
+    if (rounded && detail) reasons.push({ label, detail, weight: rounded });
+  };
+  const trait = (label: string, group: string, detail: string): void => {
+    const weight = sums.get(group) ?? 0;
+    add(
+      label,
+      weight,
+      detail && weight < 0 ? `${detail}, rarely your pick` : detail,
+    );
+  };
+  trait(
+    "Genre",
+    "genre",
+    strongest("genre", movie.genreIds, (id) =>
+      taste.profile.names.genres.get(id),
+    ),
+  );
+  trait("Era", "decade", movie.year ? `${decadeOf(movie.year)}s` : "");
+  trait(
+    "Director",
+    "director",
+    strongest(
+      "director",
+      movie.directorIds ?? [],
+      (_, index) => movie.directorNames?.[index],
+    ),
+  );
+  trait(
+    "Cast",
+    "cast",
+    strongest(
+      "cast",
+      (movie.castIds ?? []).slice(0, TASTE_MODEL.castUsed),
+      (_, index) => movie.castNames?.[index],
+    ),
+  );
+  trait("Language", "language", movie.originalLanguage.toUpperCase());
+  trait("Type", "kind", titleKindLabel(movie.titleKind));
+  trait("Runtime", "runtime", movie.runtime ? `${movie.runtime} min` : "");
+  const usual = average(
+    movie.genreIds.map((id) => taste.habits.get(id)?.added ?? 0),
+  );
+  add(
+    "Your usual",
+    lean.added,
+    usual > 0
+      ? "Close to what you have been adding"
+      : "A change from what you have been adding",
+  );
+  add(
+    "Skips",
+    lean.skipped,
+    lean.skipped < 0
+      ? "Like what you have been skipping"
+      : "Unlike what you have been skipping",
+  );
+  add(
+    "Predicted rating",
+    Math.log(predicted / taste.profile.globalAvg),
+    `${predicted.toFixed(1)} against your average ${taste.profile.globalAvg.toFixed(1)}`,
+  );
+  return reasons
+    .sort((a, b) => Math.abs(b.weight) - Math.abs(a.weight))
+    .slice(0, 4);
+}
+
+/** Plain text order, the same on both apps whatever their language. */
+function compareText(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+function byId(a: { imdbId: string }, b: { imdbId: string }): number {
+  return compareText(a.imdbId, b.imdbId);
 }
 
 function bump<K extends string | number>(
@@ -457,85 +535,6 @@ function topAffinities<K extends string | number>(
     .slice(0, n);
 }
 
-function pushReason(
-  reasons: RankReason[],
-  weight: number,
-  label: string,
-  detail: string,
-): void {
-  reasons.push({ label, detail, weight: round2(weight) });
-}
-
-function genreAffinity(
-  genreIds: number[],
-  profile: InternalProfile,
-): { score: number; detail: string } {
-  const signals = genreIds.map((id) => ({
-    id,
-    name: profile.names.genres.get(id),
-    weight: profile.genres.get(id)?.weight ?? 0,
-  }));
-  const named = signals
-    .map((signal) => signal.name)
-    .filter(Boolean)
-    .slice(0, 2);
-  const fallback = named.length ? named.join(", ") : "Limited genre overlap";
-  if (!signals.length) return { score: 0, detail: fallback };
-
-  const best = signals.reduce((lead, signal) =>
-    signal.weight > lead.weight ? signal : lead,
-  );
-  const disliked = signals.filter(
-    (signal) => signal.weight <= GENRE_VETO_THRESHOLD,
-  );
-  const liked = signals.filter(
-    (signal) => signal.weight > 0 && signal.id !== best.id,
-  );
-
-  if (disliked.length === signals.length) {
-    const score = clamp(
-      average(disliked.map((signal) => signal.weight)),
-      -1,
-      1,
-    );
-    const vetoNames = disliked
-      .map((signal) => signal.name)
-      .filter(Boolean)
-      .slice(0, 2);
-    return {
-      score,
-      detail: vetoNames.length
-        ? `${vetoNames.join(", ")} clashes with your taste`
-        : fallback,
-    };
-  }
-
-  let score = best.weight;
-  for (const signal of disliked) {
-    score += Math.min(0, signal.weight) * GENRE_VETO_PULL;
-  }
-  if (liked.length) {
-    score = score * 0.75 + average(liked.map((signal) => signal.weight)) * 0.25;
-  }
-
-  const vetoNames = disliked
-    .map((signal) => signal.name)
-    .filter(Boolean)
-    .slice(0, 2);
-  const detail = vetoNames.length
-    ? `${best.name ?? "Strong genre"}, but ${vetoNames.join(", ")} is a poor fit`
-    : fallback;
-  return { score: clamp(score, -1, 1), detail };
-}
-
-function bayesianRating(voteAverage: number, voteCount: number): number {
-  const m = RANKING.bayesVotes;
-  const C = RANKING.bayesMean;
-  return (
-    (voteCount / (voteCount + m)) * voteAverage + (m / (voteCount + m)) * C
-  );
-}
-
 function decadeOf(year: number): string {
   return String(Math.floor(year / 10) * 10);
 }
@@ -549,11 +548,6 @@ function average(values: number[]): number {
   return mean(values);
 }
 
-function max(values: number[]): number {
-  if (!values.length) return 0;
-  return Math.max(...values);
-}
-
 function clamp(n: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, n));
 }
@@ -564,12 +558,6 @@ function round1(n: number): number {
 
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
-}
-
-function formatCount(n: number): string {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
-  if (n >= 1_000) return `${Math.round(n / 100) / 10}k`;
-  return String(n);
 }
 
 export type { InternalProfile };

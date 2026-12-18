@@ -38,6 +38,10 @@ data class PendingEdit(
     val key: String? = null,
     /** For PUT: the score, or null to keep the one the catalogue holds. */
     val rating: Double? = null,
+    /** For PUT: when the score was first given, kept when a removal is undone. */
+    val ratedAt: String? = null,
+    /** For PUT: when it joined the watchlist, if the catalogue cannot know. */
+    val watchlistedAt: String? = null,
     val editedAt: String,
     /** For PUT: the title as last seen, to show it before the catalogue answers. */
     val title: TitleDto? = null,
@@ -75,7 +79,12 @@ fun SyncState.preference(key: String): String? =
 fun SyncState.enqueue(edit: PendingEdit): SyncState {
     val kept = if (edit.kind == EditKind.CLEAR) queue.filter { it.kind == EditKind.PREFERENCE || it.editedAt > edit.editedAt }
     else queue.filterNot { it.id == edit.id }
-    return copy(queue = (kept + edit).sortedBy { it.editedAt })
+    // The catalogue never sees the replaced edit, which may be what put the
+    // title on the watchlist, so this one carries the date.
+    val next = if (edit.kind == EditKind.PUT && queue.any { it.id == edit.id && it.kind == EditKind.PUT })
+        edit.copy(watchlistedAt = edit.watchlistedAt ?: view()[edit.id]?.watchlistedAt)
+    else edit
+    return copy(queue = (kept + next).sortedBy { it.editedAt })
 }
 
 /** Takes an edit off the queue once the catalogue answered it, unless a newer one replaced it. */
@@ -118,12 +127,16 @@ fun SyncState.view(): Map<String, LibraryEntryDto> {
                 title = title,
                 status = edit.status ?: current?.status ?: "watched",
                 personalRating = rating,
-                ratedAt = if (edit.rating != null && edit.rating != current?.personalRating) edit.editedAt
-                else current?.ratedAt,
+                ratedAt = edit.ratedAt
+                    ?: if (edit.rating != null && edit.rating != current?.personalRating) edit.editedAt
+                    else current?.ratedAt,
                 note = current?.note,
                 updatedAt = edit.editedAt,
                 revision = current?.revision ?: 0,
                 editedAt = edit.editedAt,
+                watchlistedAt = edit.watchlistedAt
+                    ?: if (edit.status == "watchlist" && current?.status != "watchlist") edit.editedAt
+                    else current?.watchlistedAt,
             )
         }
     }

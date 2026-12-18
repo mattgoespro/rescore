@@ -20,6 +20,7 @@ import type {
 import type { SearchHistoryInput } from "../shared/search-history";
 import type { ServiceLogRead } from "../shared/service-log";
 import type { DeviceList, PairingResult } from "@rescore/core/devices";
+import type { TitleReviews } from "@rescore/core/wire";
 
 const api = {
   backgroundService: {
@@ -70,6 +71,8 @@ const api = {
     ipcRenderer.invoke("catalog:discover", filters),
   movie: (id: string, _mediaType?: MediaType): Promise<MovieDetails | null> =>
     ipcRenderer.invoke("catalog:title", id),
+  reviews: (id: string): Promise<TitleReviews> =>
+    ipcRenderer.invoke("catalog:reviews", id),
   fillMedia: (
     ids: string[],
   ): Promise<
@@ -92,6 +95,7 @@ const api = {
     status: WatchStatus;
     rating?: number;
     ratedAt?: string;
+    watchlistedAt?: string;
   }): Promise<LibraryEntry[]> => ipcRenderer.invoke("library:upsert", payload),
   removeLibrary: (
     imdbId: string,

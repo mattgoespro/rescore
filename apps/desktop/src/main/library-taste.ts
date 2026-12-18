@@ -8,16 +8,19 @@ import { loadDiscoverSlice } from "@rescore/core/discover";
 import { createTasteCache, withLibraryWrite } from "./taste-cache";
 import {
   buildProfile,
-  describeProfile,
-  forYouHints,
+  buildTaste,
+  describeTaste,
   publicProfile,
-  scoreMovie,
-  tasteRanked,
+  rankTitles,
+  scoreTitle,
+  tasteReady,
+  type Taste,
 } from "@rescore/core/ranking";
-import { movieFromTitle } from "@rescore/core/movie";
+import { unseenSample } from "@rescore/core/title-pool";
 import {
   sortMovies,
   titleKey,
+  type Genre,
   type DiscoverFilters,
   type ImportProgress,
   type LibraryEntry,
@@ -39,16 +42,21 @@ export type LibraryCatalogue = Pick<
   | "clearLibrary"
   | "findByImdb"
   | "discover"
-  | "forYouPage"
+  | "titlePool"
 >;
 /** CSV rows imported at once. */
 const IMPORT_CONCURRENCY = 6;
+/** Titles For You shows. */
+const FOR_YOU_COUNT = 40;
+/** The catalogue rebuilds its pool this often, as ratings move a little a day. */
+const POOL_FRESH_MS = 6 * 60 * 60_000;
 
 export interface LibraryUpsert {
   movie: MovieSummary;
   status: WatchStatus;
   rating?: number;
   ratedAt?: string;
+  watchlistedAt?: string;
 }
 
 export function createLibraryTasteWorkflow<
@@ -60,17 +68,30 @@ export function createLibraryTasteWorkflow<
 }) {
   type Connection = { identity: string; client: C };
   let active: Connection | null = null;
-  // The profile and entry index are built once per library state, not on
-  // every Discover page or match lookup.
-  const taste = createTasteCache<{
+  // What taste learns from and the models it learns are built once per library
+  // state, not on every Discover page or match lookup.
+  const inputs = createTasteCache<{
     library: LibraryEntry[];
-    profile: ReturnType<typeof buildProfile>;
-    entries: Map<string, LibraryEntry>;
+    genres: Genre[];
   }>();
+  const models = createTasteCache<Taste>();
+  const taste = {
+    drop(): void {
+      inputs.drop();
+      models.drop();
+    },
+  };
+  // The pool holds nothing of the library, so library writes leave it alone.
+  const pool = createTasteCache<MovieSummary[] | "unavailable">();
+  let poolReadAt = 0;
+  function dropAll(): void {
+    taste.drop();
+    pool.drop();
+  }
   function connection(): Connection {
     const next = options.connection();
     if (!active || active.identity !== next.identity) {
-      taste.drop();
+      dropAll();
       active = {
         identity: next.identity,
         client: options.createClient(next.url),
@@ -94,17 +115,36 @@ export function createLibraryTasteWorkflow<
   }
   /** The library and genres taste reads, shared until the next library write. */
   function tasteInputs(client: C, captured: Connection) {
-    return taste.read(async () => {
+    return inputs.read(async () => {
       const [library, genres] = await Promise.all([
         client.listLibrary(),
         client.genres(),
       ]);
       check(captured);
-      return {
-        library,
-        profile: buildProfile(library, genres),
-        entries: new Map(library.map((entry) => [titleKey(entry), entry])),
-      };
+      return { library, genres };
+    });
+  }
+  /** Every title For You may recommend; "unavailable" from an older catalogue API. */
+  function titlePool(client: C) {
+    if (Date.now() - poolReadAt > POOL_FRESH_MS) pool.drop();
+    return pool.read(async () => {
+      poolReadAt = Date.now();
+      return (await client.titlePool()) ?? "unavailable";
+    });
+  }
+  function learnTaste(client: C, captured: Connection): Promise<Taste> {
+    return models.read(async () => {
+      const [{ library, genres }, titles] = await Promise.all([
+        tasteInputs(client, captured),
+        titlePool(client),
+      ]);
+      check(captured);
+      const known = new Set(library.map(titleKey));
+      const unseen =
+        titles === "unavailable"
+          ? []
+          : unseenSample(titles, (id) => known.has(id));
+      return buildTaste(library, genres, unseen, Date.now());
     });
   }
   // What the renderer last received, so a sync refresh sends only news.
@@ -129,6 +169,7 @@ export function createLibraryTasteWorkflow<
               editedAt,
               payload.rating,
               payload.ratedAt,
+              payload.watchlistedAt,
             );
           }),
         );
@@ -174,22 +215,19 @@ export function createLibraryTasteWorkflow<
   };
   const discover = (filters: DiscoverFilters) =>
     run(async (client, captured) => {
-      let profile = buildProfile([], []);
-      let entries = new Map<string, LibraryEntry>();
-      if (filters.sortBy === "match") {
-        ({ profile, entries } = await tasteInputs(client, captured));
-        check(captured);
-      }
+      const learned =
+        filters.sortBy === "match" ? await learnTaste(client, captured) : null;
+      check(captured);
       return loadDiscoverSlice({
         filters,
         mode: filters.cursor == null ? "replace" : "append",
         cursor: filters.cursor ?? null,
-        ratedCount: profile.ratedCount,
+        ratedCount: learned?.profile.ratedCount ?? 0,
         fetchPage: (page) => client.discover(page),
         rankPage: (movies) =>
           sortMovies(
             movies.map((movie) =>
-              scoreMovie(movie, profile, options.rankingMode(), entries),
+              scoreTitle(movie, learned!, options.rankingMode()),
             ),
             "match",
           ),
@@ -197,53 +235,51 @@ export function createLibraryTasteWorkflow<
     });
   const forYou = () =>
     run(async (client, captured) => {
-      // The shared taste inputs drop on every library write, so the profile
-      // that picks the hints also ranks what they bring back.
-      const { profile, entries } = await tasteInputs(client, captured);
-      const payload = await client.forYouPage(80, forYouHints(profile));
-      const movies = tasteRanked<RankedMovie>(
-        profile.ratedCount,
-        payload.candidates.map((title) => ({
-          ...movieFromTitle(title),
-          match: 0,
-          reasons: [],
-        })),
-        (rows) =>
-          sortMovies(
-            rows.map((movie) =>
-              scoreMovie(movie, profile, options.rankingMode(), entries),
-            ),
-            "match",
-          ),
-      ).slice(0, 40);
+      const [learned, { library }, titles] = await Promise.all([
+        learnTaste(client, captured),
+        tasteInputs(client, captured),
+        titlePool(client),
+      ]);
+      if (titles === "unavailable")
+        throw new Error(
+          "The catalogue server is older than this app and cannot list titles for For You. Update the server.",
+        );
+      // Watchlist titles stay: they are unwatched and worth a reminder.
+      const done = new Set(
+        library
+          .filter((entry) => entry.status !== "watchlist")
+          .map((entry) => titleKey(entry)),
+      );
+      const open = titles.filter((movie) => !done.has(titleKey(movie)));
+      const movies: RankedMovie[] = tasteReady(learned.profile.ratedCount)
+        ? rankTitles(open, learned, options.rankingMode(), FOR_YOU_COUNT)
+        : open
+            .slice(0, FOR_YOU_COUNT)
+            .map((movie) => ({ ...movie, match: 0, reasons: [] }));
       return {
-        profile: publicProfile(profile),
-        insights: describeProfile(profile),
+        profile: publicProfile(learned.profile),
+        insights: describeTaste(learned),
         movies,
       };
     });
   const profile = () =>
     run(async (client, captured) => {
-      const { profile } = await tasteInputs(client, captured);
-      return publicProfile(profile);
+      const { library, genres } = await tasteInputs(client, captured);
+      return publicProfile(buildProfile(library, genres));
     });
   const enrich = (
     movies: MovieSummary[],
   ): Promise<Record<string, MovieEnrichment>> =>
     run(async (client, captured) => {
-      const { profile, entries } = await tasteInputs(client, captured);
+      const learned = await learnTaste(client, captured);
       return Object.fromEntries(
         movies.map((movie) => {
-          const ranked = scoreMovie(
+          const { match, interest, predicted, reasons } = scoreTitle(
             movie,
-            profile,
+            learned,
             options.rankingMode(),
-            entries,
           );
-          return [
-            titleKey(movie),
-            { match: ranked.match, reasons: ranked.reasons },
-          ];
+          return [titleKey(movie), { match, interest, predicted, reasons }];
         }),
       );
     });
@@ -370,7 +406,7 @@ export function createLibraryTasteWorkflow<
     importRatings,
     importWatched,
     changedLibrary,
-    invalidate: () => taste.drop(),
+    invalidate: dropAll,
   };
 }
 

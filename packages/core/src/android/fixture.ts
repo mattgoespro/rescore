@@ -5,13 +5,13 @@ import {
   type CatalogueTitle,
   type LibraryEntry,
 } from "../movie.js";
-import type { RankingMode } from "../ranking-types.js";
+import type { RankedMovie, RankingMode } from "../ranking-types.js";
 import {
-  buildProfile,
-  describeProfile,
-  forYouHints,
+  buildTaste,
+  describeTaste,
   publicProfile,
-  scoreMovie,
+  rankTitles,
+  scoreTitle,
 } from "../ranking.js";
 
 function title(
@@ -42,6 +42,7 @@ function entry(
   status: LibraryEntry["status"],
   rating: number | undefined,
   updatedAt: string,
+  watchlistedAt?: string,
 ): LibraryEntry {
   const movie = movieFromTitle(catalogue);
   return {
@@ -49,12 +50,39 @@ function entry(
     status,
     rating,
     updatedAt,
+    watchlistedAt,
     ratedAt: rating === undefined ? undefined : updatedAt,
     directorIds: movie.directorIds ?? [],
     directorNames: movie.directorNames ?? [],
     castIds: movie.castIds ?? [],
     castNames: movie.castNames ?? [],
   };
+}
+
+const NOW = "2026-06-01T10:00:00.000Z";
+
+/** Enough varied titles that both models tune themselves, as they do in use. */
+function manyTitles(from: number, count: number): CatalogueTitle[] {
+  const genres = [
+    ["Drama", "Romance"],
+    ["Action", "Sci-Fi"],
+    ["Crime", "Drama", "Thriller"],
+    ["Comedy"],
+    ["Horror", "Thriller"],
+  ];
+  return Array.from({ length: count }, (_, i) =>
+    title(`tt${String(from + i).padStart(7, "0")}`, {
+      genres: genres[(i * 3) % 5]!,
+      kind: i % 9 === 4 ? "tvSeries" : "movie",
+      year: 1960 + ((i * 17) % 65),
+      runtimeMinutes: 80 + ((i * 13) % 90),
+      imdbRating: 4 + ((i * 7) % 50) / 10,
+      imdbVotes: 5_000 + i * i * 900,
+      directors: [`Director ${i % 7}`],
+      cast: [`Actor ${i % 5}`, `Actor ${5 + (i % 4)}`],
+      languages: [["en", "en", "ko", "fr"][i % 4]!],
+    }),
+  );
 }
 
 /** Library, candidates and the desktop ranker's answers for each mode. */
@@ -159,7 +187,22 @@ export function rankingParityFixture(): unknown {
       "watchlist",
       undefined,
       "2026-05-01T10:00:00.000Z",
+      "2026-05-01T10:00:00.000Z",
     ),
+    ...manyTitles(100, 45).map((item, i) => {
+      const day = (months: number): string =>
+        new Date(Date.UTC(2026, months, 1 + (i % 28))).toISOString();
+      if (i % 4 === 1) return entry(item, "skipped", undefined, day(i % 5));
+      if (i % 4 === 2)
+        return entry(item, "watchlist", undefined, day(i % 5), day(i % 5));
+      return entry(
+        item,
+        "watched",
+        Math.min(10, Math.round(item.imdbRating! + (i % 3) - 1)),
+        day(i % 5),
+        i % 8 === 0 ? day(0) : undefined,
+      );
+    }),
   ];
   const genreNames = [
     "Drama",
@@ -223,30 +266,41 @@ export function rankingParityFixture(): unknown {
       imdbVotes: 1_234_567,
     }),
   ];
-  const profile = buildProfile(library, genres);
-  const entries = new Map(library.map((item) => [item.imdbId, item]));
+  const unseen = manyTitles(500, 60);
+  const now = Date.parse(NOW);
+  const taste = buildTaste(library, genres, unseen.map(movieFromTitle), now);
   const movies = candidates.map(movieFromTitle);
+  const pool = [...movies, ...unseen.map(movieFromTitle)];
   const modes: RankingMode[] = ["balanced", "same", "diverse"];
+  const answers = (ranked: RankedMovie[]): unknown =>
+    ranked.map(({ imdbId, match, interest, predicted, reasons }) => ({
+      imdbId,
+      match,
+      interest,
+      predicted,
+      reasons,
+    }));
   return {
+    now: NOW,
     library,
     genres,
     candidates,
-    profile: publicProfile(profile),
-    insights: describeProfile(profile),
-    hints: forYouHints(profile),
-    emptyInsights: describeProfile(buildProfile([], [])),
+    unseen,
+    profile: publicProfile(taste.profile),
+    insights: describeTaste(taste),
+    emptyInsights: describeTaste(buildTaste([], [], [], now)),
     ranked: Object.fromEntries(
       modes.map((mode) => [
         mode,
-        sortMovies(
-          movies.map((movie) => scoreMovie(movie, profile, mode, entries)),
-          "match",
-        ).map((movie) => ({
-          imdbId: movie.imdbId,
-          match: movie.match,
-          reasons: movie.reasons,
-        })),
+        answers(
+          sortMovies(
+            movies.map((movie) => scoreTitle(movie, taste, mode)),
+            "match",
+          ),
+        ),
       ]),
     ),
+    /** The first of the candidates and unseen titles together. */
+    best: answers(rankTitles(pool, taste, "balanced", 12)),
   };
 }

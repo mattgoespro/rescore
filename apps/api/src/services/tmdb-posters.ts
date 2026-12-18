@@ -637,6 +637,71 @@ async function findTitleMediaWithClient(
   throw lastError ?? new Error("TMDB rate limit exceeded");
 }
 
+/**
+ * One TMDb GET through the shared keys and their rate limits, for lookups
+ * outside hydration. Null when TMDb has no such record; throws when no key is
+ * configured or TMDb keeps failing.
+ */
+export async function tmdbJson<T>(
+  path: string,
+  params: Record<string, string> = {},
+): Promise<T | null> {
+  const coordinator = activeTmdbCoordinator ?? tryCreateTmdbCoordinator();
+  if (!coordinator) throw new Error(MISSING_TMDB_KEY_MESSAGE);
+  const clients = coordinator.clients;
+  const availableClients = clients.activeCount;
+  for (let attempt = 0; attempt < availableClients; attempt++) {
+    const client = clients.next();
+    if (!client) break;
+    try {
+      return await tmdbJsonWithClient<T>(client, path, params);
+    } catch (error) {
+      if (error instanceof TmdbKeyRejectedError) {
+        clients.disable(client);
+        continue;
+      }
+      throw error;
+    }
+  }
+  throw new Error("No usable TMDB API key");
+}
+
+async function tmdbJsonWithClient<T>(
+  client: TmdbClient,
+  path: string,
+  params: Record<string, string>,
+): Promise<T | null> {
+  const url = new URL(`${TMDB_API_BASE}${path}`);
+  for (const [key, value] of Object.entries(params))
+    url.searchParams.set(key, value);
+  url.searchParams.set("api_key", client.key);
+  let lastError: Error | null = null;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const response = await scheduledTmdbFetch(client, url);
+    if (response.status === 429) {
+      client.rateLimits += 1;
+      client.scheduler.penalize(
+        parseRetryAfterMs(response.headers.get("retry-after")),
+        attempt,
+      );
+      continue;
+    }
+    if (response.status === 401 || response.status === 403) {
+      throw new TmdbKeyRejectedError();
+    }
+    if (response.status === 404) return null;
+    if (!response.ok) {
+      lastError = new Error(`TMDB request failed (${response.status})`);
+      await sleep(300 * (attempt + 1));
+      continue;
+    }
+    client.successes += 1;
+    client.scheduler.recover();
+    return (await response.json()) as T;
+  }
+  throw lastError ?? new Error("TMDB rate limit exceeded");
+}
+
 export function admitTitleHydration(
   catalog: CatalogDatabase,
   id: string,

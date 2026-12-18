@@ -148,8 +148,6 @@ export default function Library({
   );
 
   // Best match scores the shelf with the same taste ranking as Discover.
-  // Within a shelf every title shares its status, so the ranker's penalty
-  // for watched or skipped titles moves them all alike.
   const [matches, setMatches] = useState<ReadonlyMap<string, number>>(
     () => new Map(),
   );

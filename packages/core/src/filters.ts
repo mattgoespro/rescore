@@ -61,6 +61,34 @@ export const SORT_OPTIONS = [
   { value: "popularity.desc", label: "Popularity" },
 ] as const;
 
+/** Saved searches each app keeps, newest first. */
+export const SEARCH_HISTORY_LIMIT = 16;
+
+/** A one-tap release range: from a year, or over the last few years, to now. */
+export interface YearPreset {
+  label: string;
+  yearMin: number | null;
+  lastYears?: number;
+}
+
+export const YEAR_PRESETS: readonly YearPreset[] = [
+  { label: "Any year", yearMin: null },
+  { label: "2000 on", yearMin: 2000 },
+  { label: "2010 on", yearMin: 2010 },
+  { label: "Last 5 years", yearMin: null, lastYears: 5 },
+];
+
+/** The years a preset stands for this year; "Any year" clears both ends. */
+export function yearPresetRange(
+  preset: YearPreset,
+  thisYear: number,
+): { yearMin: number | null; yearMax: number | null } {
+  if (preset.lastYears)
+    return { yearMin: thisYear - preset.lastYears + 1, yearMax: thisYear };
+  if (preset.yearMin == null) return { yearMin: null, yearMax: null };
+  return { yearMin: preset.yearMin, yearMax: thisYear };
+}
+
 // Every language IMDb lists for India, Pakistan, Bangladesh, and Sri Lanka.
 // IMDb has no code for Kashmiri, Balochi, Saraiki, Brahui, Shina, Garo, or
 // Chittagonian, so titles in those cannot be hidden by language.

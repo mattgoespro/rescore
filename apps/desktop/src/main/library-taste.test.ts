@@ -67,7 +67,7 @@ function fixture() {
       nextCursor: null,
       canLoadMore: false,
     }),
-    forYouPage: async () => ({ candidates: [] }),
+    titlePool: async () => [],
   };
   let identity = "a";
   const workflow = createLibraryTasteWorkflow({
@@ -157,14 +157,13 @@ test("partial import failures count errors and invalidate previously cached tast
   assert.equal(result.imported, 1);
 });
 
-test("For You ranks with the shared taste inputs that chose its hints", async () => {
+test("For You ranks the whole pool but leaves out watched and skipped titles", async () => {
   const f = fixture();
-  const drama = { ...movie, genres: [{ id: 18, name: "Drama" }] };
   let reads = 0;
   f.client.listLibrary = async () => {
     reads++;
     return [1, 2, 3].map((id) => ({
-      ...drama,
+      ...movie,
       imdbId: `tt${id}`,
       status: "watched" as const,
       rating: 8,
@@ -177,38 +176,32 @@ test("For You ranks with the shared taste inputs that chose its hints", async ()
     }));
   };
   f.client.genres = async () => [{ id: 18, name: "Drama" }];
-  const sent: unknown[] = [];
-  f.client.forYouPage = async (_limit, hints) => {
-    sent.push(hints);
-    return {
-      candidates: [
-        {
-          id: "tt4",
-          title: "Fixture",
-          originalTitle: null,
-          kind: "movie",
-          year: 2000,
-          runtimeMinutes: 100,
-          synopsis: null,
-          posterUrl: null,
-          certification: null,
-          imdbRating: 8,
-          imdbVotes: 1000,
-          genres: ["Drama"],
-          directors: [],
-          cast: [],
-          languages: [],
-        },
-      ],
-    };
+  let pools = 0;
+  f.client.titlePool = async () => {
+    pools++;
+    return ["tt1", "tt4", "tt5"].map((imdbId) => ({ ...movie, imdbId }));
   };
   const result = await f.workflow.forYou();
   await f.workflow.forYou();
   assert.equal(result.profile.ready, true);
   assert.equal(result.profile.ratedCount, 3);
-  assert.equal(result.movies[0].imdbId, "tt4");
-  assert.equal(sent.length, 2);
+  assert.deepEqual(
+    result.movies.map((title) => title.imdbId),
+    ["tt4", "tt5"],
+  );
+  assert.ok(result.movies[0]!.predicted);
   assert.equal(reads, 1, "the second load reuses the taste inputs");
+  await f.workflow.upsert({ movie, status: "watched", rating: 8 });
+  await f.workflow.forYou();
+  assert.equal(pools, 1, "a library write leaves the pool alone");
+});
+
+test("an older catalogue API still ranks Discover and explains For You", async () => {
+  const f = fixture();
+  f.client.titlePool = async () => null;
+  const filters = { ...defaultFilters(), sortBy: "match" };
+  assert.equal((await f.workflow.discover(filters)).results.length, 1);
+  await assert.rejects(f.workflow.forYou(), /Update the server/);
 });
 
 test("importWatched saves present titles without a rating and skips misses", async () => {

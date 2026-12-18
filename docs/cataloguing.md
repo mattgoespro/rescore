@@ -202,9 +202,11 @@ Pragmas on open: `foreign_keys=ON`, `journal_mode=WAL`, `busy_timeout=5000`. Dur
 
 **`title_people`:** `(title_id, nconst, role)` PK, `role` CHECK `('director','cast')`, `position` INTEGER NOT NULL, FK `titles(id)` ON DELETE CASCADE, FK `people(nconst)`. Migration 8 drops the old `(title_id, name, role)` table and clears `creditsReady` so credits refill nconsts.
 
-**`library_entries`:** `title_id` PK FK, `status` CHECK `('watched','watchlist','skipped')`, `personal_rating`, `note`, `updated_at`. Gone titles CASCADE-delete library rows during reconcile.
+**`library_entries`:** `title_id` PK FK, `status` CHECK `('watched','watchlist','skipped')`, `personal_rating`, `note`, `updated_at`, `rated_at`, `edited_at`, `watchlisted_at`. Gone titles CASCADE-delete library rows during reconcile.
 
 **`catalog_meta`:** `(key, value)` key/value. Written keys include `builtAt`, `revision`, `source`, `titlesReady` (`"1"`), flags `buildInProgress`, `creditsReady`, `creditsInProgress`, dump fingerprints `titlesDumpFingerprint` / `creditsDumpFingerprint`, and `librarySkipRev` (incremented on library upsert/delete; count-cache invalidation).
+
+**`title_reviews`:** `title_id` PK (no FK), `tmdb_id`, `tmdb_kind` (`movie` | `tv`), `tmdb_rating`, `tmdb_votes`, `total_reviews`, `reviews` (JSON `TitleReview[]`), `fetched_at`; index `title_reviews_fetched_idx(fetched_at)`. Written by `GET /v1/titles/:id/reviews`; each write prunes all but the 2,000 most recently fetched titles.
 
 **`imports`:** import job rows.
 
@@ -252,7 +254,7 @@ Discover `sort=rating` uses `ORDER BY t.imdb_rating, t.imdb_votes, t.id` so the 
 | Desktop discover `pageSize`          | `40`                                                                                                          |
 | For You candidate `imdb_votes` floor | `5000` (`1000` for a liked director's titles)                                                                 |
 | For You default/max                  | `80` / `120`                                                                                                  |
-| Desktop For You slice                | `40` after scoring                                                                                            |
+| Titles For You shows                 | `40` after scoring                                                                                            |
 | Desktop HTTP retries                 | search: 2 / 4000 ms; health: 1 / 1000 ms; long: 4 / 20000 ms                                                  |
 
 On-disk dump files under `DATA_DIR`:
@@ -475,19 +477,26 @@ Tie-breaker always: `t.id ASC`. Order is `ASC` only when `query.order` uppercase
 After a successful discover:
 
 1. Discover itself requests no media. The renderer's visible-media hook sends the IMDb ids on screen to `POST /v1/catalog/fill` (through `catalog:fillMedia`), which hydrates up to 40 of them ahead of background work and answers with what it found.
-2. If `sortBy === "match"` **and** taste profile `ratedCount >= 3`, re-sort the **current page** with `scoreMovie` / `sortMovies("match")` in `packages/core/src/ranking.ts`. Library and genre facets for match-sort are cached in desktop main until a library upsert/remove/clear. Do not reimplement ranking here. If `ratedCount < 3`, return API vote-desc order unchanged.
+2. If `sortBy === "match"` **and** taste profile `ratedCount >= 3`, re-sort the **current page** with `scoreTitle` / `sortMovies("match")` in `packages/core/src/ranking.ts`. Library and genre facets for match-sort are cached in desktop main until a library upsert/remove/clear. Do not reimplement ranking here. If `ratedCount < 3`, return API vote-desc order unchanged.
 
 Network-down (`CatalogError.status === 0`) on discover returns empty `{ page: 1, totalPages: 0, totalResults: 0, results: [] }` instead of throwing.
 
-### 6.9 For You catalogue query (not ranking)
+### 6.9 For You title pool (not ranking)
 
-`GET /v1/for-you?limit=&genre=&director=&decade=` (limit default 80, max 120) returns `{ candidates }`; the desktop ranks them with the taste profile it already holds. The desktop sends what the user's ratings favour, from `forYouHints` in `packages/core/src/ranking.ts`: up to 3 genres, 5 director names and 3 decades whose taste weight is positive, and none until the taste model is ready. Each hint repeats its parameter (`director` never splits on commas). Candidates are the union, without duplicates, of up to three pools, each excluding watched and skipped titles:
+`GET /v1/for-you/pool` returns `TitlePool` (`wire.ts`): every title with `imdb_votes >= 5000`, most-voted first, with only what the taste models read. Genres and people are listed once and titles refer to them by position; 24,000 titles make about 1.8 MB gzipped. The service builds it 250 titles at a time, yielding in between, and keeps it for 6 hours, or until credits become ready. Its `ETag` answers an unchanged `If-None-Match` with `304`.
+
+The service does not know who asks, so the pool holds watched and skipped titles too. Each app learns taste from its library and a sample of the pool, ranks every pool title that is not watched or skipped, and shows the best 40. Desktop main keeps the pool in memory; Android keeps it on disk, so For You also works offline. An API without the route (`404`) makes For You ask for a server update.
+
+#### Older apps
+
+
+`GET /v1/for-you?limit=&genre=&director=&decade=` (limit default 80, max 120) returns `{ candidates }` for apps from before the pool, which rank them themselves. Those apps send up to 3 genres, 5 director names and 3 decades that the user's ratings favour. Each hint repeats its parameter (`director` never splits on commas). Candidates are the union, without duplicates, of up to three pools, each excluding watched and skipped titles:
 
 1. **Popular:** `imdb_votes >= 5000`, ordered by `imdb_votes DESC, id`, `LIMIT limit`.
 2. **Taste** (with `genre` or `decade`): `imdb_votes >= 5000`, `genre_mask` matching any genre, `year` inside any decade, ordered by `imdb_rating DESC, id`, `LIMIT limit`. It names every kind and `INDEXED BY titles_kind_votes_cover_idx`, so each kind reads one index range and never the table (about 5 ms on a 480k-title catalogue).
 3. **Directors** (with `director`): names resolve to `nconst` through the credits of watched library titles, since names are not unique; then their directed titles with `imdb_votes >= 1000`, ordered by `imdb_votes DESC, id`, `LIMIT ceil(limit / 2)`.
 
-Then `hydrateTitles`. Desktop scores the union and slices to 40 **before** poster enrich; that scoring is out of this spec.
+Then `hydrateTitles`.
 
 ---
 
@@ -507,6 +516,8 @@ Two listeners serve the same routes. The loopback listener (`PORT`) takes the se
 
 **Sync.** Every library change takes the next revision (`catalog_meta.syncRevision`); triggers on `library_entries` stamp it and leave a row in `library_tombstones` for each removal, including entries a title's removal cascades away. `edited_at` is when the user made the edit: library `PUT` and `DELETE` (and `DELETE /v1/library`) take an optional `editedAt` (body, or query for deletes), default now, never later than now. An edit older than the entry's last edit, or than the title's removal, gets `409` with a `SyncConflict` body holding what the catalogue has. Clearing removes only entries edited no later than the clear. Tombstones older than 180 days are pruned at startup; a client behind the newest pruned one gets `reset`. Shapes are in `packages/core/src/wire.ts`.
 
+**Watchlist date.** `watchlisted_at` is when a title joined the watchlist. The API sets it when an entry's status becomes `watchlist` and keeps it when the title is watched. `PUT` takes an optional `watchlistedAt` for what the API cannot know: undoing a removal, or a phone that went from watchlist to watched while offline. Entries from before the column got the date of their last edit.
+
 | Method | Path                      | Status          | Request                              | Response                                                                                         |
 | ------ | ------------------------- | --------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------ |
 | `GET`  | `/v1/sync`                | 200 / 400       | `since` revision, default 0          | `SyncResponse`: `catalogId`, `revision`, `reset`, changed `library`, `deleted`, `preferences`    |
@@ -519,8 +530,10 @@ Two listeners serve the same routes. The loopback listener (`PORT`) takes the se
 | `GET`    | `/health`                    | 200                   | —                                                                               | `HealthResponse` below                                                                                                                                                                                           |
 | `GET`    | `/v1/titles`                 | 200 / 400             | `listQuery`                                                                     | `TitleListResponse`                                                                                                                                                                                              |
 | `GET`    | `/v1/titles/:id`             | 200 / 404             | `tt` id                                                                         | `{ data: TitleDto }`; pending raw TMDb columns are hydrated before the response. Completed empty-string misses are not retried.                                                                                  |
+| `GET`    | `/v1/titles/:id/reviews`     | 200 / 404 / 502       | `tt` id                                                                         | `{ data: TitleReviews }`: TMDb score and votes, plus up to 60 user reviews newest first. Served from `title_reviews` while under 7 days old, else fetched from TMDb (`/find` once, then `/movie/{id}` or `/tv/{id}` with `append_to_response=reviews` and up to two more review pages). A failed refresh answers with the older copy; 502 only when there is none. |
 | `GET`    | `/v1/facets`                 | 200                   | —                                                                               | `FacetsResponse`. Cached in memory until titles are inserted or deleted. Genres: `GROUP BY genre ORDER BY count DESC, genre`. Kinds: `GROUP BY kind ORDER BY count DESC, kind`. Years: `min(year)`, `max(year)`. |
 | `GET`    | `/v1/for-you`                | 200                   | `limit` 1–120 default 80; optional `genre` (6), `director` (6), `decade` (5)    | `ForYouResponse`                                                                                                                                                                                                 |
+| `GET`    | `/v1/for-you/pool`           | 200 / 304             | —                                                                               | `TitlePool`, gzipped, with an `ETag` (§6.9)                                                                                                                                                                      |
 | `GET`    | `/v1/media?src=`             | 200 / 400 / 404 / 502 | https URL on `image.tmdb.org` \| `media.themoviedb.org` \| `www.themoviedb.org` | stream/pipe image bytes (`createReadStream` / `pipeline`), disk cache under `POSTER_CACHE_DIR/{size}/{sha1}{ext}`                                                                                                |
 | `GET`    | `/v1/library`                | 200                   | optional `status`                                                               | `{ data: LibraryEntryDto[] }` newest `updated_at` first                                                                                                                                                          |
 | `PUT`    | `/v1/library/:id`            | 200 / 404             | `{ status, personalRating?, note? }`                                            | `{ data: LibraryEntryDto }`. If `status==="watched"` and `personalRating` is provided it must not be `null`.                                                                                                     |
@@ -627,6 +640,7 @@ Invoke (renderer → main):
 | `catalog:genres`         | `genres()`             | `GET /v1/facets` → `{ id: genreId(name), name }` |
 | `catalog:discover`       | `discover(filters)`    | section 6                                        |
 | `catalog:title`          | `movie(id)`            | `GET /v1/titles/:id`                             |
+| `catalog:reviews`        | `reviews(id)`          | `GET /v1/titles/:id/reviews`                     |
 | `catalog:providers`      | `providers()`          | **stub `[]`**                                    |
 | `catalog:searchKeywords` | `searchKeywords()`     | **stub `[]`**                                    |
 | `library:list`           | `listLibrary()`        | `GET /v1/library`                                |
@@ -686,7 +700,7 @@ Behavioral tests in `apps/api/src/catalog/catalog.test.ts` plus live query/build
 4. **FTS prefix.** Query `"matr"` matches title `"The Matrix"` and not unrelated titles.
 5. **Exact IMDb id.** Query `"tt0133093"` uses `t.id` equality, not FTS.
 6. **`includeTotal: false` still pages.** A full page estimates `total >= actual` so clients can request the next page.
-7. **For You candidates exclude watched and skipped.** `imdb_votes >= 5000`, or `1000` for a liked director; watchlist titles may still appear; watched/skipped must not.
+7. **For You never shows watched or skipped titles.** The apps drop them from the pool; `/v1/for-you` excludes them itself: `imdb_votes >= 5000`, or `1000` for a liked director; watchlist titles may still appear; watched/skipped must not.
 8. **Skipped titles never appear in `/v1/titles` search**, even if `hideWatched`/`hideWatchlist` are unset.
 9. **Reconcile preserves library and media** for surviving title ids: upsert-if-changed never overwrites `poster_url`/`synopsis`; `DELETE … NOT IN ingest_seen` drops gone ids (FK CASCADE). Survivors keep the same `rowid`. Wipe-rebuild and JS library/media snapshots are not used.
 10. **Ratings-only sync does not insert titles.** Unchanged rating/votes pairs produce `0` SQLite `changes`.

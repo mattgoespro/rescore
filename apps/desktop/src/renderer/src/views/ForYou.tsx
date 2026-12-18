@@ -132,10 +132,9 @@ export default function ForYou({
           <div className="min-w-64 flex-1">
             <h1 className={pageTitleClass}>Ranked for you</h1>
             <p className="mt-1 mb-0 max-w-[60ch] text-sm leading-copy text-muted">
-              Popular titles you have not seen, plus well-rated ones from the
-              genres, decades and directors you rate highest, ranked by genre,
-              directors, cast, era, runtime habits and what you have watched
-              lately.
+              Every title with 5,000 or more votes that you have not watched or
+              skipped. Match is your interest, the chance you would pick a title
+              rather than skip it, times the rating you would give it.
             </p>
           </div>
           <div
@@ -174,8 +173,8 @@ export default function ForYou({
             </h2>
             <p className="m-0 text-ui leading-copy text-muted">
               Rate at least three watched titles, or import your IMDb
-              ratings.csv in Settings. Until then, rankings lean on public
-              scores instead of your patterns.
+              ratings.csv in Settings. Until then, this lists the most voted
+              titles.
             </p>
           </div>
         ) : null}
@@ -384,6 +383,8 @@ function metaLine(movie: RankedMovie): string {
     movie.year,
     formatRuntime(movie.runtime),
     `IMDb ${movie.voteAverage.toFixed(1)}`,
+    movie.predicted != null && `Predicted ${movie.predicted.toFixed(1)}`,
+    movie.interest != null && `Interest ${Math.round(movie.interest)}%`,
   ]
     .filter(Boolean)
     .join(" · ");

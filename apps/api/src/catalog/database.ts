@@ -39,7 +39,11 @@ import {
   writePreference,
   type SharedPreferenceKey,
 } from "./sync.js";
-import type { PreferenceDto, SyncResponse } from "@rescore/core/wire";
+import type {
+  PreferenceDto,
+  SyncResponse,
+  TitlePool,
+} from "@rescore/core/wire";
 import type { SetupTimings } from "../types.js";
 import {
   facets,
@@ -69,6 +73,7 @@ import {
   upsertRatingsSync,
   upsertTitleRows,
 } from "./rebuild.js";
+import { readReviews, writeReviews, type StoredReviews } from "./reviews.js";
 import { applyMigrations, TMDB_HYDRATION_PENDING_SQL } from "./schema.js";
 import {
   personKey,
@@ -81,6 +86,7 @@ import {
   type HydrationStats,
   type TitleQuery,
 } from "./types.js";
+import { buildTitlePool } from "./title-pool.js";
 import { mediaWorkQueue } from "./work-queue.js";
 
 type LibraryWriteRow = {
@@ -92,6 +98,7 @@ type LibraryWriteRow = {
   updated_at: string;
   revision: number;
   edited_at: string | null;
+  watchlisted_at: string | null;
 };
 
 const NO_TIMINGS: SetupTimings = {
@@ -275,6 +282,15 @@ export class CatalogDatabase {
     return Boolean(row);
   }
 
+  /** The TMDb reviews last fetched for a title, however old. */
+  storedReviews(id: string): StoredReviews | null {
+    return readReviews(this.db, id);
+  }
+
+  storeReviews(reviews: StoredReviews): void {
+    writeReviews(this.db, reviews);
+  }
+
   /** How a person would name the title, such as `"Heat" (1995)`, for log lines. */
   titleLabel(id: string): string | null {
     const row = this.db
@@ -319,6 +335,11 @@ export class CatalogDatabase {
     return listLibrary(this.db, status);
   }
 
+  /** Every title For You may recommend, for clients to score. */
+  titlePool(): Promise<TitlePool> {
+    return buildTitlePool(this.db);
+  }
+
   listForYouCandidates(limit: number, hints?: ForYouHints): TitleDto[] {
     return listForYouCandidates(this.db, limit, hints);
   }
@@ -335,6 +356,8 @@ export class CatalogDatabase {
     note: string | null,
     ratedAt?: string,
     editedAt?: string,
+    /** When it joined the watchlist, as when a removal is undone. */
+    watchlistedAt?: string,
   ): LibraryEntryDto | null {
     const titleId = id.toLowerCase();
     const edited = editTime(editedAt);
@@ -347,13 +370,17 @@ export class CatalogDatabase {
       const updatedAt = now();
       this.db
         .prepare(
-          `INSERT INTO library_entries(title_id,status,personal_rating,note,updated_at,rated_at,edited_at)
-           VALUES(@id,@status,@rating,@note,@updatedAt,@initialRatedAt,@editedAt)
+          `INSERT INTO library_entries(title_id,status,personal_rating,note,updated_at,rated_at,edited_at,watchlisted_at)
+           VALUES(@id,@status,@rating,@note,@updatedAt,@initialRatedAt,@editedAt,
+             COALESCE(@watchlistedAt, CASE WHEN @status = 'watchlist' THEN @editedAt END))
            ON CONFLICT(title_id) DO UPDATE SET status=excluded.status,
              personal_rating=CASE WHEN @hasRating THEN excluded.personal_rating ELSE library_entries.personal_rating END,
              rated_at=CASE WHEN @ratedAt IS NOT NULL THEN @ratedAt
                WHEN @hasRating AND library_entries.personal_rating IS NOT excluded.personal_rating THEN excluded.rated_at
                ELSE library_entries.rated_at END,
+             watchlisted_at=CASE WHEN @watchlistedAt IS NOT NULL THEN @watchlistedAt
+               WHEN excluded.status = 'watchlist' AND library_entries.status != 'watchlist' THEN excluded.edited_at
+               ELSE library_entries.watchlisted_at END,
              note=excluded.note,updated_at=excluded.updated_at,edited_at=excluded.edited_at`,
         )
         .run({
@@ -366,6 +393,7 @@ export class CatalogDatabase {
           initialRatedAt:
             ratedAt ?? (personalRating != null ? updatedAt : null),
           ratedAt: ratedAt ?? null,
+          watchlistedAt: watchlistedAt ?? null,
           hasRating: personalRating !== undefined ? 1 : 0,
         });
       return true;
@@ -445,7 +473,7 @@ export class CatalogDatabase {
     const rows = ids.length
       ? (this.db
           .prepare(
-            `SELECT title_id, status, personal_rating, note, updated_at, rated_at, revision, edited_at
+            `SELECT title_id, status, personal_rating, note, updated_at, rated_at, revision, edited_at, watchlisted_at
              FROM library_entries WHERE title_id IN (${ids.map(() => "?").join(",")})
              ORDER BY revision`,
           )
