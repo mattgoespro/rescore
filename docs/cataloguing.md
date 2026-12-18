@@ -579,11 +579,18 @@ Two listeners serve the same routes. The loopback listener (`PORT`) takes the se
   catalogBuiltAt: string | null,
   catalogRevision: string | null,
   titlesReady: boolean,
-  creditsReady: boolean
+  creditsReady: boolean,
+  serverWarnings: Array<{ code: string, message: string }>
 }
 ```
 
 `titlesReady` = `titleCount > 0 && Boolean(builtAt)`. `creditsReady` = meta flag `creditsReady=1` **or** any `title_people` row exists.
+
+`serverWarnings` (`apps/api/src/services/server-warnings.ts`) lists failures that leave the API answering, re-read at most once a minute, and is empty when all is well:
+
+- `backup-stale`: no `library-*.sql.gz` in `<data>/backups` newer than 2 days. Only when that folder exists, so the PC's service never reports it.
+- `disk-low`: the data folder's disk is over 85% full.
+- `unexpected-restarts`: under systemd (`INVOCATION_ID`), a start in the last 24 hours that found the previous run's `<data>/running` marker, which a graceful shutdown removes. The times are kept in `<data>/unexpected-restarts.json`.
 
 **Licensed manifest:**
 

@@ -355,6 +355,60 @@ test("recovery permits five desktop launch attempts and then only observes", asy
   assert.equal(f.runtime.status().phase, "ready");
   await f.runtime.stop();
 });
+test("a remote catalogue that stops answering shows one retrying state, even with its port open", async () => {
+  const f = fixture();
+  f.adapters.serviceOwned = () => false;
+  f.adapters.remoteUrl = () => "https://catalogue.example";
+  let launches = 0;
+  f.adapters.spawn = async () => {
+    launches++;
+  };
+  f.setHealthy(true);
+  f.runtime.start();
+  await tick();
+  await tick();
+  assert.equal(f.runtime.status().phase, "ready");
+
+  // The proxy keeps the port open while the API behind it is down.
+  f.setHealthy(false);
+  f.setOccupied(true);
+  f.clock.increment(10);
+  await tick();
+  assert.equal(f.runtime.status().phase, "ready", "one miss is not an outage");
+  f.clock.increment(10);
+  await tick();
+  assert.equal(f.runtime.status().phase, "error");
+  assert.equal(f.runtime.status().unreachable, true);
+  assert.match(f.runtime.status().message, /catalogue\.example.*keeps trying/);
+
+  for (let i = 0; i < 10; i++) {
+    f.clock.increment(10);
+    await tick();
+  }
+  assert.equal(f.runtime.status().unreachable, true);
+  assert.equal(launches, 0, "nothing here can start a remote catalogue");
+
+  f.setHealthy(true);
+  f.clock.increment(10);
+  await tick();
+  await tick();
+  assert.equal(f.runtime.status().phase, "ready");
+  assert.equal(f.runtime.status().unreachable, false);
+  await f.runtime.stop();
+});
+test("a remote catalogue down at start shows the retrying state", async () => {
+  const f = fixture();
+  f.adapters.serviceOwned = () => false;
+  f.adapters.remoteUrl = () => "https://catalogue.example";
+  f.runtime.start();
+  for (let i = 0; i < 5; i++) {
+    f.clock.increment(10);
+    await tick();
+  }
+  assert.equal(f.runtime.status().unreachable, true);
+  assert.equal(f.child, false);
+  await f.runtime.stop();
+});
 test("hydration updates preserve phase and late stream messages cannot leave stopped", async () => {
   const f = fixture();
   let report!: Parameters<LifecycleAdapters["subscribeHydration"]>[0];

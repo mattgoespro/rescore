@@ -1,3 +1,5 @@
+import type { ServerWarning } from "@rescore/core/wire";
+
 export interface ImdbRating {
   rating: number;
   votes: number;
@@ -38,6 +40,7 @@ export interface HealthResponse {
   catalogUsable: boolean;
   catalogSetup?: CatalogSetupProgress | null;
   tmdbHydration: TmdbHydrationProgress;
+  serverWarnings?: ServerWarning[];
 }
 
 /**

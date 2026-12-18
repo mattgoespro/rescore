@@ -43,6 +43,9 @@ data class Connection(val url: String, val key: String) {
     val configured: Boolean get() = baseUrl != null && key.isNotBlank()
 }
 
+/** What a proxy in front of the catalogue answers while the catalogue itself is down. */
+private val GATEWAY_ERRORS = 502..504
+
 private val JSON_TYPE = "application/json".toMediaType()
 
 /**
@@ -80,6 +83,8 @@ class ApiClient(val connection: Connection, http: OkHttpClient) {
         "The catalogue refused this phone's key. Pair the phone again in Rescore desktop Settings.",
         401,
     )
+
+    private fun unreachable() = ApiException("Cannot reach the catalogue at ${connection.url}.", 0)
 
     suspend fun health(): CatalogHealth = get("health")
 
@@ -162,6 +167,7 @@ class ApiClient(val connection: Connection, http: OkHttpClient) {
         try {
             call.execute().use { response ->
                 if (response.code == 401) throw refused()
+                if (response.code in GATEWAY_ERRORS) throw unreachable()
                 if (!response.isSuccessful) throw ApiException("Sync events unavailable (${response.code})", response.code)
                 noteServerTime(response)
                 val source = response.body.source()
@@ -184,7 +190,7 @@ class ApiClient(val connection: Connection, http: OkHttpClient) {
                 }
             }
         } catch (error: IOException) {
-            if (job?.isCancelled != true) throw ApiException("Cannot reach the catalogue at ${connection.url}.", 0)
+            if (job?.isCancelled != true) throw unreachable()
         } finally {
             cancel?.dispose()
         }
@@ -241,13 +247,14 @@ class ApiClient(val connection: Connection, http: OkHttpClient) {
                         val message = runCatching {
                             json.parseToJsonElement(body).jsonObject["error"]?.jsonPrimitive?.contentOrNull
                         }.getOrNull()
+                        if (message == null && response.code in GATEWAY_ERRORS) throw unreachable()
                         throw ApiException(message ?: "Catalogue request failed (${response.code})", response.code)
                     }
                     body
                 }
             } catch (error: IOException) {
                 if (++attempt >= 2)
-                    throw ApiException("Cannot reach the catalogue at ${connection.url}.", 0)
+                    throw unreachable()
                 delay(400)
             }
         }

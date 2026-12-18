@@ -48,6 +48,7 @@ interface HealthPayload {
   creditsFailed?: boolean;
   catalogUsable?: boolean;
   tmdbHydration?: CatalogStatus["tmdbHydration"];
+  serverWarnings?: CatalogStatus["serverWarnings"];
 }
 export interface CatalogRuntime {
   start(): void;
@@ -234,6 +235,7 @@ export function createCatalogRuntime(
         if (hydration) report(hydration);
       });
     },
+    remoteUrl: () => (remoteConnection() ? url() : null),
     // Local or remote: library changes another device makes arrive here.
     subscribeSync: () =>
       followEventStream(syncEventsUrl(url()), (frame) => {
@@ -368,6 +370,7 @@ function statusFromHealth(health: HealthPayload): CatalogStatus {
     creditsFailed: health.creditsFailed === true,
     catalogUsable: health.catalogUsable === true,
     tmdbHydration: health.tmdbHydration,
+    serverWarnings: health.serverWarnings ?? [],
   };
 }
 

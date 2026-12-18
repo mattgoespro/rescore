@@ -153,6 +153,7 @@ echo "health=$(curl -fs --max-time 10 http://127.0.0.1:3847/health || echo null)
     !health.catalogError &&
     !health.creditsFailed &&
     restarts === 0 &&
+    !health?.serverWarnings?.length &&
     values.watchdog === "active" &&
     publicOk;
 
@@ -177,6 +178,12 @@ echo "health=$(curl -fs --max-time 10 http://127.0.0.1:3847/health || echo null)
     ],
     ["Data disk", values.disk],
     ["Catalogue", describe(health)],
+    [
+      "Warnings",
+      health?.serverWarnings?.length
+        ? health.serverWarnings.map((warning) => warning.message).join(" ")
+        : "none",
+    ],
     [
       "Public address",
       !values.public

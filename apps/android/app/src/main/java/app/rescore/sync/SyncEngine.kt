@@ -22,6 +22,8 @@ data class SyncProblem(
     val error: String = "",
     /** Titles a queued edit named that this catalogue does not have. */
     val missingTitles: List<String> = emptyList(),
+    /** Titles whose queued edit the catalogue refused as invalid, so it was dropped. */
+    val refusedTitles: List<String> = emptyList(),
 )
 
 /** ISO-8601 with milliseconds, as the catalogue writes times, so they compare as text. */
@@ -107,6 +109,11 @@ class SyncEngine(
             _problem.value = _problem.value.copy(error = error.message ?: "Sync failed.")
             if (_state.value.queue.isNotEmpty()) retryLater()
             false
+        } catch (error: Exception) {
+            // An answer that is not the catalogue's, such as a proxy's error page.
+            _problem.value = _problem.value.copy(error = UNEXPECTED_ANSWER)
+            if (_state.value.queue.isNotEmpty()) retryLater()
+            false
         }
     }
 
@@ -138,7 +145,10 @@ class SyncEngine(
                     404 -> _problem.value = _problem.value.copy(
                         missingTitles = (_problem.value.missingTitles + (edit.title?.title ?: edit.id)).distinct(),
                     )
-                    400 -> Unit
+                    // The edit is invalid and can never land; say so rather than drop it unseen.
+                    400 -> _problem.value = _problem.value.copy(
+                        refusedTitles = (_problem.value.refusedTitles + (edit.title?.title ?: edit.id)).distinct(),
+                    )
                     else -> throw error
                 }
             }
@@ -169,6 +179,8 @@ class SyncEngine(
                 throw error
             } catch (error: ApiException) {
                 _problem.value = _problem.value.copy(error = error.message ?: "Sync failed.")
+            } catch (error: Exception) {
+                _problem.value = _problem.value.copy(error = UNEXPECTED_ANSWER)
             }
             delay(pause)
             pause = (pause * 2).coerceAtMost(30_000L)
@@ -177,6 +189,10 @@ class SyncEngine(
 
     /** Forgets titles reported missing once Settings has shown them. */
     fun dismissMissing() {
-        _problem.value = _problem.value.copy(missingTitles = emptyList())
+        _problem.value = _problem.value.copy(missingTitles = emptyList(), refusedTitles = emptyList())
+    }
+
+    private companion object {
+        const val UNEXPECTED_ANSWER = "The catalogue server sent an answer Rescore could not read."
     }
 }

@@ -1,3 +1,4 @@
+import type { ServerWarning } from "@rescore/core/wire";
 export type CatalogPhase = "starting" | "building" | "ready" | "error";
 
 export interface CatalogDownloadProgress {
@@ -55,6 +56,10 @@ export interface CatalogStatus {
   creditsFailed: boolean;
   catalogUsable: boolean;
   tmdbHydration?: TmdbHydrationProgress;
+  /** A remote catalogue that stopped answering; Rescore keeps checking. */
+  unreachable?: boolean;
+  /** Failures on the catalogue's server that leave it answering. */
+  serverWarnings?: ServerWarning[];
 }
 
 /**

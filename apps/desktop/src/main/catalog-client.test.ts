@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CatalogClient } from "./catalog-client";
+import {
+  CatalogClient,
+  CatalogError,
+  retryWhileUnreachable,
+} from "./catalog-client";
 import { noteSystemResume } from "./catalog-connection";
 import { movieFromTitle } from "@rescore/core/movie";
 
@@ -35,8 +39,14 @@ test("watched writes omit absent scores and pass imported dates through to the A
       cast: [],
     });
     const client = new CatalogClient("http://127.0.0.1:3847");
-    await client.saveLibrary(movie, "watched");
-    await client.saveLibrary(movie, "watched", 8, "2012-04-05T00:00:00.000Z");
+    await client.saveLibrary(movie, "watched", "2026-12-12T10:00:00.000Z");
+    await client.saveLibrary(
+      movie,
+      "watched",
+      "2026-12-12T10:00:01.000Z",
+      8,
+      "2012-04-05T00:00:00.000Z",
+    );
     assert.deepEqual(sent, [
       { status: "watched" },
       {
@@ -82,8 +92,9 @@ test("library writes send again after a dropped connection, and a repeated delet
         cast: [],
       }),
       "skipped",
+      "2026-12-12T10:00:00.000Z",
     );
-    await client.removeLibrary("tt100");
+    await client.removeLibrary("tt100", "2026-12-12T10:00:01.000Z");
     assert.deepEqual(calls, [
       "PUT /v1/library/tt100",
       "PUT /v1/library/tt100",
@@ -138,9 +149,51 @@ test("a delete answered with 204 and no body succeeds", async () => {
   globalThis.fetch = async () => new Response(null, { status: 204 });
   try {
     const client = new CatalogClient("http://127.0.0.1:3847");
-    await client.removeLibrary("tt100");
+    await client.removeLibrary("tt100", "2026-12-12T10:00:00.000Z");
     await client.revokeDevice("4c1e7f1a-0000-4000-8000-000000000000");
   } finally {
     globalThis.fetch = fetch;
   }
+});
+
+test("a library write is sent again while the catalogue is unreachable, and not after a refusal", async () => {
+  const waits: number[] = [];
+  const wait = async (ms: number) => {
+    waits.push(ms);
+  };
+  const failures = [
+    new CatalogError("Cannot reach the catalogue API.", 0),
+    new CatalogError("Catalogue request failed (502)", 502),
+  ];
+  let sent = 0;
+  const result = await retryWhileUnreachable(async () => {
+    sent++;
+    const failure = failures.shift();
+    if (failure) throw failure;
+    return "saved";
+  }, wait);
+  assert.equal(result, "saved");
+  assert.equal(sent, 3);
+  assert.deepEqual(waits, [3000, 3000]);
+
+  sent = 0;
+  await assert.rejects(
+    retryWhileUnreachable(async () => {
+      sent++;
+      throw new CatalogError("Bad request", 400);
+    }, wait),
+    /Bad request/,
+  );
+  assert.equal(sent, 1);
+
+  await assert.rejects(
+    retryWhileUnreachable(
+      async () => {
+        throw new CatalogError("Cannot reach the catalogue API.", 0);
+      },
+      wait,
+      0,
+    ),
+    /Cannot reach/,
+  );
 });

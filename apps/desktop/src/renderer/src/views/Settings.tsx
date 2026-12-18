@@ -356,6 +356,13 @@ export default function SettingsView({
           <p className="text-ui leading-copy text-pretty text-muted not-empty:mt-2">
             {catalogSummary(catalogStatus)}
           </p>
+          {catalogStatus?.serverWarnings?.length ? (
+            <ul className="m-0 mt-2 list-none p-0 text-ui leading-copy text-pretty text-danger-fg">
+              {catalogStatus.serverWarnings.map((warning) => (
+                <li key={warning.code}>{warning.message}</li>
+              ))}
+            </ul>
+          ) : null}
           <button
             type="button"
             className={cn(btn("small"), "mt-3 mb-4")}

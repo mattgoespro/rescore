@@ -53,7 +53,7 @@ The access key goes in `/etc/rescore/backup.env` (root only, mode `600`), never 
    3. Put `backup.env` in place and run `restore.sh`.
    4. Point DNS at the new address. With your own domain, devices need no change; on sslip.io the address changes with the IP and every device must be re-paired.
 6. **`server:status`** shows the age of the newest off-host library dump and snapshot, and needs attention when either is older than 2 hours or 2 days.
-7. **Heartbeats:** if alerting exists (`2026-12-10-server-resilience-2-alerting.md`), the backup heartbeat pings only after the off-host upload.
+7. **Warnings:** the apps' `backup-stale` warning (`2026-12-10-server-resilience-4-clients.md`) counts a backup only once its off-host upload succeeds, so a failing upload warns too.
 
 ## Proof
 

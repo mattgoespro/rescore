@@ -228,11 +228,12 @@ data class SyncStatus(
     val error: String = "",
     val discarded: Int = 0,
     val missingTitles: List<String> = emptyList(),
+    val refusedTitles: List<String> = emptyList(),
 )
 
 fun AppContainer.syncStatus(): kotlinx.coroutines.flow.Flow<SyncStatus> =
     combine(sync.state, sync.problem) { state, problem ->
-        SyncStatus(state.queue.size, state.lastSyncedAt, problem.error, state.discarded, problem.missingTitles)
+        SyncStatus(state.queue.size, state.lastSyncedAt, problem.error, state.discarded, problem.missingTitles, problem.refusedTitles)
     }
 
 class LibraryViewModel(private val app: AppContainer) : ViewModel() {

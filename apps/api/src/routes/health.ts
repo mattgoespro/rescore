@@ -11,12 +11,15 @@ import {
 import type { RatingsStore } from "../services/ratings-store.js";
 import type { HealthResponse } from "../types.js";
 import type { CatalogHealth } from "@rescore/core/wire";
+import { DATA_DIR } from "../config.js";
+import { cachedServerWarnings } from "../services/server-warnings.js";
 
 export function healthRouter(
   store: RatingsStore,
   catalog: CatalogDatabase,
 ): Router {
   const router = Router();
+  const serverWarnings = cachedServerWarnings(DATA_DIR);
 
   router.get("/", (_req, res) => {
     const runtime = catalogStatus();
@@ -50,6 +53,7 @@ export function healthRouter(
         titlesRebuilding: isTitlesRebuilding(),
       }),
       tmdbHydration: hydration,
+      serverWarnings: serverWarnings(),
     };
     res.status(200).json(body satisfies CatalogHealth);
   });

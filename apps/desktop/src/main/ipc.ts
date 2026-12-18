@@ -26,7 +26,7 @@ import {
   type MovieSummary,
   type Settings,
 } from "../shared/types";
-import { CatalogClient } from "./catalog-client";
+import { CatalogClient, editedNow } from "./catalog-client";
 import type { CatalogRuntime } from "./catalog-runtime";
 import { parseImdbRatingsCsv } from "@rescore/core/imdb-csv";
 import { scrapeImdbCheckins } from "./imdb-watched-window";
@@ -56,7 +56,8 @@ const syncFollower = createSyncFollower(async () => {
     whenReady(() => workflow.changedLibrary()),
     shareRankingMode(),
   ]);
-  if (library.status === "fulfilled" && library.value)
+  if (library.status === "rejected") throw library.reason;
+  if (library.value)
     sendToWindow(getWindow(), "library:changed", library.value);
 });
 
@@ -232,13 +233,19 @@ export function registerIpc(
     whenReady(() => workflow.enrich(movies)),
   );
   ipcMain.handle("library:list", () => whenReady(() => workflow.list()));
-  ipcMain.handle("library:upsert", (_event, payload: LibraryUpsert) =>
-    whenReady(() => workflow.upsert(payload)),
-  );
-  ipcMain.handle("library:remove", (_event, imdbId: string) =>
-    whenReady(() => workflow.remove(imdbId)),
-  );
-  ipcMain.handle("library:clear", () => whenReady(() => workflow.clear()));
+  // An edit is stamped when asked for, before it waits for the catalogue.
+  ipcMain.handle("library:upsert", (_event, payload: LibraryUpsert) => {
+    const editedAt = editedNow();
+    return whenReady(() => workflow.upsert(payload, editedAt));
+  });
+  ipcMain.handle("library:remove", (_event, imdbId: string) => {
+    const editedAt = editedNow();
+    return whenReady(() => workflow.remove(imdbId, editedAt));
+  });
+  ipcMain.handle("library:clear", () => {
+    const editedAt = editedNow();
+    return whenReady(() => workflow.clear(editedAt));
+  });
   ipcMain.handle("library:export", () => exportLibrary());
   ipcMain.handle("library:importImdbCsv", () => importImdbCsv());
   ipcMain.handle("imdb:importWatched", () => importImdbWatched());

@@ -44,5 +44,7 @@ function applyChange(
       change.tmdbHydration !== undefined
         ? change.tmdbHydration
         : current.tmdbHydration,
+    serverWarnings: change.serverWarnings ?? current.serverWarnings,
+    unreachable: change.unreachable ?? current.unreachable,
   };
 }

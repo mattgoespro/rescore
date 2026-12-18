@@ -22,7 +22,7 @@ Buy a domain, about €10 a year, from a registrar whose DNS you trust. A subdom
 3. Run `npm run deploy:server -- setup <user>@<address> --host rescore.<domain>`. Caddy obtains a certificate for the new name and `RESCORE_PUBLIC_URL` changes, so new pairing links use it.
 4. **Desktop:** change the address in Settings to `https://rescore.<domain>`. The key stays.
 5. **Phone:** `ssh rescore "sudo rescore-clients add '<phone name>'"`, then `node scripts/pairing-qr.mjs "<link>"` on the PC and scan it in the app's Settings. Then revoke the phone's old key with `rescore-clients revoke`.
-6. **Update anything that names the old address:** the SSH config Host `rescore` if it uses the name, and an outside uptime check if one exists (`2026-12-10-server-resilience-2-alerting.md`).
+6. **Update the SSH config Host `rescore`** if it names the old address.
 7. **Docs:** in `docs/server-deployment.md`, the domain becomes the normal setup and sslip.io the no-domain fallback. Recovery after a rebuild says to update the `A` record instead of re-pairing.
 
 ## Proof

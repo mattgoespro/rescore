@@ -86,8 +86,8 @@ fun LibraryScreen(model: LibraryViewModel, openTitle: (String) -> Unit, openSett
 fun SyncLine(sync: SyncStatus) {
     val text = when {
         sync.error.isNotEmpty() && sync.pending > 0 ->
-            "Offline. ${changes(sync.pending)} waiting to sync; your library here is up to date."
-        sync.error.isNotEmpty() -> "Offline. Showing your library as last synced."
+            "Cannot reach the catalogue server. ${changes(sync.pending)} waiting to sync; your library here is up to date."
+        sync.error.isNotEmpty() -> "Cannot reach the catalogue server. Showing your library as last synced."
         sync.pending > 0 -> "Syncing ${changes(sync.pending)}…"
         else -> return
     }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createEventStreamParser } from "./event-stream";
+import { createEventStreamParser, nextReconnectDelay } from "./event-stream";
 import {
   createSyncFollower,
   librarySignature,
@@ -40,6 +40,22 @@ test("a refresh runs once per new revision and once more for changes during it",
   assert.deepEqual(runs, [1, 2]);
 });
 
+test("a failed refresh is tried again at the next announcement of its revision", async () => {
+  let calls = 0;
+  const follower = createSyncFollower(async () => {
+    calls++;
+    if (calls === 1) throw new Error("Cannot reach the catalogue API.");
+  });
+  follower.note(5);
+  await new Promise((resolve) => setImmediate(resolve));
+  follower.note(5);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(calls, 2);
+  follower.note(5);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(calls, 2);
+});
+
 test("the library signature ignores order and sees score, status and time", () => {
   const entry = (imdbId: string, rating?: number): LibraryEntry =>
     ({
@@ -54,4 +70,15 @@ test("the library signature ignores order and sees score, status and time", () =
     librarySignature(a),
     librarySignature([entry("tt1", 9), entry("tt2")]),
   );
+});
+
+test("reconnect waits grow to 30 seconds while a stream fails and reset once it delivers", () => {
+  const waits: number[] = [];
+  let wait = 500;
+  for (let i = 0; i < 7; i++) {
+    wait = nextReconnectDelay(wait, false);
+    waits.push(wait);
+  }
+  assert.deepEqual(waits, [1000, 2000, 4000, 8000, 16000, 30000, 30000]);
+  assert.equal(nextReconnectDelay(30000, true), 1000);
 });

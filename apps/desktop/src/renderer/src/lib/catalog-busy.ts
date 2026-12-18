@@ -76,8 +76,19 @@ export function catalogIndicator(
     creditsFailed?: boolean;
     setup?: { fraction: number } | null;
     tmdbHydration?: { complete: boolean; percent: number } | null;
+    unreachable?: boolean;
   } | null,
 ): CatalogIndicator {
+  if (status?.phase === "error" && status.unreachable) {
+    return {
+      state: "starting",
+      label: "Reconnecting",
+      tip: "Cannot reach the catalogue server",
+      detail:
+        status.message?.trim() ||
+        "Rescore keeps trying and carries on when the server answers.",
+    };
+  }
   if (status?.phase === "error") {
     return {
       state: "failed",

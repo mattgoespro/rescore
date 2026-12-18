@@ -109,6 +109,12 @@ data class TmdbHydration(
 )
 
 @Serializable
+data class ServerWarning(
+    val code: String,
+    val message: String,
+)
+
+@Serializable
 data class CatalogHealth(
     val ok: Boolean,
     val ready: Boolean,
@@ -121,6 +127,7 @@ data class CatalogHealth(
     val creditsReady: Boolean? = null,
     val catalogUsable: Boolean,
     val tmdbHydration: TmdbHydration,
+    val serverWarnings: List<ServerWarning>? = null,
 )
 
 @Serializable

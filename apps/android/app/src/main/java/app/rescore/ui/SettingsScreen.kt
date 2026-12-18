@@ -69,6 +69,9 @@ fun SettingsScreen(model: SettingsViewModel, reselect: Int) {
     var edited by rememberSaveable { mutableStateOf(false) }
     var scanError by rememberSaveable { mutableStateOf("") }
     var confirmClear by rememberSaveable { mutableStateOf(false) }
+    // Health is read when Settings opens and again when the catalogue stops or
+    // resumes answering, so an old warning or error does not linger.
+    LaunchedEffect(sync.error) { model.check() }
     LaunchedEffect(settings.apiUrl, settings.apiKey) {
         if (!edited) {
             url = settings.apiUrl
@@ -169,6 +172,9 @@ fun SettingsScreen(model: SettingsViewModel, reselect: Int) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            health.serverWarnings.orEmpty().forEach {
+                Text(it.message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
         }
 
         HorizontalDivider()
@@ -177,6 +183,7 @@ fun SettingsScreen(model: SettingsViewModel, reselect: Int) {
             sync.lastSyncedAt.let { synced ->
                 when {
                     sync.pending > 0 -> "${changes(sync.pending)} waiting to sync."
+                    synced != null && sync.error.isNotEmpty() -> "Last synced ${syncedAgo(synced)}."
                     synced != null -> "Up to date. Last synced ${syncedAgo(synced)}."
                     else -> "Not synced yet."
                 }
@@ -196,14 +203,20 @@ fun SettingsScreen(model: SettingsViewModel, reselect: Int) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
             )
-        if (sync.missingTitles.isNotEmpty()) {
+        if (sync.missingTitles.isNotEmpty())
             Text(
                 "Not in this catalogue, so not saved: ${sync.missingTitles.joinToString(", ")}.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
             )
+        if (sync.refusedTitles.isNotEmpty())
+            Text(
+                "The catalogue refused these edits, so they were not saved: ${sync.refusedTitles.joinToString(", ")}.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        if (sync.missingTitles.isNotEmpty() || sync.refusedTitles.isNotEmpty())
             TextButton(onClick = model::dismissMissing) { Text("Dismiss") }
-        }
         OutlinedButton(onClick = model::syncNow) { Text("Sync now") }
 
         HorizontalDivider()

@@ -532,6 +532,28 @@ export default function App(): JSX.Element {
               onError={setError}
               onDirtyChange={onSettingsDirty}
             />
+          ) : catalogFailed && catalogStatus?.unreachable ? (
+            <section
+              className="mx-auto my-[8vh] flex max-w-140 flex-col gap-2 px-0 py-2"
+              role="status"
+            >
+              <span className="kicker">Reconnecting</span>
+              <h1 className={pageTitleClass}>
+                The catalogue server is not answering
+              </h1>
+              <p className="m-0 text-sm leading-description text-muted">
+                {catalogStatus.message}
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className={btn()}
+                  onClick={() => navigate("settings")}
+                >
+                  Open Settings
+                </button>
+              </div>
+            </section>
           ) : catalogFailed ? (
             <section className="mx-auto my-[8vh] flex max-w-140 flex-col gap-2 px-0 py-2">
               <span className="kicker text-danger">Catalogue failed</span>

@@ -137,6 +137,9 @@ class SyncEngineTest {
     private var preferences = mutableMapOf<String, PreferenceDto>()
     private var revision = 0L
     private var online = true
+    private var proxyPage = false
+    private var gatewayError = false
+    private var refuseEdits = false
 
     @After
     fun stop() = server.close()
@@ -146,6 +149,10 @@ class SyncEngineTest {
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 if (!online) return MockResponse.Builder().code(503).body("""{"error":"down"}""").build()
+                // A proxy in front of the catalogue answering with its own page.
+                if (proxyPage) return MockResponse.Builder().body("<html>Bad gateway</html>").build()
+                // The same proxy while the catalogue behind it is down.
+                if (gatewayError) return MockResponse.Builder().code(502).body("").build()
                 requests += request
                 val path = request.url.encodedPath
                 return when {
@@ -161,6 +168,8 @@ class SyncEngineTest {
                             ),
                         ),
                     ).build()
+                    refuseEdits && path.startsWith("/v1/library/") ->
+                        MockResponse.Builder().code(400).body("""{"error":"Invalid rating"}""").build()
                     path.startsWith("/v1/library/") && request.method == "PUT" -> {
                         val id = path.removePrefix("/v1/library/")
                         val body = json.parseToJsonElement(request.body!!.utf8()).toString()
@@ -231,6 +240,48 @@ class SyncEngineTest {
         assertEquals(9.0, library["tt1"]?.personalRating)
         assertEquals(9.0, engine.state.value.mirror["tt1"]?.personalRating)
         assertEquals("", engine.problem.value.error)
+    }
+
+    @Test
+    fun anAnswerThatIsNotTheCataloguesKeepsTheEditQueuedAndSaysSo() = runTest {
+        startCatalogue()
+        val retries = mutableListOf<Unit>()
+        val engine = engine(retries, clock = java.time.Instant.parse(at(30)).toEpochMilli())
+        assertTrue(engine.sync())
+        proxyPage = true
+        engine.put(title("tt1"), "watched", 8.0)
+        assertFalse(engine.sync())
+        assertEquals(1, engine.state.value.queue.size)
+        assertTrue(engine.problem.value.error.contains("could not read"))
+        proxyPage = false
+        assertTrue(engine.sync())
+        assertEquals(8.0, library["tt1"]?.personalRating)
+    }
+
+    @Test
+    fun aGatewayErrorCountsAsAnUnreachableCatalogue() = runTest {
+        startCatalogue()
+        val engine = engine(mutableListOf(), clock = java.time.Instant.parse(at(30)).toEpochMilli())
+        assertTrue(engine.sync())
+        gatewayError = true
+        engine.put(title("tt1"), "watched", 8.0)
+        assertFalse(engine.sync())
+        assertEquals(1, engine.state.value.queue.size)
+        assertTrue(engine.problem.value.error.startsWith("Cannot reach the catalogue"))
+    }
+
+    @Test
+    fun anEditTheCatalogueRefusesIsDroppedAndNamed() = runTest {
+        startCatalogue()
+        val engine = engine(mutableListOf(), clock = java.time.Instant.parse(at(30)).toEpochMilli())
+        assertTrue(engine.sync())
+        refuseEdits = true
+        engine.put(title("tt1"), "watched", 8.0)
+        assertTrue(engine.sync())
+        assertTrue(engine.state.value.queue.isEmpty())
+        assertEquals(listOf("Title tt1"), engine.problem.value.refusedTitles)
+        engine.dismissMissing()
+        assertTrue(engine.problem.value.refusedTitles.isEmpty())
     }
 
     @Test

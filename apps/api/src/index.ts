@@ -44,6 +44,7 @@ import { catalogStatus } from "./services/ensure-catalog.js";
 import { retryDelay, permanentFailure } from "./services/service-retry.js";
 import { closeHydrationEventStreams } from "./routes/hydration-events.js";
 import { closeSyncEventStreams } from "./routes/sync.js";
+import { noteCleanExit, noteStart } from "./services/server-warnings.js";
 
 // A closed log pipe means the desktop that started this API has gone. Losing
 // its log lines must not stop catalogue work.
@@ -69,6 +70,11 @@ const catalog = timeSlowCalls(
   reportSlowCatalogCall,
 );
 cleanupIncompleteDownloads(DATA_DIR);
+try {
+  noteStart(DATA_DIR);
+} catch {
+  // A full disk must not stop the API; the disk warning then says why.
+}
 const store = new RatingsStore(catalog);
 const clientKeys = new ClientKeys(CLIENTS_FILE);
 const remote = createRemoteAccess({
@@ -196,6 +202,7 @@ async function shutdown(signal: string): Promise<void> {
     ]);
     await closed;
     catalog.close();
+    noteCleanExit(DATA_DIR);
     clearTimeout(deadline);
     process.exit(0);
   } catch (error) {

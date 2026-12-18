@@ -107,6 +107,14 @@ export const tmdbHydration = z.object({
   message: z.string(),
 });
 
+/** Something failing quietly on the server while it still answers. */
+export const serverWarning = z.object({
+  /** backup-stale, disk-low or unexpected-restarts; clients show the message. */
+  code: z.string(),
+  message: z.string(),
+});
+export type ServerWarning = z.infer<typeof serverWarning>;
+
 /**
  * The part of GET /health every client reads. The API's full health body
  * (apps/api/src/types.ts) must satisfy it.
@@ -123,6 +131,8 @@ export const catalogHealth = z.object({
   creditsReady: z.boolean().optional(),
   catalogUsable: z.boolean(),
   tmdbHydration: tmdbHydration,
+  /** Empty when all is well; absent from an API that checks nothing. */
+  serverWarnings: z.array(serverWarning).optional(),
 });
 export type CatalogHealth = z.infer<typeof catalogHealth>;
 
@@ -222,6 +232,7 @@ export const WIRE_TYPES = {
   MediaFill: mediaFill,
   MediaFillResponse: mediaFillResponse,
   TmdbHydration: tmdbHydration,
+  ServerWarning: serverWarning,
   CatalogHealth: catalogHealth,
   PreferenceDto: preferenceDto,
   PreferenceListResponse: preferenceListResponse,

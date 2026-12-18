@@ -55,7 +55,7 @@ All in `deploy/server/`, applied by re-running `npm run deploy:server -- setup`.
    - Leave start limits at the default. At `RestartSec=10` the burst limit never trips, so a crash loop keeps retrying rather than giving up.
 2. **Health watchdog.** New `rescore-health.service` (oneshot) and `rescore-health.timer` (every 30 s) running `deploy/server/health-check.sh`:
    - `curl -fs -m 10 http://127.0.0.1:3847/health`. On success it clears a failure counter in `/run/rescore-health`.
-   - After **6 consecutive failures (3 minutes)**, or the threshold the stall measurement supports, it logs why to the journal and runs `systemctl restart rescore`. SIGTERM cannot run on a blocked thread, so `TimeoutStopSec=35` falls through to SIGKILL; WAL keeps the database consistent.
+   - After **6 consecutive failures (3 minutes)**, or the threshold the stall measurement supports, it logs why to the journal and kills the API with `systemctl kill -s KILL --kill-whom=main rescore`; `Restart=always` starts it again. A blocked thread cannot drain on SIGTERM anyway, WAL keeps the database consistent, and the API then reports the restart as unexpected (`2026-12-10-server-resilience-4-clients.md`). It first ran `systemctl restart rescore`, which waited out `TimeoutStopSec=35` on a blocked thread.
    - It skips while the unit is `activating`, inactive by `systemctl stop`, or within 2 minutes of a start, so a slow start or planned stop is never restarted.
    - Why not systemd `WatchdogSec`: it needs `sd_notify` from Node, a native dependency, and a ping from inside the process proves less than an HTTP answer does.
 3. **Caddy:** a drop-in `/etc/systemd/system/caddy.service.d/restart.conf` with `Restart=always` and `RestartSec=5`.
@@ -94,7 +94,7 @@ Applied 11 December 2026. The longest stall in the journal, which covers the fir
 
 - **A second server, hot standby or load balancer.** The API's state is one SQLite file with a single writer and monotonic sync revisions; replicating it live would double the cost and rewrite storage for one user. One VPS tops out around 99.5% availability, counting the provider's outages and reboots.
 - **Containers or Kubernetes.** systemd already supervises, restarts, limits and sandboxes the one process.
-- Alerting, off-host backups and client behaviour each have their own plan.
+- Off-host backups and client behaviour each have their own plan. Client behaviour includes the apps' warnings about quiet server failures; there is no separate alerting.
 
 ## Checks
 

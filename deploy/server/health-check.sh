@@ -36,4 +36,7 @@ if ((failures < limit)); then
 fi
 rm -f "$counter"
 echo "Restarting the API: /health failed $limit checks in a row"
-systemctl restart rescore.service
+# A hung API cannot drain on SIGTERM, so kill it outright; Restart=always
+# starts it again, WAL keeps the database whole, and the API reports the
+# restart as unexpected because it never shut down cleanly.
+systemctl kill -s KILL --kill-whom=main rescore.service

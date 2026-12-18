@@ -35,8 +35,10 @@ export function librarySignature(library: LibraryEntry[]): string {
 /**
  * Turns announced revisions into library refreshes: one at a time, again once
  * if more changes arrived meanwhile, and none for a revision already handled.
- * The first revision after connecting always refreshes, since changes made
- * while disconnected are unknown.
+ * The catalogue announces its revision on every connect, and revisions only
+ * grow, so one unchanged across a reconnect means nothing changed meanwhile.
+ * A refresh that fails leaves its revision unhandled, so the next
+ * announcement, at the latest the one on reconnecting, tries again.
  */
 export function createSyncFollower(refresh: () => Promise<void>): {
   note(revision: number): void;
@@ -49,7 +51,9 @@ export function createSyncFollower(refresh: () => Promise<void>): {
     try {
       do {
         again = false;
-        await refresh().catch(() => undefined);
+        await refresh().catch(() => {
+          if (!again) handled = null;
+        });
       } while (again);
     } finally {
       running = false;

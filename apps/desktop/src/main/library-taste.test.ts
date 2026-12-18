@@ -34,7 +34,7 @@ function fixture() {
       return library;
     },
     genres: async () => [],
-    saveLibrary: async (m, status, rating, ratedAt) => {
+    saveLibrary: async (m, status, _editedAt, rating, ratedAt) => {
       writes.push([m.imdbId, status, rating, ratedAt]);
       library = [
         {
@@ -224,13 +224,13 @@ test("importWatched saves present titles without a rating and skips misses", asy
 test("a sync refresh sends only a library the renderer does not have", async () => {
   const f = fixture();
   // Before the renderer has loaded the library there is nothing to push.
-  await f.client.saveLibrary(movie, "watched", 7);
+  await f.client.saveLibrary(movie, "watched", "2026-12-12T10:00:00.000Z", 7);
   assert.equal(await f.workflow.changedLibrary(), null);
   await f.workflow.upsert({ movie, status: "watched", rating: 8 });
   // The write's own announcement brings nothing new.
   assert.equal(await f.workflow.changedLibrary(), null);
   // Another device rates the title differently.
-  await f.client.saveLibrary(movie, "watched", 6);
+  await f.client.saveLibrary(movie, "watched", "2026-12-12T10:00:01.000Z", 6);
   const changed = await f.workflow.changedLibrary();
   assert.equal(changed?.[0]?.rating, 6);
   assert.equal(await f.workflow.changedLibrary(), null);

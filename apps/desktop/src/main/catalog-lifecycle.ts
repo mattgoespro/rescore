@@ -55,6 +55,8 @@ export interface LifecycleAdapters {
   ): () => void;
   /** Listens for library changes while the catalogue is online. */
   subscribeSync?(): () => void;
+  /** The remote catalogue's address, or null when the catalogue is local. */
+  remoteUrl?(): string | null;
   publish(status: CatalogStatus): void;
 }
 type Waiter = {
@@ -129,6 +131,9 @@ export function createCatalogLifecycle(
     mode: "poll",
     waiters: [],
   };
+  const remote = () => adapters.remoteUrl?.() ?? null;
+  const unreachableMessage = () =>
+    `Cannot reach the catalogue server at ${remote()}. Rescore keeps trying and carries on when it answers; edits made meanwhile are sent then. If the address is wrong, change it in Settings.`;
   const errorStatus = (context: Context, error: unknown) => {
     const message = error instanceof Error ? error.message : String(error);
     return catalogStatusSnapshot(context.status, {
@@ -141,7 +146,11 @@ export function createCatalogLifecycle(
   const probeChange = (context: Context, probe: Probe): Partial<Context> =>
     probe.health
       ? {
-          status: catalogStatusSnapshot(context.status, probe.health),
+          // An answer ends any outage.
+          status: catalogStatusSnapshot(context.status, {
+            ...probe.health,
+            unreachable: false,
+          }),
           misses: 0,
           attempts: 0,
           mode: shouldFinishCatalogPoll(probe.health) ? "watch" : "poll",
@@ -460,6 +469,7 @@ export function createCatalogLifecycle(
               actions: "acceptProbe",
             },
             { guard: () => adapters.serviceOwned(), target: "unavailable" },
+            { guard: () => remote() !== null, target: "unreachable" },
             {
               guard: ({ event }) =>
                 event.output.childAlive || event.output.portOpen,
@@ -548,6 +558,19 @@ export function createCatalogLifecycle(
                 },
                 {
                   guard: () => adapters.serviceOwned(),
+                  target: "wait",
+                  actions: "acceptProbe",
+                },
+                // A remote catalogue sits behind a proxy whose port stays
+                // open while the API behind it is down, so the port says
+                // nothing: two missed checks in a row are an outage.
+                {
+                  guard: ({ context }) =>
+                    remote() !== null && context.misses + 1 >= 2,
+                  target: "#catalogue.unreachable",
+                },
+                {
+                  guard: () => remote() !== null,
                   target: "wait",
                   actions: "acceptProbe",
                 },
@@ -643,6 +666,40 @@ export function createCatalogLifecycle(
           }),
         })),
         after: { backoff: "probing" },
+      },
+      // A remote catalogue that stopped answering. Nothing here can start
+      // it, so this checks until it answers and shows one state meanwhile.
+      unreachable: {
+        entry: assign(({ context }) => ({
+          misses: 0,
+          attempts: 0,
+          mode: "poll" as const,
+          status: catalogStatusSnapshot(context.status, {
+            phase: "error",
+            message: unreachableMessage(),
+            error: unreachableMessage(),
+            download: null,
+            unreachable: true,
+          }),
+        })),
+        initial: "wait",
+        states: {
+          wait: { after: { observe: "check" } },
+          check: {
+            invoke: {
+              src: "probe",
+              onDone: [
+                {
+                  guard: ({ event }) => !!event.output.health,
+                  target: "#catalogue.online",
+                  actions: "acceptProbe",
+                },
+                { target: "wait" },
+              ],
+              onError: "wait",
+            },
+          },
+        },
       },
       requestingRebuild: {
         entry: assign(({ context }) => ({

@@ -1,4 +1,9 @@
-import { CatalogError, type CatalogClient } from "./catalog-client";
+import {
+  CatalogError,
+  editedNow,
+  retryWhileUnreachable,
+  type CatalogClient,
+} from "./catalog-client";
 import { loadDiscoverSlice } from "@rescore/core/discover";
 import { createTasteCache, withLibraryWrite } from "./taste-cache";
 import {
@@ -109,32 +114,39 @@ export function createLibraryTasteWorkflow<
     return library;
   };
   const list = () => run(async (client) => deliver(await client.listLibrary()));
-  const upsert = (payload: LibraryUpsert) =>
+  // Each write keeps the time it was asked for, and is sent again until the
+  // catalogue takes it if the catalogue stops answering meanwhile.
+  const upsert = (payload: LibraryUpsert, editedAt = editedNow()) =>
     withLibraryWrite(taste, () =>
       run(async (client) => {
         await keepNewerEdit(
-          client.saveLibrary(
-            payload.movie,
-            payload.status,
-            payload.rating,
-            payload.ratedAt,
+          retryWhileUnreachable(() =>
+            client.saveLibrary(
+              payload.movie,
+              payload.status,
+              editedAt,
+              payload.rating,
+              payload.ratedAt,
+            ),
           ),
         );
         return deliver(await client.listLibrary());
       }),
     );
-  const remove = (id: string) =>
+  const remove = (id: string, editedAt = editedNow()) =>
     withLibraryWrite(taste, () =>
       run(async (client) => {
-        await keepNewerEdit(client.removeLibrary(id));
+        await keepNewerEdit(
+          retryWhileUnreachable(() => client.removeLibrary(id, editedAt)),
+        );
         return deliver(await client.listLibrary());
       }),
     );
   // Entries another device edited after the clear stay, so read what is left.
-  const clear = () =>
+  const clear = (editedAt = editedNow()) =>
     withLibraryWrite(taste, () =>
       run(async (client) => {
-        await client.clearLibrary();
+        await retryWhileUnreachable(() => client.clearLibrary(editedAt));
         return deliver(await client.listLibrary());
       }),
     );
@@ -253,6 +265,7 @@ export function createLibraryTasteWorkflow<
             await client.saveLibrary(
               movie,
               "watched",
+              editedNow(),
               row.rating,
               row.dateRated,
             );
@@ -306,7 +319,7 @@ export function createLibraryTasteWorkflow<
           check(captured);
           if (!movie) progress.skipped++;
           else {
-            await client.saveLibrary(movie, "watched");
+            await client.saveLibrary(movie, "watched", editedNow());
             progress.imported++;
           }
         } catch {

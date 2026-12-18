@@ -143,10 +143,7 @@ export class CatalogClient {
             `The catalogue did not answer ${path} within ${timeoutMs / 1000} seconds.`,
             0,
           );
-        lastError = new CatalogError(
-          "Cannot reach the local catalogue API.",
-          0,
-        );
+        lastError = new CatalogError("Cannot reach the catalogue API.", 0);
         if (attempt + 1 < retries) await sleep(400 * (attempt + 1));
         continue;
       }
@@ -163,9 +160,7 @@ export class CatalogClient {
       if (response.status === 204) return undefined as T;
       return response.json() as Promise<T>;
     }
-    throw (
-      lastError ?? new CatalogError("Cannot reach the local catalogue API.", 0)
-    );
+    throw lastError ?? new CatalogError("Cannot reach the catalogue API.", 0);
   }
 
   async discover(filters: DiscoverFilters): Promise<PagedMovies> {
@@ -252,6 +247,7 @@ export class CatalogClient {
   async saveLibrary(
     movie: MovieSummary,
     status: WatchStatus,
+    editedAt: string,
     rating?: number,
     ratedAt?: string,
   ): Promise<void> {
@@ -265,27 +261,27 @@ export class CatalogClient {
           status,
           personalRating: rating,
           ratedAt,
-          editedAt: editedNow(),
+          editedAt,
         },
       },
     );
   }
 
-  async clearLibrary(): Promise<LibraryEntry[]> {
+  async clearLibrary(editedAt: string): Promise<LibraryEntry[]> {
     const body = await this.request<{ data: LibraryEntryDto[] }>(
       "/v1/library",
-      { editedAt: editedNow() },
+      { editedAt },
       "write",
       { method: "DELETE" },
     );
     return body.data.map(libraryEntryFromDto);
   }
 
-  async removeLibrary(imdbId: string): Promise<void> {
+  async removeLibrary(imdbId: string, editedAt: string): Promise<void> {
     try {
       await this.request(
         `/v1/library/${encodeURIComponent(imdbId)}`,
-        { editedAt: editedNow() },
+        { editedAt },
         "write",
         { method: "DELETE" },
       );
@@ -414,8 +410,42 @@ function sleep(ms: number): Promise<void> {
 
 /**
  * When the user made this edit. The catalogue keeps the newer of two edits to
- * a title, so a retried write keeps the time of the click, not of the retry.
+ * a title, so take it at the click: a write held or retried while the
+ * catalogue is unreachable keeps it, and never beats an edit made later on
+ * another device.
  */
-function editedNow(): string {
+export function editedNow(): string {
   return new Date().toISOString();
+}
+
+/** A failure that may pass once the catalogue answers again. */
+export function isUnreachable(error: unknown): boolean {
+  return (
+    error instanceof CatalogError &&
+    (error.status === 0 ||
+      error.status === 502 ||
+      error.status === 503 ||
+      error.status === 504)
+  );
+}
+
+/**
+ * Sends a library write until the catalogue takes it, while it is
+ * unreachable, for up to 10 minutes. The write carries its own `editedAt`,
+ * so sending it again is safe.
+ */
+export async function retryWhileUnreachable<T>(
+  write: () => Promise<T>,
+  wait: (ms: number) => Promise<void> = sleep,
+  limitMs = 10 * 60_000,
+): Promise<T> {
+  const giveUpAt = Date.now() + limitMs;
+  for (;;) {
+    try {
+      return await write();
+    } catch (error) {
+      if (!isUnreachable(error) || Date.now() >= giveUpAt) throw error;
+      await wait(3000);
+    }
+  }
 }
