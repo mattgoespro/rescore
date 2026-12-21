@@ -4,18 +4,26 @@ import type { DeviceList, PairingResult } from "@rescore/core/devices";
 import { errorMessage } from "../lib/error-message";
 import { cn } from "../lib/cn";
 import { btn, segmentedCell, segmentedGroup } from "../lib/ui";
+import {
+  hasSavedKeyFor,
+  resolveRemoteConnection,
+  type RemoteCredential,
+} from "../lib/remote-connection";
 import { useNotify } from "./notifications";
+import {
+  FIELD_CLASS,
+  RemoteConnectionFields,
+} from "./remote-connection-fields";
 
 const SOURCES: Array<{ value: CatalogSource; label: string }> = [
   { value: "this-pc", label: "This PC" },
   { value: "remote", label: "Remote API" },
 ];
 
-const FIELD = "mb-1 flex min-w-0 flex-col gap-2 text-ui text-muted";
 const NOTE = "text-ui leading-copy text-pretty text-muted not-empty:mt-2";
 
 /**
- * Where the catalogue comes from, and the phones and PCs allowed to use this
+ * Where the catalogue comes from, and the PCs allowed to use this
  * PC's catalogue over the network.
  */
 export default function RemoteAccess({
@@ -42,39 +50,31 @@ function Connection({
 }): JSX.Element {
   const notify = useNotify();
   const [source, setSource] = useState(settings.catalogSource);
-  const [url, setUrl] = useState(settings.remoteApiUrl);
-  const [key, setKey] = useState(settings.remoteApiKey);
+  const [address, setAddress] = useState(settings.remoteApiUrl);
+  const [credential, setCredential] = useState<RemoteCredential>("password");
+  const [secret, setSecret] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => setSource(settings.catalogSource), [settings.catalogSource]);
-  useEffect(() => setUrl(settings.remoteApiUrl), [settings.remoteApiUrl]);
-  useEffect(() => setKey(settings.remoteApiKey), [settings.remoteApiKey]);
+  useEffect(() => setAddress(settings.remoteApiUrl), [settings.remoteApiUrl]);
 
   async function save(): Promise<void> {
     if (saving) return;
     setError("");
-    if (source === "remote") {
-      try {
-        const parsed = new URL(url.trim());
-        if (!["http:", "https:"].includes(parsed.protocol)) throw new Error();
-      } catch {
-        setError(
-          "Enter the remote API's full address, such as https://rescore.example.com.",
-        );
-        return;
-      }
-      if (!key.trim()) {
-        setError("Enter the device key the remote API issued to this PC.");
-        return;
-      }
-    }
     setSaving(true);
     try {
-      await onSave({
-        catalogSource: source,
-        remoteApiUrl: url.trim(),
-        remoteApiKey: key.trim(),
-      });
+      const connection =
+        source === "remote"
+          ? await resolveRemoteConnection({
+              address,
+              credential,
+              secret,
+              saved: settings,
+              signIn: window.api.signIn,
+            })
+          : {};
+      await onSave({ catalogSource: source, ...connection });
+      setSecret("");
       notify({ tone: "success", message: "Catalogue connection saved." });
     } catch (cause) {
       setError(errorMessage(cause, "Could not save the connection."));
@@ -124,36 +124,20 @@ function Connection({
       <p className={NOTE}>
         {source === "this-pc"
           ? "Rescore uses the catalogue service on this PC."
-          : "Rescore uses a catalogue API on another machine, such as a web server, with a device key that API issued. Your library there is separate from this PC's."}
+          : "Rescore uses a catalogue API on another machine, such as a web server. Your library there is separate from this PC's."}
       </p>
       {source === "remote" ? (
-        <div className="mt-3 grid grid-cols-1 gap-2">
-          <label className={FIELD}>
-            Remote API address
-            <input
-              type="url"
-              name="remoteApiUrl"
-              autoComplete="off"
-              spellCheck={false}
-              disabled={saving}
-              placeholder="https://rescore.example.com"
-              value={url}
-              onChange={(event) => setUrl(event.target.value)}
-            />
-          </label>
-          <label className={FIELD}>
-            Device key
-            <input
-              type="password"
-              name="remoteApiKey"
-              autoComplete="off"
-              spellCheck={false}
-              disabled={saving}
-              placeholder="rsk_…"
-              value={key}
-              onChange={(event) => setKey(event.target.value)}
-            />
-          </label>
+        <div className="mt-3">
+          <RemoteConnectionFields
+            address={address}
+            credential={credential}
+            secret={secret}
+            hasSavedKey={hasSavedKeyFor(address, settings)}
+            isDisabled={saving}
+            onAddressChange={setAddress}
+            onCredentialChange={setCredential}
+            onSecretChange={setSecret}
+          />
         </div>
       ) : null}
       <p role="alert" className="text-xs text-danger-fg not-empty:mt-2">
@@ -178,8 +162,6 @@ function Devices(): JSX.Element {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [paired, setPaired] = useState<PairingResult | null>(null);
-  const [address, setAddress] = useState("");
-  const [code, setCode] = useState("");
 
   useEffect(() => {
     let current = true;
@@ -197,21 +179,6 @@ function Devices(): JSX.Element {
     };
   }, []);
 
-  useEffect(() => {
-    if (!paired || !address) {
-      setCode("");
-      return;
-    }
-    let current = true;
-    void window.api.devices.pairingCode(address, paired.key).then((svg) => {
-      if (current)
-        setCode(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
-    });
-    return () => {
-      current = false;
-    };
-  }, [paired, address]);
-
   async function pair(): Promise<void> {
     if (busy || !name.trim()) return;
     setBusy(true);
@@ -219,7 +186,6 @@ function Devices(): JSX.Element {
     try {
       const result = await window.api.devices.pair(name.trim());
       setPaired(result);
-      setAddress(result.network.urls[0] ?? "");
       setName("");
       setList(await window.api.devices.list());
     } catch (cause) {
@@ -293,7 +259,7 @@ function Devices(): JSX.Element {
           void pair();
         }}
       >
-        <label className={cn(FIELD, "flex-1")}>
+        <label className={cn(FIELD_CLASS, "flex-1")}>
           Device name
           <input
             type="text"
@@ -301,7 +267,7 @@ function Devices(): JSX.Element {
             autoComplete="off"
             maxLength={60}
             disabled={busy}
-            placeholder="Pixel 9"
+            placeholder="Laptop"
             value={name}
             onChange={(event) => setName(event.target.value)}
           />
@@ -321,36 +287,17 @@ function Devices(): JSX.Element {
       {paired ? (
         <div className="mt-3 flex flex-col gap-2 text-ui">
           <p className="m-0 leading-copy text-pretty">
-            Scan this code in the Rescore Android app (Settings, Scan pairing
-            code), or enter the address and key by hand. The key is shown only
-            now.
+            On the other PC, choose Remote API, then Use a device key instead,
+            and enter an address and this key. The key is shown only now.
           </p>
-          {paired.network.urls.length > 1 ? (
-            <label className={FIELD}>
-              Address the device reaches this PC on
-              <select
-                name="pairingAddress"
-                value={address}
-                onChange={(event) => setAddress(event.target.value)}
-              >
-                {paired.network.urls.map((url) => (
-                  <option key={url} value={url}>
-                    {url}
-                  </option>
-                ))}
-              </select>
-            </label>
+          {paired.network.urls.length === 0 ? (
+            <p className="m-0">No network address found</p>
           ) : null}
-          {code ? (
-            <img
-              src={code}
-              alt={`Pairing code for ${paired.device.name}`}
-              className="size-56 rounded-control"
-            />
-          ) : null}
-          <code className="break-all select-all">
-            {address || "No network address found"}
-          </code>
+          {paired.network.urls.map((url) => (
+            <code key={url} className="break-all select-all">
+              {url}
+            </code>
+          ))}
           <code className="break-all select-all">{paired.key}</code>
         </div>
       ) : null}

@@ -22,21 +22,20 @@ remove the title; Undo puts it back.
 Not ported: IMDb Check-ins import (it signs in to IMDb in a browser window),
 and catalogue rebuild and service controls, which stay on the PC that hosts the catalogue.
 
-## Connect to your PC
+## Connect to a server
 
-1. On the PC, in Rescore **Settings → Paired devices**, name the phone and
-   choose **Pair device**. The catalogue opens its network port (3848) once a
-   device is paired.
-2. Allow that port through Windows Firewall once (elevated PowerShell):
-   `New-NetFirewallRule -DisplayName "Rescore paired devices" -Direction Inbound -Protocol TCP -LocalPort 3848 -Action Allow -Profile Private`
-3. In the app, **Settings → Connection**, scan the pairing code, or type the
-   address and key.
+The app opens on **Catalogue configuration** and shows nothing else until it is
+connected. Enter the server's address and its password (set with
+`npm run server:password`; see
+[`docs/server-deployment.md`](../../docs/server-deployment.md)). The phone
+trades the password for a key of its own and keeps only the key. Typing a
+device key by hand is not supported. Change the server later in **Settings →
+Connection**.
 
-A catalogue on a web server works the same way: its address (use `https://`)
-and a key from `rescore-clients add <name>` on that server, which also prints a
-pairing link for `node scripts/pairing-qr.mjs` on the PC
-([`docs/server-deployment.md`](../../docs/server-deployment.md)). Settings warns when a plain-HTTP address leaves the local network.
-Revoking a device in desktop Settings locks it out at once.
+New connections need HTTPS. Connecting to a catalogue on a PC is deprecated:
+the pairing scan is gone, and a phone connected to a PC earlier keeps working
+but says so in Settings. Debug builds also accept an `http://` address, for an
+API in development.
 
 ## Offline library and sync
 
@@ -53,7 +52,7 @@ reach the catalogue on the next sync:
 Edits go oldest first, then the phone reads what changed. The newest edit of a
 title wins, whichever device made it: an older one gets 409 and the phone shows
 the newer state. Edit times follow the catalogue's clock (from each response's
-`Date` header). Pairing with a different catalogue starts the copy over and
+`Date` header). Connecting to a different catalogue starts the copy over and
 drops edits queued for the old one; Settings says how many. The ranking mode travels the same way (a
 `rankingMode` preference): choose it on either app and the other follows; the
 newer choice wins. Theme and filters stay on each device. Discover, For You
@@ -71,7 +70,7 @@ npm run android:debug
 
 `android:release` builds and installs **Rescore** (`app.rescore`), the app for
 everyday use. `android:debug` builds, installs and launches **Rescore Debug**
-(`app.rescore.debug`), a separate app with its own data and pairing, so
+(`app.rescore.debug`), a separate app with its own data and connection, so
 testing never replaces the release app. Both install on the connected phone,
 or on a running emulator when no phone is connected; set `ANDROID_SERIAL` to
 choose another device.
@@ -79,7 +78,7 @@ choose another device.
 ### Release key
 
 Android updates an installed app only with a build signed by the same key, and
-uninstalling to get past that loses the app's pairing. So the release build has
+uninstalling to get past that loses the app's connection. So the release build has
 its own key, `%USERPROFILE%\.android\rescore-release.keystore` (or the path in
 `RESCORE_RELEASE_KEYSTORE`), kept apart from `debug.keystore`, which Android
 tooling may recreate. Its alias and passwords are the debug key's
@@ -87,7 +86,7 @@ tooling may recreate. Its alias and passwords are the debug key's
 `scripts/android-signing.mjs` both name them.
 
 **Back the keystore up.** If it is lost, the next release install needs an
-uninstall and a new pairing. Before Gradle runs, `android:release` checks the
+uninstall and a new sign-in. Before Gradle runs, `android:release` checks the
 key that signed the Rescore on the device and stops if it is not the release
 key. It never uninstalls the app.
 
@@ -96,7 +95,8 @@ key. It never uninstalls the app.
 this folder) works too.
 
 An emulator reaches the PC's loopback at `10.0.2.2`, so
-`http://10.0.2.2:3848` with a paired key works without opening the firewall.
+`http://10.0.2.2:3848` with its password works in a debug build without opening
+the firewall.
 
 ## Shared with desktop
 

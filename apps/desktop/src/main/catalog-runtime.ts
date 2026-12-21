@@ -323,7 +323,7 @@ async function readHealth(
   // A refused key is a settings problem that waiting cannot fix.
   if (response.status === 401 && remoteConnection())
     throw new Error(
-      "The remote catalogue refused this PC's device key. Pair this PC again on the machine that hosts it, then update the key in Settings.",
+      "The remote catalogue no longer accepts this PC. Connect again in Settings.",
     );
   try {
     if (!response.ok) return null;

@@ -234,3 +234,9 @@ data class NetworkAccess(
     val listening: Boolean,
     val urls: List<String> = emptyList(),
 )
+
+@Serializable
+data class SignInResponse(
+    val device: PairedDevice,
+    val key: String,
+)

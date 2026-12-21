@@ -15,7 +15,7 @@ phone / desktop ─HTTPS 443─▶ Caddy ─▶ 127.0.0.1:3848  paired-device li
   - systemd restarts the API 10 s after any exit but `systemctl stop`, a clean one included, and Caddy 5 s after any exit.
   - The health watchdog (`rescore-health.timer`) checks `/health` on loopback every 30 s and restarts the API after 6 failures in a row, which catches a process that is alive but never answers. It skips the first 2 minutes after a start. The longest stall an IMDb import causes is about 16 s. Its log is `journalctl -u rescore-health`.
   - When memory runs out, the kernel kills the API first (`OOMScoreAdjust=500`) rather than Caddy or sshd.
-- **Device keys** gate every request that comes through Caddy. `/v1/devices` answers on loopback only, so devices are paired with `sudo rescore-clients` over SSH.
+- **Device keys** gate every request that comes through Caddy, except the password sign-in that issues them. `/v1/devices` answers on loopback only, so devices connect with the password or a key from `sudo rescore-clients` over SSH.
 - **ufw** allows 22, 80 and 443. SSH accepts keys only, and security updates install themselves.
 
 The server files are in `deploy/server/`; `scripts/deploy-server.mjs` copies and runs them using Windows' own OpenSSH.
@@ -56,21 +56,35 @@ The server files are in `deploy/server/`; `scripts/deploy-server.mjs` copies and
 
    The service stops cleanly first, so `catalog.sqlite` holds everything: titles, your library, sync history and preferences. Posters are not copied; the server downloads them again. The PC's copy stays as a fallback.
 
-## Pairing
+## Connecting devices
 
-On the server, `sudo rescore-clients add <name>` prints a key and a pairing link:
+Set one password on the server:
+
+```powershell
+npm run server:password
+```
+
+Then, on each new install, enter the server's address (`<host>`, without `https://`) and that password: both apps ask on the Catalogue configuration page when first opened, and later in Settings (Catalogue connection on the desktop, Connection on the phone). The app trades the password for a key of its own (`POST /v1/sign-in`) and keeps only the key.
+
+- Changing the password does not disconnect anything. Revoke a device to lock it out.
+- An address gets 5 wrong passwords in 15 minutes, and all addresses together 50. Connected devices are not affected.
+- `sudo rescore-clients password off` on the server turns password sign-in off.
+- It needs an API release that has `/v1/sign-in`. Running `setup` again is not needed, because the installed `rescore-clients` passes its arguments on.
+
+### By key
+
+A key can also be issued by hand. On the server, `sudo rescore-clients add <name>` prints the address and a key:
 
 ```powershell
 ssh <user>@<address> "sudo rescore-clients add Desktop"
-ssh <user>@<address> "sudo rescore-clients add 'Matt Vivo V27e'"
+ssh <user>@<address> "sudo rescore-clients add Laptop"
 ssh <user>@<address> "sudo rescore-clients list"
 ssh <user>@<address> "sudo rescore-clients revoke Desktop"
 ```
 
-- **Desktop:** in Settings, choose the remote catalogue, with address `https://<host>` and the key.
-- **Phone:** run `node scripts/pairing-qr.mjs` on the PC, paste the pairing link, and scan the code in the app's Settings. The code is drawn in the terminal and the link is not sent anywhere.
+On the desktop, choose **Use a device key instead** where it asks for the password. The phone takes only the password.
 
-The first device opens the API's paired-device listener within a few seconds, with no restart.
+The first device, or the password, opens the API's paired-device listener within a few seconds, with no restart.
 
 ## Checking on it
 
@@ -87,6 +101,7 @@ Host rescore
 | `npm run server:status`   | Service and Caddy state, the health watchdog and its last restart, the release, memory (and the API's peak), data disk, where cataloguing stands, the public address refusing a request without a key, the certificate's expiry, and the API's warnings (stale backup, disk over 85%, unexpected restarts in the last day). Exits 1 if anything needs attention. |
 | `npm run server:progress` | The catalogue build and TMDb hydration, one line each time they move, until both finish. Ctrl+C stops it.                                                                                                                                                                                                                                                        |
 | `npm run server:logs`     | The API's log, followed.                                                                                                                                                                                                                                                                                                                                         |
+| `npm run server:password` | Asks for the password new devices sign in with, and sets it on the server.                                                                                                                                                                                                                                                                                       |
 | `npm run server:drill`    | Injects one fault and times the recovery (see Drills).                                                                                                                                                                                                                                                                                                           |
 
 `deploy:server` defaults to the same Host. `setup` then needs `--host`, because it cannot read the address from an alias.
@@ -116,14 +131,14 @@ Staging is the SSH Host `rescore-staging`; the script refuses `disk-full` and `r
 - **Releases:** run `npm run deploy:server -- release <user>@<address>` after changing the API.
 - **Status:** `ssh <user>@<address> "systemctl status rescore caddy; sudo journalctl -u rescore -n 50"`.
 - **Backups:**
-  - A daily timer writes the library, sync history, preferences and device keys to `/var/lib/rescore/backups`, and keeps 14 days.
+  - A daily timer writes the library, sync history, preferences, device keys and the hashed password to `/var/lib/rescore/backups`, and keeps 14 days.
   - Titles are not backed up, because the API rebuilds them from IMDb.
   - To restore into a built catalogue, stop the service and load a dump: `gunzip -c library-<date>.sql.gz | sqlite3 /var/lib/rescore/catalog.sqlite`.
   - Copy backups home now and then with `scp`.
 - **Reboots:** updates that need one, such as a new kernel, reboot the server at 04:30 UTC. Every unit and timer starts by itself.
 - **Journal:** capped at 500 MB.
 - **Turning the watchdog off:** `sudo systemctl disable --now rescore-health.timer`.
-- **A domain later:** point its DNS at the server and run `setup` again with `--host`. Then change the address in desktop Settings and pair the phone again.
+- **A domain later:** point its DNS at the server and run `setup` again with `--host`. Then change the address in Settings on each device and enter the password again.
 
 ## Limits
 

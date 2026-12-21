@@ -8,6 +8,7 @@ import { createHydrationEventsRouter } from "./routes/hydration-events.js";
 import { ratingsRouter } from "./routes/ratings.js";
 import { v1Router } from "./routes/v1.js";
 import { devicesRouter } from "./routes/devices.js";
+import { signInRouter, type SignInOptions } from "./routes/sign-in.js";
 import { syncRouter } from "./routes/sync.js";
 import { runtimeAuth } from "./services/runtime-auth.js";
 import { syncDataset } from "./services/dataset.js";
@@ -19,7 +20,10 @@ import type { RemoteAccess } from "./services/remote-access.js";
 const localhost = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i;
 
 export interface AppOptions {
-  /** Admits or refuses every request before any route runs. */
+  // Only the network listener exposes it, ahead of `auth`.
+  readonly signIn?: SignInOptions;
+
+  // Admits or refuses every request before any other route runs.
   auth?: RequestHandler;
   /** Stops the process; only the local listener exposes it. */
   stop?: () => void;
@@ -35,6 +39,9 @@ export function createApp(
   const app = express();
   // Logged before authorization, so a refused device shows up in the log.
   app.use(requestLog);
+  if (options.signIn) {
+    app.use("/v1/sign-in", signInRouter(options.signIn));
+  }
   if (options.auth) app.use(options.auth);
   if (options.stop) {
     const stop = options.stop;

@@ -104,10 +104,13 @@ export function createCatalogLifecycle(
     stop: 32000,
     ...options.timings,
   };
+  const remote = () => adapters.remoteUrl?.() ?? null;
   const initial: Context = {
     status: {
       phase: "starting",
-      message: "Starting the local catalogue…",
+      message: remote()
+        ? "Connecting to the catalogue…"
+        : "Starting the local catalogue…",
       titleCount: 0,
       builtAt: null,
       error: null,
@@ -131,7 +134,6 @@ export function createCatalogLifecycle(
     mode: "poll",
     waiters: [],
   };
-  const remote = () => adapters.remoteUrl?.() ?? null;
   const unreachableMessage = () =>
     `Cannot reach the catalogue server at ${remote()}. Rescore keeps trying and carries on when it answers; edits made meanwhile are sent then, if Rescore is still open. If the address is wrong, change it in Settings.`;
   const errorStatus = (context: Context, error: unknown) => {
@@ -264,19 +266,18 @@ export function createCatalogLifecycle(
         guard: ({ context }) => context.waiters.length === 0,
         target: ".inspecting",
         actions: assign({
-          intent: () => "observe",
+          // Choosing this PC after a remote catalogue is its first launch.
+          intent: ({ context }) => (context.launchUsed ? "observe" : "launch"),
           attempts: () => 0,
           misses: () => 0,
-          // A new connection starts over rather than showing the old outage.
-          status: ({ context }) =>
-            context.status.unreachable
-              ? catalogStatusSnapshot(context.status, {
-                  phase: "starting",
-                  message: "Connecting to the catalogue…",
-                  error: null,
-                  unreachable: false,
-                })
-              : context.status,
+
+          // Nothing the old catalogue reported says anything of the new.
+          status: () => ({
+            ...initial.status,
+            message: "Connecting to the catalogue…",
+            serverWarnings: [],
+            unreachable: false,
+          }),
         }),
       },
       REBUILD: {

@@ -57,7 +57,6 @@ fun ForYouScreen(
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     val library by app.repository.library.collectAsStateWithLifecycle()
-    val connection by app.repository.connection.collectAsStateWithLifecycle()
     val mode by model.rankingMode.collectAsStateWithLifecycle()
     var choosing by rememberSaveable { mutableStateOf(false) }
     val list = rememberLazyListState()
@@ -65,10 +64,6 @@ fun ForYouScreen(
 
     Column(Modifier.fillMaxSize().belowStatusBar()) {
         ScreenHeader("For you") { SettingsAction(openSettings) }
-        if (!connection.configured) {
-            Message("Pair this phone with your Rescore catalogue first.", action = "Open Settings" to openSettings)
-            return@Column
-        }
         Row(
             Modifier.horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),

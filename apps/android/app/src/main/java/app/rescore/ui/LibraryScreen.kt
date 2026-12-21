@@ -65,7 +65,6 @@ private val SHELVES = listOf(WatchStatus.WATCHLIST, WatchStatus.WATCHED, WatchSt
 fun LibraryScreen(model: LibraryViewModel, openTitle: (String) -> Unit, openSettings: () -> Unit, reselect: Int) {
     val library by model.library.collectAsStateWithLifecycle()
     val loading by model.loading.collectAsStateWithLifecycle()
-    val error by model.error.collectAsStateWithLifecycle()
     val sync by model.sync.collectAsStateWithLifecycle()
     val matches by model.matches.collectAsStateWithLifecycle()
     val grid by model.grid.collectAsStateWithLifecycle()
@@ -121,12 +120,7 @@ fun LibraryScreen(model: LibraryViewModel, openTitle: (String) -> Unit, openSett
             SettingsAction(openSettings)
         }
         Shelves(status, { found[it].orEmpty().size }) { status = it }
-        ErrorText(error)
         SyncLine(sync)
-        if (error.isNotEmpty() && library.isEmpty()) {
-            Message("Check the catalogue connection in Settings.", action = "Open Settings" to openSettings)
-            return@Column
-        }
         Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             SortButton(shelfSorts(status), sortBy) { model.setSort(status, it) }
             Spacer(Modifier.weight(1f))

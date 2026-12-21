@@ -19,7 +19,7 @@ android {
     }
 
     // Release keeps one key forever, so a new build updates the installed app
-    // (and keeps its pairing) instead of needing an uninstall. It lives outside
+    // (and keeps its connection) instead of needing an uninstall. It lives outside
     // the repo, apart from debug.keystore, which Android tooling may recreate.
     // scripts/android.mjs reads the same path and names.
     signingConfigs {
@@ -36,7 +36,7 @@ android {
 
     buildTypes {
         // Its own app beside the release build, so installing one never
-        // replaces the other (or its pairing) on the same phone.
+        // replaces the other (or its connection) on the same phone.
         debug {
             applicationIdSuffix = ".debug"
             manifestPlaceholders["appLabel"] = "Rescore Debug"
@@ -49,6 +49,7 @@ android {
     }
 
     buildFeatures {
+        buildConfig = true
         compose = true
     }
 
@@ -77,7 +78,6 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
-    implementation(libs.zxing.embedded)
     implementation(libs.androidx.work.runtime)
     debugImplementation(libs.compose.ui.tooling)
 

@@ -8,7 +8,7 @@ The API refreshes **current IMDb ratings and vote counts** from IMDb’s officia
 
 ## Features
 
-- **Required Windows service** — the installer registers it without starting it; launching either installed or unpacked Rescore starts it automatically. Browse during TMDb hydration with on-demand metadata. See [background service setup and recovery](docs/background-service.md).
+- **Required Windows service** — the installer registers it without starting it; choosing the local catalogue in either installed or unpacked Rescore starts it, and later launches start it automatically. Browse during TMDb hydration with on-demand metadata. See [background service setup and recovery](docs/background-service.md).
 - **Advanced search** — title or `tt` IMDb ID, genres, year window, rating and vote floors, runtime, hide watched/watchlist
 - **Best match sort** — re-ranks search results against your taste model once you have rated enough titles; otherwise sorts by votes
 - **Live IMDb ratings** — the catalog API merges the daily IMDb ratings dump before it returns a page
@@ -27,7 +27,7 @@ npm install
 npm run dev
 ```
 
-That starts the Electron app, which starts the catalog API (`http://127.0.0.1:3847`) if it is not already running. The first launch downloads IMDb ratings and title basics, then opens search as soon as titles are in SQLite (typically minutes). Credits (cast/directors) and TMDB poster URLs continue in the background. Later launches reuse the existing SQLite catalog. To rebuild later, use **Settings → Rebuild catalog**, or:
+That starts the Electron app. A new profile opens on **Catalogue configuration**: enter a remote catalogue API's address and password, or choose **Use local API catalogue server**, which starts the catalog API (`http://127.0.0.1:3847`) if it is not already running. The first local launch downloads IMDb ratings and title basics, then opens search as soon as titles are in SQLite (typically minutes). Credits (cast/directors) and TMDB poster URLs continue in the background. Later launches reuse the existing SQLite catalog. To rebuild later, use **Settings → Rebuild catalog**, or:
 
 ```bash
 npm run build:catalog -- --force
@@ -65,7 +65,7 @@ npm run android:debug         # build, install and launch Rescore Debug
 npm run generate:android      # regenerate Kotlin from packages/core
 ```
 
-The Android build needs Android Studio's JDK (or `JAVA_HOME`) and Android SDK Platform 37.1. See [`apps/android/README.md`](apps/android/README.md) for pairing a phone with this PC's catalogue.
+The Android build needs Android Studio's JDK (or `JAVA_HOME`) and Android SDK Platform 37.1. See [`apps/android/README.md`](apps/android/README.md) for connecting a phone to the server.
 
 ### Windows installer
 

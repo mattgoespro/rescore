@@ -25,7 +25,7 @@ The API's JSON is defined once, in `packages/core/src/wire.ts`. The API imports 
 
 Android never hand-copies the core. `npm run generate:android` writes `apps/android/.../generated/` (wire classes, Discover tables, ranking tunables) and the ranking parity fixture. Run it after changing wire schemas, filters, languages, age ratings or the ranker; `packages/core/src/android/android.test.ts` fails until the generated files match, and the Android `RankingParityTest` checks the Kotlin ranker against the fixture.
 
-Other machines reach the API only through the paired-device listener (`RESCORE_REMOTE_PORT`), which admits per-device keys and cannot pair devices. Desktop Settings pairs devices and can switch to a remote catalogue API.
+Other machines reach the API only through the paired-device listener (`RESCORE_REMOTE_PORT`), which admits per-device keys and cannot pair devices. A new device gets its key there by password (`POST /v1/sign-in`, password set with `npm run server:password`). Desktop Settings pairs other PCs and can switch to a remote catalogue API. The Android app connects only to a server over HTTPS, with its password, and shows nothing but its connection screen until then; its PC connections are deprecated.
 
 The renderer reaches the catalogue through `window.api`. The main process is the only desktop side that calls the catalogue HTTP API. Desktop-only types used by main, preload, and renderer live in `apps/desktop/src/shared`; anything Android also needs belongs in the core.
 

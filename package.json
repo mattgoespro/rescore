@@ -21,6 +21,7 @@
     "server:status": "node scripts/server.mjs status",
     "server:progress": "node scripts/server.mjs progress",
     "server:logs": "node scripts/server.mjs logs",
+    "server:password": "node scripts/server.mjs password",
     "server:drill": "node scripts/server-drill.mjs",
     "generate:android": "npm run generate:android --workspace=@rescore/core",
     "lint": "eslint . --max-warnings 0",

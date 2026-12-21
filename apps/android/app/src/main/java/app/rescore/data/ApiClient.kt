@@ -12,6 +12,7 @@ import app.rescore.generated.TitlePool
 import app.rescore.generated.TitleResponse
 import app.rescore.generated.TitleReviews
 import app.rescore.generated.TitleReviewsResponse
+import app.rescore.generated.SignInResponse
 import app.rescore.generated.SyncResponse
 import kotlinx.coroutines.Job
 import kotlinx.serialization.json.long
@@ -31,6 +32,7 @@ import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Cache
 import okhttp3.CacheControl
+import okhttp3.ConnectionPool
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -41,7 +43,7 @@ import java.util.concurrent.TimeUnit
 
 class ApiException(message: String, val status: Int) : Exception(message)
 
-/** Where the catalogue answers and the key this phone was paired with. */
+/** Where the catalogue answers and this phone's device key. */
 data class Connection(val url: String, val key: String) {
     val baseUrl: HttpUrl? = url.trim().trimEnd('/').toHttpUrlOrNull()
     val configured: Boolean get() = baseUrl != null && key.isNotBlank()
@@ -50,7 +52,68 @@ data class Connection(val url: String, val key: String) {
 /** What a proxy in front of the catalogue answers while the catalogue itself is down. */
 private val GATEWAY_ERRORS = 502..504
 
+/** The longest device name the catalogue takes. */
+private const val DEVICE_NAME_MAX = 60
+
 private val JSON_TYPE = "application/json".toMediaType()
+
+/**
+ * The server's address as typed, https:// assumed. Plain HTTP was for a
+ * catalogue on a PC, which this app no longer connects to; [allowHttp] is for
+ * a debug build trying an API in development.
+ */
+fun serverAddress(text: String, allowHttp: Boolean = false): String {
+    val typed = text.trim().trimEnd('/')
+    val address = if ("://" in typed) typed else "https://$typed"
+    val url = Connection(address, "").baseUrl ?: throw ApiException("Enter the server's address, such as rescore.example.com.", 0)
+    if (!url.isHttps && !allowHttp)
+        throw ApiException("Use a server's https:// address. This app no longer connects to a catalogue on a PC.", 0)
+    return address
+}
+
+/**
+ * Trades the server's password for a key of this phone's own, under [name].
+ * The password itself is not kept.
+ */
+suspend fun signIn(http: OkHttpClient, url: String, password: String, name: String): Connection {
+    val base = checkNotNull(Connection(url, "").baseUrl)
+    val body = buildJsonObject {
+        put("password", password)
+        put("name", name.take(DEVICE_NAME_MAX))
+    }
+    val request = Request.Builder()
+        .url(base.newBuilder().addPathSegments("v1/sign-in").build())
+        .header("Accept", "application/json")
+        .post(body.toString().toRequestBody(JSON_TYPE))
+        .build()
+    // Each request issues a key, so a redirect or a second try must not repeat it.
+    // Without retries, a kept connection the server has since closed would fail the sign-in.
+    val client = http.newBuilder()
+        .connectionPool(ConnectionPool(0, 1, TimeUnit.SECONDS))
+        .connectTimeout(6, TimeUnit.SECONDS)
+        .followRedirects(false)
+        .retryOnConnectionFailure(false)
+        .build()
+    return withContext(Dispatchers.IO) {
+        val (status, text) = try {
+            client.newCall(request).execute().use { it.code to it.body.string() }
+        } catch (_: IOException) {
+            throw ApiException("Cannot reach the catalogue at $url.", 0)
+        }
+        val json = Json { ignoreUnknownKeys = true }
+        if (status == 401) throw ApiException("This server does not take a password yet. Update its API.", status)
+        if (status !in 200..299) {
+            val message = runCatching { json.parseToJsonElement(text).jsonObject["error"]?.jsonPrimitive?.contentOrNull }.getOrNull()
+            // The server's own words also offer device pairing, which this app does not have.
+            if (status == 404 && message != null)
+                throw ApiException("This server has no password yet. Set one with npm run server:password.", status)
+            throw ApiException(message ?: "Cannot sign in at $url ($status).", status)
+        }
+        val key = runCatching { json.decodeFromString<SignInResponse>(text).key }.getOrNull()
+            ?: throw ApiException("$url is not a Rescore catalogue.", status)
+        Connection(url, key)
+    }
+}
 
 /**
  * The catalogue HTTP API, as the desktop's CatalogClient calls it. Every
@@ -87,7 +150,7 @@ class ApiClient(val connection: Connection, http: OkHttpClient, poolCache: Cache
     }
 
     private fun refused() = ApiException(
-        "The catalogue refused this phone's key. Pair the phone again in Rescore desktop Settings.",
+        "The catalogue no longer accepts this phone. Connect again in Settings.",
         401,
     )
 

@@ -6,9 +6,9 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { createApp } from "../app.js";
 import { CatalogDatabase } from "../catalog/database.js";
-import { ClientKeys, pairingLink } from "./client-keys.js";
+import { ClientKeys } from "./client-keys.js";
 import { RatingsStore } from "./ratings-store.js";
-import { createRemoteAccess, openWhenPaired } from "./remote-access.js";
+import { createRemoteAccess, openWhenNeeded } from "./remote-access.js";
 import { clientKeyAuth, runtimeAuth } from "./runtime-auth.js";
 
 function keysFile(): string {
@@ -163,7 +163,11 @@ test("the network listener opens once the clients command pairs a device", async
     close: () => Promise.resolve(),
     status: () => ({ port: 1, listening: opened > 0, urls: [] }),
   };
-  const stop = openWhenPaired(remote, file, () => keys.count(), 20);
+  const stop = openWhenNeeded(remote, {
+    files: [file],
+    isNeeded: () => keys.count() > 0,
+    intervalMs: 20,
+  });
   try {
     assert.equal(opened, 0);
     // Another process, as the command is, writes the file.
@@ -175,11 +179,4 @@ test("the network listener opens once the clients command pairs a device", async
   } finally {
     stop();
   }
-});
-
-test("a pairing link holds the address and the key", () => {
-  const link = new URL(pairingLink("https://203-0-113-7.sslip.io", "rsk_a+b"));
-  assert.equal(link.protocol, "rescore:");
-  assert.equal(link.searchParams.get("url"), "https://203-0-113-7.sslip.io");
-  assert.equal(link.searchParams.get("key"), "rsk_a+b");
 });

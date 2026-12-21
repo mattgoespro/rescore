@@ -1,7 +1,9 @@
 #!/bin/sh
-# Pairs, lists and revokes devices on this server, as the API's user and with
+# Sets the sign-in password, and pairs, lists and revokes devices on this server, as the API's user and with
 # its settings. Installed to /usr/local/bin by setup.sh.
-#   rescore-clients add "Pixel 9"    prints the key and the pairing link
+#   rescore-clients password         asks for the password new devices sign in with
+#   rescore-clients password off     turns password sign-in off
+#   rescore-clients add "Pixel 9"    prints the address and the key
 #   rescore-clients list
 #   rescore-clients revoke "Pixel 9"
 set -a

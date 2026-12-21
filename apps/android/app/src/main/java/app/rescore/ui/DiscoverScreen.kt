@@ -73,7 +73,6 @@ fun DiscoverScreen(
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     val library by app.repository.library.collectAsStateWithLifecycle()
-    val connection by app.repository.connection.collectAsStateWithLifecycle()
     val genres by model.genres.collectAsStateWithLifecycle()
     val savedSearches by model.savedSearches.collectAsStateWithLifecycle()
     val grid by model.grid.collectAsStateWithLifecycle()
@@ -138,10 +137,6 @@ fun DiscoverScreen(
                 .onFocusChanged { typing = it.isFocused },
             onBack = if (searching) ({ leaveSearch() }) else null,
         )
-        if (!connection.configured) {
-            Message("Pair this phone with your Rescore catalogue to start browsing.", action = "Open Settings" to openSettings)
-            return@Column
-        }
         if (beyond.isEmpty()) {
             FilterChips(activeFilters(state.filters, app.shared)) { sheet = it }
             Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {

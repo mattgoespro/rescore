@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  The catalogue on a home PC answers plain HTTP on the local network or a
-  Tailscale address, so cleartext is allowed. A catalogue on the internet
-  should be reached over HTTPS; Settings warns when it is not.
+  New connections use HTTPS (serverAddress). Cleartext stays allowed for a
+  phone connected earlier to a catalogue on a PC, which is deprecated, and for
+  debug builds trying an API in development.
 -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="true">

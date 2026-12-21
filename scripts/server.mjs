@@ -4,6 +4,7 @@
 //   node scripts/server.mjs status   [ssh target]  services, release, memory, disk, health, HTTPS
 //   node scripts/server.mjs progress [ssh target]  catalogue build and TMDb hydration, until done
 //   node scripts/server.mjs logs     [ssh target]  the API's log, followed
+//   node scripts/server.mjs password [ssh target]  sets the password new devices sign in with
 //
 // The target defaults to the SSH config Host `rescore`. The API's loopback
 // listener answers /health on the server without a key, so no key is needed
@@ -259,9 +260,23 @@ function logs(target) {
   });
 }
 
+function password(target) {
+  // A terminal on the server (-t), so it can ask without showing the password.
+  const result = spawnSync(
+    ssh,
+    ["-t", target, "sudo -n rescore-clients password"],
+    { stdio: "inherit" },
+  );
+  if (result.error) fail(`Cannot run ssh: ${result.error.message}`);
+  process.exitCode = result.status ?? 1;
+}
+
 const [command, target] = process.argv.slice(2);
 if (command === "status") await status(sshTarget(target));
 else if (command === "progress") progress(sshTarget(target));
 else if (command === "logs") logs(sshTarget(target));
+else if (command === "password") password(sshTarget(target));
 else
-  fail("Usage: node scripts/server.mjs status | progress | logs [ssh target]");
+  fail(
+    "Usage: node scripts/server.mjs status | progress | logs | password [ssh target]",
+  );

@@ -152,6 +152,23 @@ export class ClientKeys {
     return { device, key };
   }
 
+  /**
+   * Adds a device that signed in, numbering a name already taken: a
+   * reinstalled PC returns under the name its old key still holds.
+   */
+  issue(rawName: string): { device: ClientDevice; key: string } {
+    const name = rawName.trim();
+    const taken = new Set(
+      this.list().map((device) => device.name.toLowerCase()),
+    );
+    let candidate = name;
+    for (let count = 2; taken.has(candidate.toLowerCase()); count++) {
+      const suffix = ` (${count})`;
+      candidate = `${name.slice(0, CLIENT_NAME_MAX - suffix.length)}${suffix}`;
+    }
+    return this.create(candidate);
+  }
+
   /** Removes a device by id or name; false when none matches. */
   revoke(idOrName: string): boolean {
     this.reload();
@@ -180,12 +197,4 @@ export class ClientKeys {
       ? { id: found.id, name: found.name, createdAt: found.createdAt }
       : null;
   }
-}
-
-/**
- * What the Android app's pairing scan reads. Same format as `pairingUri` in
- * @rescore/core/devices, which the API's runtime cannot import.
- */
-export function pairingLink(url: string, key: string): string {
-  return `rescore://pair?${new URLSearchParams({ url, key }).toString()}`;
 }

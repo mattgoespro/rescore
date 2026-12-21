@@ -59,6 +59,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.rescore.data.AppSettings
+import app.rescore.ui.ConnectionGate
 import app.rescore.ui.DiscoverScreen
 import app.rescore.ui.DiscoverViewModel
 import app.rescore.ui.ForYouScreen
@@ -99,7 +100,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val app = (application as RescoreApplication).container
         // While the app is on screen, follow the catalogue so another
-        // device's changes arrive at once; a new pairing starts over.
+        // device's changes arrive at once; a new connection starts over.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 app.repository.connection.collectLatest { connection ->
@@ -108,7 +109,9 @@ class MainActivity : ComponentActivity() {
             }
         }
         setContent {
-            val settings by app.settings.settings.collectAsStateWithLifecycle(initialValue = AppSettings())
+            // Null until read from storage, so a connected phone never flashes the connection screen.
+            val stored by app.settings.settings.collectAsStateWithLifecycle<AppSettings?>(initialValue = null)
+            val settings = stored ?: AppSettings()
             val dark = isDark(settings.themeMode)
             RescoreTheme(settings.themeMode, settings.accentColor) {
                 // System bar icons follow the app's theme, not the phone's:
@@ -125,7 +128,12 @@ class MainActivity : ComponentActivity() {
                     onDispose {}
                 }
                 CompositionLocalProvider(LocalApiUrl provides settings.apiUrl) {
-                    RescoreApp(app)
+                    val settingsModel: SettingsViewModel = viewModel { SettingsViewModel(app) }
+                    when {
+                        stored == null -> {}
+                        settings.connection.configured -> RescoreApp(app, settingsModel)
+                        else -> ConnectionGate(settingsModel)
+                    }
                 }
             }
         }
@@ -140,18 +148,16 @@ class MainActivity : ComponentActivity() {
  */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
-private fun RescoreApp(app: AppContainer) {
+private fun RescoreApp(app: AppContainer, settingsModel: SettingsViewModel) {
     val factory = viewModelFactory {
         initializer { DiscoverViewModel(app) }
         initializer { ForYouViewModel(app) }
         initializer { LibraryViewModel(app) }
-        initializer { SettingsViewModel(app) }
     }
     // One of each for the activity, so a tab keeps its state while away.
     val discover: DiscoverViewModel = viewModel(factory = factory)
     val forYou: ForYouViewModel = viewModel(factory = factory)
     val library: LibraryViewModel = viewModel(factory = factory)
-    val settingsModel: SettingsViewModel = viewModel(factory = factory)
     val titleFactory = viewModelFactory { initializer { TitleViewModel(app) } }
     val titles = mapOf(
         Tab.DISCOVER to viewModel<TitleViewModel>(key = "title-discover", factory = titleFactory),

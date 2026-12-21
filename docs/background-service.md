@@ -1,5 +1,7 @@
 # Automatic Windows catalogue service
 
+A new profile starts on the **Catalogue configuration** page, which asks for a remote catalogue API's address and password. Nothing on this page touches the Windows service. **Use local API catalogue server** chooses the service on this PC instead, and everything below applies from then on. The choice is saved, and Settings, Catalogue connection, changes it later. A profile that saved any setting before this choice existed keeps using this PC. One that never did has no settings file, so it opens on this page once; its library and catalogue are untouched, and **Use local API catalogue server** carries on with them.
+
 No manual service setup is required. Users only install or launch Rescore and approve a Windows administrator prompt if Windows requires one. Rescore handles user identification, registration, data transfer, startup, runtime updates, and health checks.
 
 Installation, startup/recovery, and uninstallation use a windowless maintenance helper. Administrator approval does not open a PowerShell terminal.
@@ -14,11 +16,11 @@ Selecting the catalogue status in the top bar opens the service log: a full-wind
 
 The installer wizard registers a fresh service and leaves it stopped. Launch Rescore on the finish page is unchecked, so setup launches Rescore only when that box is checked. Rebooting before the first app launch does not start the service.
 
-The first app launch automatically starts the service. After successful activation, Windows starts it automatically after subsequent boots, including before sign-in. Closing Rescore leaves the service running.
+Choosing the local catalogue on the first app launch starts the service. After successful activation, Windows starts it automatically after subsequent boots, including before sign-in. Closing Rescore leaves the service running.
 
 ## Unpacked app
 
-Launching `Rescore.exe` from the complete unpacked folder automatically registers and starts a missing service, starts a stopped service, or connects to a healthy running service. No installer, PowerShell commands, SID lookup, or manual registration is needed.
+With the local catalogue chosen, launching `Rescore.exe` from the complete unpacked folder automatically registers and starts a missing service, starts a stopped service, or connects to a healthy running service. No installer, PowerShell commands, SID lookup, or manual registration is needed.
 
 Moving the unpacked folder or switching between unpacked and installed copies does not require manual removal or registration. Rescore automatically adopts the existing shared service, preserves its catalogue, and updates its runtime when needed. Installing a new copy does not activate a service that has never been started.
 

@@ -138,7 +138,7 @@ class Repository(
     }
 
     private suspend fun api(): ApiClient = lock.withLock { client }
-        ?: throw ApiException("Pair this phone with a Rescore catalogue in Settings.", 0)
+        ?: throw ApiException("Connect this phone to your Rescore catalogue in Settings.", 0)
 
     suspend fun health(): CatalogHealth = api().health()
 

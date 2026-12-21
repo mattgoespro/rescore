@@ -456,6 +456,67 @@ test("switching away from an unreachable remote catalogue drops the outage", asy
   assert.equal(f.runtime.status().unreachable, false);
   await f.runtime.stop();
 });
+test("choosing this PC after a remote catalogue launches its service", async () => {
+  const f = fixture();
+  let remote: string | null = "https://catalogue.example";
+  f.adapters.remoteUrl = () => remote;
+  f.adapters.serviceOwned = () => remote === null;
+  const inspectService = f.adapters.inspect;
+  f.adapters.inspect = async (intent, signal) => ({
+    ...(await inspectService(intent, signal)),
+    ...(remote === null ? {} : { action: "none" as const }),
+  });
+  f.setHealthy(true);
+  f.runtime.start();
+  await tick();
+  await tick();
+  assert.equal(f.runtime.status().catalogUsable, true);
+  assert.equal(f.calls, 0);
+  remote = null;
+  f.setHealthy(false);
+  f.runtime.retry();
+  assert.equal(f.runtime.status().catalogUsable, false);
+  await tick();
+  await tick();
+  assert.equal(f.calls, 1);
+  await f.runtime.stop();
+});
+test("a new connection drops everything the old catalogue reported", async () => {
+  const f = fixture();
+  f.adapters.remoteUrl = () => "https://catalogue.example";
+  f.setHealthy(true);
+  f.adapters.probe = async () => ({
+    health: {
+      ...ready,
+      titleCount: 7,
+      serverWarnings: [
+        { code: "backup-stale", message: "The backup is stale." },
+      ],
+    },
+    childAlive: false,
+    portOpen: true,
+  });
+  f.runtime.start();
+  await tick();
+  await tick();
+  assert.equal(f.runtime.status().serverWarnings?.length, 1);
+  f.runtime.retry();
+  const status = f.runtime.status();
+  assert.deepEqual(status.serverWarnings, []);
+  assert.equal(status.titleCount, 0);
+  assert.equal(status.tmdbHydration, undefined);
+  await f.runtime.stop();
+});
+test("a first connection starts a runtime that was never started", async () => {
+  const f = fixture();
+  await tick();
+  assert.equal(f.calls, 0);
+  f.runtime.retry();
+  await tick();
+  await tick();
+  assert.equal(f.calls, 1);
+  await f.runtime.stop();
+});
 test("hydration updates preserve phase and late stream messages cannot leave stopped", async () => {
   const f = fixture();
   let report!: Parameters<LifecycleAdapters["subscribeHydration"]>[0];

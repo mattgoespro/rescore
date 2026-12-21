@@ -1,5 +1,5 @@
 import "./services/service-environment.js";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { BAKED_TMDB_API_KEYS } from "./tmdb-keys.local.js";
 
 export const PORT = Number(process.env.PORT) || 3847;
@@ -17,6 +17,7 @@ export const CATALOG_DB_PATH =
 /** Keys of the devices allowed to connect over the network. */
 export const CLIENTS_FILE =
   process.env.RESCORE_CLIENTS_FILE ?? join(DATA_DIR, "clients.json");
+export const PASSWORD_FILE = join(dirname(CLIENTS_FILE), "password.json");
 
 /** Port paired devices connect on; 0 turns network access off. */
 export function remotePort(

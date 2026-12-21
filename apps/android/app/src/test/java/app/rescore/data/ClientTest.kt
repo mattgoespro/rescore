@@ -9,12 +9,15 @@ import mockwebserver3.MockWebServer
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
+
+private const val HEALTH = """{"ok":true,"ready":true,"building":false,"catalogPhase":"ready","catalogMessage":"",
+    "catalogError":null,"titleCount":5,"catalogUsable":true,"tmdbHydration":{"processed":0,
+    "total":0,"percent":0,"complete":true,"message":""},"ratingsCount":5}"""
 
 class ClientTest {
     private val server = MockWebServer()
@@ -31,11 +34,7 @@ class ClientTest {
     @Test
     fun everyRequestCarriesTheDeviceKey() = runTest {
         server.enqueue(
-            MockResponse.Builder().body(
-                """{"ok":true,"ready":true,"building":false,"catalogPhase":"ready","catalogMessage":"",
-                "catalogError":null,"titleCount":5,"catalogUsable":true,"tmdbHydration":{"processed":0,
-                "total":0,"percent":0,"complete":true,"message":""},"ratingsCount":5}""",
-            ).build(),
+            MockResponse.Builder().body(HEALTH).build(),
         )
         val health = client().health()
         assertEquals(5L, health.titleCount)
@@ -43,14 +42,14 @@ class ClientTest {
     }
 
     @Test
-    fun aRefusedKeySaysToPairAgain() = runTest {
+    fun aRefusedKeySaysToConnectAgain() = runTest {
         server.enqueue(MockResponse.Builder().code(401).body("""{"error":"Unauthorized"}""").build())
         try {
             client().health()
             fail("expected a refusal")
         } catch (error: ApiException) {
             assertEquals(401, error.status)
-            assertTrue(error.message!!.contains("Pair the phone again"))
+            assertTrue(error.message!!.contains("Connect again"))
         }
     }
 
@@ -71,21 +70,65 @@ class ClientTest {
     }
 
     @Test
-    fun pairingCodesCarryTheAddressAndKey() {
-        val pairing = parsePairingUri("rescore://pair?url=http%3A%2F%2F192.168.1.20%3A3848&key=rsk_abc-_1")
-        assertEquals(Connection("http://192.168.1.20:3848", "rsk_abc-_1"), pairing)
-        assertNull(parsePairingUri("https://example.com/?url=x&key=y"))
-        assertNull(parsePairingUri("rescore://pair?url=http%3A%2F%2Fhost"))
+    fun thePasswordBringsBackThisPhonesKey() = runTest {
+        server.enqueue(
+            MockResponse.Builder().code(201)
+                .body("""{"device":{"id":"1","name":"Pixel","createdAt":"2026-01-01T00:00:00.000Z"},"key":"rsk_new"}""").build(),
+        )
+        val address = "http://${server.hostName}:${server.port}"
+        val connection = signIn(OkHttpClient(), address, "correct horse", "Pixel")
+        assertEquals(Connection(address, "rsk_new"), connection)
+        val request = server.takeRequest()
+        assertEquals("/v1/sign-in", request.url.encodedPath)
+        assertEquals("""{"password":"correct horse","name":"Pixel"}""", request.body!!.utf8())
     }
 
     @Test
-    fun plainHttpWarnsOnlyOffTheLocalNetwork() {
-        assertFalse(cleartextLeavesLan("http://192.168.1.20:3848"))
-        assertFalse(cleartextLeavesLan("http://100.101.102.103:3848"))
-        assertFalse(cleartextLeavesLan("http://desktop.local:3848"))
-        assertFalse(cleartextLeavesLan("https://rescore.example.com"))
-        assertTrue(cleartextLeavesLan("http://rescore.example.com"))
-        assertTrue(cleartextLeavesLan("http://8.8.8.8:3848"))
+    fun aWrongPasswordShowsTheServersReason() = runTest {
+        server.enqueue(MockResponse.Builder().code(403).body("""{"error":"Wrong password."}""").build())
+        try {
+            signIn(OkHttpClient(), server.url("/").toString(), "nope", "Pixel")
+            fail("expected a refusal")
+        } catch (error: ApiException) {
+            assertEquals("Wrong password.", error.message)
+        }
+    }
+
+    @Test
+    fun eachSignInOpensItsOwnConnection() = runTest {
+        // The server may close an idle connection while a wrong password is retyped.
+        val http = OkHttpClient()
+        repeat(2) {
+            server.enqueue(MockResponse.Builder().code(403).body("""{"error":"Wrong password."}""").build())
+            runCatching { signIn(http, server.url("/").toString(), "nope", "Pixel") }
+        }
+        assertEquals(listOf(0, 1), List(2) { server.takeRequest().connectionIndex })
+    }
+
+    @Test
+    fun aServerWithNoPasswordSaysHowToSetOne() = runTest {
+        server.enqueue(MockResponse.Builder().code(404).body("""{"error":"No password; pair this device."}""").build())
+        try {
+            signIn(OkHttpClient(), server.url("/").toString(), "secret", "Pixel")
+            fail("expected a refusal")
+        } catch (error: ApiException) {
+            assertEquals("This server has no password yet. Set one with npm run server:password.", error.message)
+        }
+    }
+
+    @Test
+    fun aServerAddressIsHttps() {
+        assertEquals("https://rescore.example.com", serverAddress(" rescore.example.com/ "))
+        assertEquals("https://rescore.example.com:8443", serverAddress("https://rescore.example.com:8443"))
+        for (refused in listOf("http://192.168.1.20:3848", "http://rescore.example.com", "", "not a host")) {
+            try {
+                serverAddress(refused)
+                fail("expected a refusal of $refused")
+            } catch (error: ApiException) {
+                assertEquals(0, error.status)
+            }
+        }
+        assertEquals("http://10.0.2.2:3848", serverAddress("http://10.0.2.2:3848", allowHttp = true))
     }
 
     @Test

@@ -18,6 +18,7 @@ import type {
   WatchStatus,
 } from "../shared/types";
 import type { SearchHistoryInput } from "../shared/search-history";
+import type { RemoteCredentials } from "../shared/settings";
 import type { ServiceLogRead } from "../shared/service-log";
 import type { DeviceList, PairingResult } from "@rescore/core/devices";
 import type { TitleReviews } from "@rescore/core/wire";
@@ -39,10 +40,9 @@ const api = {
       ipcRenderer.invoke("devices:pair", name),
     revoke: (id: string): Promise<void> =>
       ipcRenderer.invoke("devices:revoke", id),
-    /** An SVG QR code the Android app scans to pair. */
-    pairingCode: (url: string, key: string): Promise<string> =>
-      ipcRenderer.invoke("devices:pairingCode", { url, key }),
   },
+  signIn: (address: string, password: string): Promise<RemoteCredentials> =>
+    ipcRenderer.invoke("catalog:signIn", { address, password }),
   getSettings: (): Promise<Settings> => ipcRenderer.invoke("settings:get"),
   setSettings: (patch: Partial<Settings>): Promise<Settings> =>
     ipcRenderer.invoke("settings:set", patch),

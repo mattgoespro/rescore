@@ -2,16 +2,18 @@ import {
   CATALOG_DB_PATH,
   CLIENTS_FILE,
   DATA_DIR,
+  PASSWORD_FILE,
   PORT,
   REMOTE_HOST,
   REMOTE_PORT,
   SYNC_INTERVAL_MS,
 } from "./config.js";
 import { createApp } from "./app.js";
+import { AccessPassword } from "./services/access-password.js";
 import { ClientKeys } from "./services/client-keys.js";
 import {
   createRemoteAccess,
-  openWhenPaired,
+  openWhenNeeded,
 } from "./services/remote-access.js";
 import { clientKeyAuth, runtimeAuth } from "./services/runtime-auth.js";
 import { syncDataset } from "./services/dataset.js";
@@ -77,10 +79,15 @@ try {
 }
 const store = new RatingsStore(catalog);
 const clientKeys = new ClientKeys(CLIENTS_FILE);
+const password = new AccessPassword(PASSWORD_FILE);
 const remote = createRemoteAccess({
   port: REMOTE_PORT,
   host: REMOTE_HOST,
-  handler: () => createApp(store, catalog, { auth: clientKeyAuth(clientKeys) }),
+  handler: () =>
+    createApp(store, catalog, {
+      auth: clientKeyAuth(clientKeys),
+      signIn: { keys: clientKeys, password },
+    }),
 });
 const app = createApp(store, catalog, {
   // The service token proves the caller can read the service configuration.
@@ -91,7 +98,10 @@ const app = createApp(store, catalog, {
   },
   devices: { keys: clientKeys, remote },
 });
-openWhenPaired(remote, CLIENTS_FILE, () => clientKeys.count());
+openWhenNeeded(remote, {
+  files: [CLIENTS_FILE, PASSWORD_FILE],
+  isNeeded: () => clientKeys.count() > 0 || password.isSet(),
+});
 const onListen = (): void => {
   emit({
     channel: "api",

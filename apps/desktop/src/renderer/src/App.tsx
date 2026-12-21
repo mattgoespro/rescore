@@ -24,6 +24,11 @@ import {
   setMediaProxyOrigin,
   titleKey,
 } from "../../shared/types";
+import {
+  needsCatalogConnection,
+  sameCatalogConnection,
+} from "../../shared/settings";
+import { CatalogConfiguration } from "./components/catalog-configuration";
 import CatalogLoader from "./components/catalog-loader";
 import SetupScreen from "./components/setup-screen";
 import Inspector from "./components/inspector";
@@ -63,6 +68,7 @@ const DETAILS_CACHE_LIMIT = 60;
 export default function App(): JSX.Element {
   const [view, setView] = useState<AppView>("discover");
   const [settings, setSettings] = useState<Settings>(defaultSettings());
+  const [hasLoadedSettings, setHasLoadedSettings] = useState(false);
   const [genres, setGenres] = useState<Genre[]>([]);
   const [library, setLibraryState] = useState<LibraryEntry[]>([]);
   const [libraryRevision, setLibraryRevision] = useState(0);
@@ -177,6 +183,7 @@ export default function App(): JSX.Element {
   useEffect(() => {
     void window.api.getSettings().then((next) => {
       setSettings(next);
+      setHasLoadedSettings(true);
       setMediaProxyOrigin(next.catalogApiUrl);
       applyAppearance(next);
     });
@@ -325,7 +332,6 @@ export default function App(): JSX.Element {
   }, [selected, cacheDetails]);
 
   async function saveSettings(patch: Partial<Settings>): Promise<void> {
-    const previousUrl = settings.catalogApiUrl;
     const next = await window.api.setSettings(patch);
     setSettings(next);
     setMediaProxyOrigin(next.catalogApiUrl);
@@ -334,7 +340,10 @@ export default function App(): JSX.Element {
     // applying each saved step again would flash older colours mid-drag.
     if (isAppearanceOnlyPatch(patch)) return;
     applyAppearance(next);
-    if (next.catalogApiUrl !== previousUrl) {
+
+    // The library loads once the new catalogue is ready, which can be a whole
+    // local build away, so the save does not wait for it.
+    if (!sameCatalogConnection(settings, next)) {
       setBooting(true);
       return;
     }
@@ -458,6 +467,12 @@ export default function App(): JSX.Element {
   const closableInspector = selected
     ? renderInspector(() => setSelected(null))
     : null;
+
+  // Defaults stand in for the settings until they load, and they have no
+  // catalogue: without the first check the page would flash at every launch.
+  if (hasLoadedSettings && needsCatalogConnection(settings)) {
+    return <CatalogConfiguration settings={settings} onSave={saveSettings} />;
+  }
 
   return (
     <div className="grid h-full grid-rows-[48px_1fr]">

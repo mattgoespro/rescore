@@ -127,36 +127,3 @@ class SettingsStore(private val context: Context) {
         context.dataStore.edit { it[Keys.libraryLayout] = if (grid) "grid" else "list" }
     }
 }
-
-/** What a desktop pairing code holds: rescore://pair?url=…&key=… */
-fun parsePairingUri(text: String): Connection? {
-    val uri = runCatching { java.net.URI(text.trim()) }.getOrNull() ?: return null
-    if (uri.scheme != "rescore" || uri.host != "pair") return null
-    val query = uri.rawQuery ?: return null
-    val values = query.split('&').mapNotNull { part ->
-        val index = part.indexOf('=')
-        if (index <= 0) null
-        else java.net.URLDecoder.decode(part.substring(0, index), "UTF-8") to
-            java.net.URLDecoder.decode(part.substring(index + 1), "UTF-8")
-    }.toMap()
-    val url = values["url"]?.trim().orEmpty()
-    val key = values["key"]?.trim().orEmpty()
-    if (url.isEmpty() || key.isEmpty()) return null
-    return Connection(url, key).takeIf { it.configured }
-}
-
-/**
- * Whether a plain-HTTP address leaves the local network, where the key
- * would travel readable. Private ranges and Tailscale (100.64/10) stay local.
- */
-fun cleartextLeavesLan(url: String): Boolean {
-    val parsed = Connection(url, "x").baseUrl ?: return false
-    if (parsed.isHttps) return false
-    val host = parsed.host
-    if (host == "localhost" || host.endsWith(".local") || host.endsWith(".ts.net")) return false
-    val octets = host.split('.').mapNotNull { it.toIntOrNull() }
-    if (octets.size != 4) return true
-    val (a, b) = octets[0] to octets[1]
-    return !(a == 10 || a == 127 || (a == 192 && b == 168) || (a == 172 && b in 16..31) ||
-        (a == 100 && b in 64..127) || (a == 169 && b == 254))
-}

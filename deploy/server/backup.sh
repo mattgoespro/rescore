@@ -13,7 +13,9 @@ sqlite3 -readonly "$data/catalog.sqlite" \
   ".dump library_entries library_tombstones preferences catalog_meta" |
   gzip >"$out/library-$stamp.sql.gz.tmp"
 mv "$out/library-$stamp.sql.gz.tmp" "$out/library-$stamp.sql.gz"
-if [[ -f "$data/clients.json" ]]; then
-  cp "$data/clients.json" "$out/clients-$stamp.json"
-fi
-find "$out" -type f \( -name 'library-*.sql.gz' -o -name 'clients-*.json' \) -mtime +13 -delete
+for name in clients password; do
+  if [[ -f "$data/$name.json" ]]; then
+    cp "$data/$name.json" "$out/$name-$stamp.json"
+  fi
+done
+find "$out" -type f \( -name 'library-*.sql.gz' -o -name 'clients-*.json' -o -name 'password-*.json' \) -mtime +13 -delete

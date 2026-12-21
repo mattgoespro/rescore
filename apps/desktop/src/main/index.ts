@@ -15,7 +15,7 @@ import {
   noteSystemResume,
   setRemoteConnection,
 } from "./catalog-connection";
-import { remoteCatalog } from "../shared/settings";
+import { needsCatalogConnection, remoteCatalog } from "../shared/settings";
 import { join } from "path";
 import icon from "../../assets/icon.png?asset";
 import {
@@ -164,7 +164,11 @@ app.whenReady().then(async () => {
   );
   registerIpc(store, () => mainWindow, catalogRuntime, backgroundService);
   createWindow(store);
-  catalogRuntime.start();
+
+  // Saving the first connection starts it otherwise; see `settings:set`.
+  if (!needsCatalogConnection(store.getSettings())) {
+    catalogRuntime.start();
+  }
 
   app.on("activate", () => {
     if (!stopping && BrowserWindow.getAllWindows().length === 0)

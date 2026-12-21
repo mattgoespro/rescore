@@ -2,13 +2,17 @@ package app.rescore.ui
 
 import android.content.ContentResolver
 import android.net.Uri
+import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.rescore.AppContainer
+import app.rescore.BuildConfig
 import app.rescore.data.AppSettings
 import app.rescore.data.ImportProgress
 import app.rescore.data.ThemeMode
 import app.rescore.data.parseImdbRatingsCsv
+import app.rescore.data.serverAddress
+import app.rescore.data.signIn
 import app.rescore.domain.DiscoverFilters
 import app.rescore.generated.CatalogHealth
 import app.rescore.generated.MediaFill
@@ -161,7 +165,7 @@ class DiscoverViewModel(private val app: AppContainer) : ViewModel() {
         job?.cancel()
         job = viewModelScope.launch {
             if (delayMs > 0) delay(delayMs)
-            // The screen asks for pairing itself; no request, no second message.
+            // The app shows once connected; the client follows a moment later.
             if (!app.repository.connection.value.configured) {
                 _state.update { it.copy(results = emptyList(), beyond = emptyList(), loading = false, error = "", searched = false) }
                 return@launch
@@ -334,8 +338,6 @@ class LibraryViewModel(private val app: AppContainer) : ViewModel() {
     }
     private val _loading = MutableStateFlow(false)
     val loading: StateFlow<Boolean> = _loading.asStateFlow()
-    private val _error = MutableStateFlow("")
-    val error: StateFlow<String> = _error.asStateFlow()
     val sync: StateFlow<SyncStatus> = app.syncStatus().stateIn(viewModelScope, SharingStarted.Eagerly, SyncStatus())
 
     init {
@@ -347,10 +349,8 @@ class LibraryViewModel(private val app: AppContainer) : ViewModel() {
     fun refresh() {
         viewModelScope.launch {
             if (!app.repository.connection.value.configured) {
-                _error.value = "Pair this phone with your Rescore catalogue in Settings."
                 return@launch
             }
-            _error.value = ""
             // The library is on the phone; a failed sync only leaves it as it was.
             _loading.value = true
             app.repository.refreshLibrary()
@@ -467,6 +467,8 @@ data class SettingsState(
     val health: CatalogHealth? = null,
     val checking: Boolean = false,
     val connectionError: String = "",
+    val signingIn: Boolean = false,
+    val signInError: String = "",
     val progress: ImportProgress? = null,
     val importing: Boolean = false,
     val message: String = "",
@@ -507,8 +509,23 @@ class SettingsViewModel(private val app: AppContainer) : ViewModel() {
         }
     }
 
-    fun saveConnection(url: String, key: String) {
-        viewModelScope.launch { app.settings.setConnection(url, key) }
+    fun clearSignInError() = _state.update { it.copy(signInError = "") }
+
+    /** Connects with the server's password. Saved only once the server accepts it. */
+    fun connect(address: String, password: String) {
+        if (_state.value.signingIn) return
+        _state.update { it.copy(signingIn = true, signInError = "") }
+        viewModelScope.launch {
+            runCatching {
+                val url = serverAddress(address, allowHttp = BuildConfig.DEBUG)
+                signIn(app.http, url, password, "${Build.MANUFACTURER} ${Build.MODEL}")
+            }
+                .onSuccess { connection ->
+                    app.settings.setConnection(connection.url, connection.key)
+                    _state.update { it.copy(signingIn = false) }
+                }
+                .onFailure { error -> _state.update { it.copy(signingIn = false, signInError = error.text("Cannot connect.")) } }
+        }
     }
 
     /** The ranking mode both apps share. */

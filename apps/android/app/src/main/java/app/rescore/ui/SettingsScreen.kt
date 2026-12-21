@@ -34,9 +34,9 @@ import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.Colorize
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
@@ -69,13 +69,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.rescore.data.ThemeMode
-import app.rescore.data.cleartextLeavesLan
-import app.rescore.data.parsePairingUri
 import app.rescore.domain.ACCENT_SWATCHES
 import app.rescore.domain.DEFAULT_ACCENT
 import app.rescore.domain.LibraryEntry
@@ -84,8 +80,6 @@ import app.rescore.domain.accentInk
 import app.rescore.domain.accentName
 import app.rescore.domain.accentRgb
 import app.rescore.domain.parseAccent
-import com.journeyapps.barcodescanner.ScanContract
-import com.journeyapps.barcodescanner.ScanOptions
 import java.text.NumberFormat
 import java.time.Duration
 import java.time.Instant
@@ -121,20 +115,22 @@ fun SettingsScreen(model: SettingsViewModel, onBack: () -> Unit) {
     if (connecting) {
         val close = { connecting = false }
         BackHandler(onBack = close)
-        ConnectionPage(model, settings.apiUrl, settings.apiKey, state, close)
+        ConnectionPage(model, settings, state, close)
         return
     }
 
     SettingsPage("Settings", onBack) {
-        StatusCard(settings.connection.configured, state, sync, onPair = { connecting = true }) {
+        StatusCard(state, sync) {
             model.syncNow()
             model.check()
         }
         Warnings(state, sync, model::dismissMissing)
+        if (settings.apiUrl.startsWith("http://"))
+            Note("This phone uses a catalogue on a PC, which is deprecated. Connect to a server instead.", error = true)
 
         SectionTitle("Catalogue")
         RowGroup {
-            ActionRow("Connection", "Address, key and pairing", Icons.Rounded.QrCodeScanner) { connecting = true }
+            ActionRow("Connection", settings.apiUrl.substringAfter("://"), Icons.Rounded.Dns) { connecting = true }
         }
 
         SectionTitle("App")
@@ -191,7 +187,7 @@ fun SettingsScreen(model: SettingsViewModel, onBack: () -> Unit) {
 
 /** A settings page: its header, then content that scrolls. */
 @Composable
-private fun SettingsPage(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+internal fun SettingsPage(title: String, onBack: (() -> Unit)?, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().belowStatusBar()) {
         ScreenHeader(title, onBack)
         Column(
@@ -217,13 +213,12 @@ private fun Note(text: String, error: Boolean = false) = Text(
 
 /** Whether the catalogue answers and has every change, in one line and a detail. */
 @Composable
-private fun StatusCard(connected: Boolean, state: SettingsState, sync: SyncStatus, onPair: () -> Unit, onSync: () -> Unit) {
+private fun StatusCard(state: SettingsState, sync: SyncStatus, onSync: () -> Unit) {
     val health = state.health
     val problem = state.connectionError.ifEmpty { sync.error }
     val synced = sync.lastSyncedAt?.let { "synced ${syncedAgo(it)}" } ?: "not synced yet"
     val waiting = if (sync.pending > 0) "${changes(sync.pending)} waiting" else null
     val (title, detail) = when {
-        !connected -> "Not connected" to "Pair this phone with your Rescore catalogue."
         problem.isNotEmpty() -> "Cannot reach the catalogue" to listOfNotNull(waiting, synced).joinToString(" · ").replaceFirstChar(Char::uppercase)
         health == null -> "Checking the catalogue…" to synced.replaceFirstChar(Char::uppercase)
         health.catalogError != null -> "The catalogue has a problem" to (health.catalogMessage.ifBlank { health.catalogError })
@@ -231,7 +226,7 @@ private fun StatusCard(connected: Boolean, state: SettingsState, sync: SyncStatu
         else -> (if (sync.pending > 0) "Syncing ${changes(sync.pending)}" else "Connected and up to date") to
             "${NumberFormat.getIntegerInstance().format(health.titleCount)} titles · $synced"
     }
-    val broken = connected && (problem.isNotEmpty() || health?.catalogError != null)
+    val broken = problem.isNotEmpty() || health?.catalogError != null
     RowGroup {
         Row(
             Modifier.padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
@@ -240,7 +235,7 @@ private fun StatusCard(connected: Boolean, state: SettingsState, sync: SyncStatu
         ) {
             Icon(
                 when {
-                    !connected || broken -> Icons.Rounded.CloudOff
+                    broken -> Icons.Rounded.CloudOff
                     health == null || sync.pending > 0 -> Icons.Rounded.CloudSync
                     else -> Icons.Rounded.CloudDone
                 },
@@ -251,11 +246,10 @@ private fun StatusCard(connected: Boolean, state: SettingsState, sync: SyncStatu
                 Text(title, style = MaterialTheme.typography.titleMedium)
                 if (detail.isNotEmpty())
                     Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (problem.isNotEmpty() && connected)
+                if (problem.isNotEmpty())
                     Text(problem, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
-            if (connected) QuietAction(if (broken) "Retry" else "Sync", enabled = !state.checking, onClick = onSync)
-            else QuietAction("Pair", onClick = onPair)
+            QuietAction(if (broken) "Retry" else "Sync", enabled = !state.checking, onClick = onSync)
         }
         if (state.checking) LinearProgressIndicator(Modifier.fillMaxWidth())
     }
@@ -276,92 +270,6 @@ private fun Warnings(state: SettingsState, sync: SyncStatus, onDismiss: () -> Un
         Note("The catalogue refused these edits, so they were not saved: ${sync.refusedTitles.joinToString(", ")}.", error = true)
     if (sync.missingTitles.isNotEmpty() || sync.refusedTitles.isNotEmpty())
         QuietAction("Dismiss", Modifier.padding(start = 4.dp), onClick = onDismiss)
-}
-
-/** Pairing by code, or by typing the address and key. */
-@Composable
-private fun ConnectionPage(model: SettingsViewModel, savedUrl: String, savedKey: String, state: SettingsState, onBack: () -> Unit) {
-    var url by rememberSaveable { mutableStateOf(savedUrl) }
-    var key by rememberSaveable { mutableStateOf(savedKey) }
-    var scanError by rememberSaveable { mutableStateOf("") }
-    val scan = rememberLauncherForActivityResult(ScanContract()) { result ->
-        val text = result.contents ?: return@rememberLauncherForActivityResult
-        val pairing = parsePairingUri(text)
-        if (pairing == null) {
-            scanError = "That code is not a Rescore pairing code."
-        } else {
-            scanError = ""
-            url = pairing.url
-            key = pairing.key
-            model.saveConnection(pairing.url, pairing.key)
-        }
-    }
-    SettingsPage("Connection", onBack) {
-        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(
-                "Rescore on your PC hosts the catalogue. In Rescore desktop, open Settings, pair this phone, " +
-                    "then scan the code. A catalogue on a web server works the same way with its address and a key it issued.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            BigButton("Scan pairing code", Modifier.fillMaxWidth(), main = true, icon = Icons.Rounded.QrCodeScanner) {
-                scan.launch(
-                    ScanOptions()
-                        .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                        .setPrompt("Scan the pairing code in Rescore desktop Settings")
-                        .setBeepEnabled(false)
-                        .setOrientationLocked(false),
-                )
-            }
-            ErrorText(scanError, Modifier.padding(0.dp))
-            OutlinedTextField(
-                value = url,
-                onValueChange = { url = it },
-                label = { Text("Catalogue address") },
-                placeholder = { Text("http://192.168.1.20:3848") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-            )
-            OutlinedTextField(
-                value = key,
-                onValueChange = { key = it },
-                label = { Text("Device key") },
-                placeholder = { Text("rsk_…") },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                modifier = Modifier.fillMaxWidth(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-            )
-            if (cleartextLeavesLan(url))
-                Text(
-                    "This address uses plain HTTP outside your local network, so the key travels readable. Use https:// for a web server.",
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                BigButton("Save", Modifier.weight(1f)) { model.saveConnection(url, key) }
-                BigButton("Test connection", Modifier.weight(1f), enabled = !state.checking, onClick = model::check)
-            }
-            if (state.checking) LinearProgressIndicator(Modifier.fillMaxWidth())
-            ErrorText(state.connectionError, Modifier.padding(0.dp))
-            state.health?.let { health ->
-                Text(
-                    health.catalogMessage.takeIf { it.isNotBlank() }
-                        ?: if (health.catalogUsable) "Connected. ${NumberFormat.getIntegerInstance().format(health.titleCount)} titles."
-                        else "Connected. The catalogue is still building.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (health.catalogError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-                )
-            }
-            Text(
-                "Ratings and changes you make here save on this phone at once and reach the catalogue " +
-                    "when it is reachable. The newest edit of a title wins, on this phone or another device.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
 }
 
 private fun swatchColor(hex: String): Color = Color(0xFF000000 or accentRgb(hex).toLong())

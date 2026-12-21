@@ -5,9 +5,13 @@ import {
   setRemoteConnection,
   whenCatalogConnectionOpen,
 } from "./catalog-connection";
-import QRCode from "qrcode";
-import { pairingUri } from "@rescore/core/devices";
-import { remoteCatalog } from "../shared/settings";
+import { hostname } from "node:os";
+import { signInToCatalog } from "./catalog-sign-in";
+import {
+  needsCatalogConnection,
+  remoteCatalog,
+  sameCatalogConnection,
+} from "../shared/settings";
 import { sendToWindow } from "./window-lifecycle";
 import { catalogOwner, catalogUrlChangeAllowed } from "./catalog-owner";
 import {
@@ -162,21 +166,29 @@ export function registerIpc(
       ? backgroundService.readLog(from)
       : catalog.readSessionLog(from);
   });
+  ipcMain.handle(
+    "catalog:signIn",
+    (_event, payload: { address: string; password: string }) =>
+      signInToCatalog({
+        address: String(payload.address),
+        password: String(payload.password),
+        deviceName: hostname(),
+      }),
+  );
   ipcMain.handle("settings:get", () => store.getSettings());
   ipcMain.handle("settings:set", (_event, patch: Partial<Settings>) => {
-    const previousUrl = store.getSettings().catalogApiUrl;
+    const previous = store.getSettings();
     if (
       !catalogUrlChangeAllowed(catalogOwner(serviceOwnsCatalog())) &&
       patch.catalogApiUrl !== undefined &&
-      patch.catalogApiUrl !== previousUrl
+      patch.catalogApiUrl !== previous.catalogApiUrl
     )
       throw new Error(
         "Packaged Windows builds require the local catalogue service.",
       );
-    const previousRemote = remoteCatalog(store.getSettings());
     const rankingChanged =
       patch.rankingMode !== undefined &&
-      patch.rankingMode !== store.getSettings().rankingMode;
+      patch.rankingMode !== previous.rankingMode;
     const next = store.setSettings(
       rankingChanged
         ? { ...patch, rankingModeEditedAt: new Date().toISOString() }
@@ -184,19 +196,17 @@ export function registerIpc(
     );
     // Shared once the catalogue answers; a failure waits for the next signal.
     if (rankingChanged) void shareRankingMode().catch(() => undefined);
-    const nextRemote = remoteCatalog(next);
-    if (
-      previousRemote?.url !== nextRemote?.url ||
-      previousRemote?.key !== nextRemote?.key
-    ) {
-      setRemoteConnection(nextRemote);
+    if (!sameCatalogConnection(previous, next)) {
+      setRemoteConnection(remoteCatalog(next));
       workflow.invalidate();
-      catalog.retry();
-    } else if (next.catalogApiUrl !== previousUrl) catalog.retry();
-    else if (!isAppearanceOnlyPatch(patch))
+      if (!needsCatalogConnection(next)) {
+        catalog.retry();
+      }
+    } else if (!isAppearanceOnlyPatch(patch)) {
       void getClient()
         .genres()
         .catch(() => undefined);
+    }
     applyWindowChrome(getWindow(), next);
     return next;
   });
@@ -276,15 +286,6 @@ export function registerIpc(
   );
   ipcMain.handle("devices:revoke", (_event, id: string) =>
     whenReady(() => localDevices().revokeDevice(String(id ?? ""))),
-  );
-  ipcMain.handle(
-    "devices:pairingCode",
-    (_event, payload: { url: string; key: string }) =>
-      QRCode.toString(pairingUri(String(payload.url), String(payload.key)), {
-        type: "svg",
-        margin: 2,
-        errorCorrectionLevel: "M",
-      }),
   );
   ipcMain.handle("ranking:forYou", () => whenReady(() => workflow.forYou()));
   ipcMain.handle("ranking:profile", () => whenReady(() => workflow.profile()));

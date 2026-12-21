@@ -36,13 +36,14 @@ still skipped when ETag, size, and gzip checks match.
 
 ## Paired devices and remote access
 
-The loopback port serves Rescore on this PC. Phones and other PCs connect on a
+The loopback port serves Rescore on this PC. Other PCs connect on a
 second port, `RESCORE_REMOTE_PORT` (default 3848, `0` turns it off), which opens
 once a device is paired and accepts only per-device keys (`rsk_…`). Pair and
 revoke devices in desktop Settings, or, where no desktop manages the API (a web
 server), with the clients script:
 
 ```bash
+npm run clients --workspace=@rescore/api -- password
 npm run clients --workspace=@rescore/api -- add "Pixel 9"
 npm run clients --workspace=@rescore/api -- list
 npm run clients --workspace=@rescore/api -- revoke "Pixel 9"
@@ -53,7 +54,7 @@ The script edits `clients.json` in the data directory (set `IMDB_DATA_DIR` or
 the change within a few seconds and opens the network port for the first device.
 Keys are stored only as SHA-256 hashes. The build includes it as
 `dist/cli/clients.js`; with `RESCORE_PUBLIC_URL` set, `add` also prints the
-pairing link. To host the catalogue on a Linux server, see
+address. To host the catalogue on a Linux server, see
 [`docs/server-deployment.md`](../../docs/server-deployment.md).
 
 On Windows, allow the port through the firewall once, from an elevated shell:

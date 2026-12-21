@@ -277,6 +277,13 @@ export const pairingResponse = z.object({
 });
 export type PairingResponse = z.infer<typeof pairingResponse>;
 
+// What POST /v1/sign-in answers.
+export const signInResponse = z.object({
+  device: pairedDevice,
+  key: z.string(),
+});
+export type SignInResponse = z.infer<typeof signInResponse>;
+
 /** Every response shape, by the class name the Kotlin side gives it. */
 export const WIRE_TYPES = {
   TitleDto: titleDto,
@@ -306,4 +313,5 @@ export const WIRE_TYPES = {
   SyncConflict: syncConflict,
   PairedDevice: pairedDevice,
   NetworkAccess: networkAccess,
+  SignInResponse: signInResponse,
 } as const;

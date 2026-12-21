@@ -21,7 +21,8 @@ export interface RemoteAccess {
 /**
  * The network listener for paired devices. It serves the same routes as the
  * local listener but admits only device keys, and it opens only once a device
- * is paired, so a machine with none exposes nothing beyond loopback.
+ * is paired or a password is set, so a machine with neither exposes nothing
+ * beyond loopback.
  */
 export function createRemoteAccess(options: {
   port: number;
@@ -88,21 +89,33 @@ function lanUrls(port: number): string[] {
   return urls;
 }
 
+type OpenWhenNeededOptions = {
+  readonly files: readonly string[];
+  readonly isNeeded: () => boolean;
+  readonly intervalMs?: number;
+};
+
 /**
- * Opens [remote] once [file] holds a device key: the clients command can pair
- * the first device while the API runs, as on a server with no desktop. Returns
- * a function that stops watching.
+ * Opens [remote] once a device could use it. The clients command pairs the
+ * first device or sets the password from another process while the API runs,
+ * so the files it writes are watched. Returns a function that stops watching.
  */
-export function openWhenPaired(
+export function openWhenNeeded(
   remote: RemoteAccess,
-  file: string,
-  devices: () => number,
-  interval = 2000,
+  { files, isNeeded, intervalMs = 2000 }: OpenWhenNeededOptions,
 ): () => void {
-  const check = (): void => {
-    if (devices() > 0) remote.open();
-  };
+  function check(): void {
+    if (isNeeded()) {
+      remote.open();
+    }
+  }
   check();
-  watchFile(file, { interval, persistent: false }, check);
-  return () => unwatchFile(file, check);
+  for (const file of files) {
+    watchFile(file, { interval: intervalMs, persistent: false }, check);
+  }
+  return () => {
+    for (const file of files) {
+      unwatchFile(file, check);
+    }
+  };
 }

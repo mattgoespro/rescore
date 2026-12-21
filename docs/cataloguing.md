@@ -29,7 +29,9 @@ Two npm workspace packages:
 
 Default API origin: `http://127.0.0.1:3847` (`DEFAULT_CATALOG_API_URL`, `PORT` default `3847`). CORS allows missing `Origin` or `http(s)://localhost|127.0.0.1(:port)`. JSON body limit is `15mb`. Zod failures return `400` `{ error: "Invalid request", details }`.
 
-Packaged Windows builds require the Windows service and never spawn a fallback API. In source development, Electron spawns the API **only** when the configured URL host is `127.0.0.1` or `localhost`. Remote URLs must already be running. Spawn env:
+The desktop source (`catalogSource`) defaults to `remote`. Until a remote address and key are saved, or this PC is chosen, the catalogue runtime is not started (`needsCatalogConnection`).
+
+With this PC chosen, packaged Windows builds require the Windows service and never spawn a fallback API. In source development, Electron spawns the API **only** when the configured URL host is `127.0.0.1` or `localhost`. Remote URLs must already be running. Spawn env:
 
 - Dev: `IMDB_DATA_DIR = <apiRoot>/data`, `CATALOG_DB_PATH = <apiRoot>/data/catalog.sqlite`
 - Packaged: `IMDB_DATA_DIR = <userData>/data`, `CATALOG_DB_PATH = <userData>/data/catalog.sqlite`
@@ -489,7 +491,6 @@ The service does not know who asks, so the pool holds watched and skipped titles
 
 #### Older apps
 
-
 `GET /v1/for-you?limit=&genre=&director=&decade=` (limit default 80, max 120) returns `{ candidates }` for apps from before the pool, which rank them themselves. Those apps send up to 3 genres, 5 director names and 3 decades that the user's ratings favour. Each hint repeats its parameter (`director` never splits on commas). Candidates are the union, without duplicates, of up to three pools, each excluding watched and skipped titles:
 
 1. **Popular:** `imdb_votes >= 5000`, ordered by `imdb_votes DESC, id`, `LIMIT limit`.
@@ -506,13 +507,14 @@ Then `hydrateTitles`.
 
 Base: `http://127.0.0.1:3847`. v1 mounted at `/v1`.
 
-Two listeners serve the same routes. The loopback listener (`PORT`) takes the service token, or nothing for a development API, and is the only one with `/v1/devices` and `/internal/shutdown`. The network listener (`RESCORE_REMOTE_PORT`, default 3848, `0` turns it off; `RESCORE_REMOTE_HOST` picks the interface) opens once a device is paired and admits only `Authorization: Bearer rsk_…` device keys. Keys are stored as SHA-256 hashes in `clients.json` beside `catalog.sqlite` (`RESCORE_CLIENTS_FILE` overrides) and are read again when that file changes. Refused requests are logged.
+Two listeners serve the same routes. The loopback listener (`PORT`) takes the service token, or nothing for a development API, and is the only one with `/v1/devices` and `/internal/shutdown`. The network listener (`RESCORE_REMOTE_PORT`, default 3848, `0` turns it off; `RESCORE_REMOTE_HOST` picks the interface) opens once a device is paired or a password is set, and admits only `Authorization: Bearer rsk_…` device keys. Its one open route is `POST /v1/sign-in`, which takes `{ password, name }` and answers `201` with a new `{ device, key }`, `403` for a wrong password, `404` while none is set and `429` after 5 failures from an address (50 in total) in 15 minutes. The password is stored as a scrypt hash in `password.json` beside `clients.json`. Keys are stored as SHA-256 hashes in `clients.json` beside `catalog.sqlite` (`RESCORE_CLIENTS_FILE` overrides) and are read again when that file changes. Refused requests are logged.
 
 | Method   | Path               | Status          | Request          | Response                                                                          |
 | -------- | ------------------ | --------------- | ---------------- | --------------------------------------------------------------------------------- |
 | `GET`    | `/v1/devices`      | 200             | —                | `{ data: [{ id, name, createdAt }], remote: { port, listening, urls } }`          |
 | `POST`   | `/v1/devices`      | 201 / 400 / 409 | `{ name }` 1–60  | `{ data: { device, key }, remote }`; the key is shown once; opens the listener    |
 | `DELETE` | `/v1/devices/:id`  | 204 / 404       | uuid             | empty                                                                             |
+| `POST`   | `/v1/sign-in`      | 201 / 400 / 403 / 404 / 429 | `{ password, name }` | `{ device, key }`; network listener only, needs no key             |
 
 **Sync.** Every library change takes the next revision (`catalog_meta.syncRevision`); triggers on `library_entries` stamp it and leave a row in `library_tombstones` for each removal, including entries a title's removal cascades away. `edited_at` is when the user made the edit: library `PUT` and `DELETE` (and `DELETE /v1/library`) take an optional `editedAt` (body, or query for deletes), default now, never later than now. An edit older than the entry's last edit, or than the title's removal, gets `409` with a `SyncConflict` body holding what the catalogue has. Clearing removes only entries edited no later than the clear. Tombstones older than 180 days are pruned at startup; a client behind the newest pruned one gets `reset`. Shapes are in `packages/core/src/wire.ts`.
 
@@ -649,10 +651,10 @@ Invoke (renderer → main):
 | `imdb:authStatus`        | `imdbAuthStatus()`     | stored IMDb email; whether a password is saved   |
 | `imdb:setCredentials`    | `setImdbCredentials()` | main-process IMDb email/password store           |
 | `imdb:importWatched`     | `importImdbWatched()`  | scrape Check-ins, `PUT` watched, no score        |
+| `catalog:signIn`         | `signIn()`             | `POST /v1/sign-in` on a remote catalogue         |
 | `devices:list`           | `devices.list()`       | `GET /v1/devices` on this PC's catalogue         |
 | `devices:pair`           | `devices.pair()`       | `POST /v1/devices`                               |
 | `devices:revoke`         | `devices.revoke()`     | `DELETE /v1/devices/:id`                         |
-| `devices:pairingCode`    | `devices.pairingCode()`| SVG QR of `rescore://pair?url=…&key=…`           |
 
 Push (main → renderer): `catalog:status` with `CatalogStatus`; `library:changed` with `LibraryEntry[]` after another device changes the library. Desktop main follows `GET /v1/sync/events` while the catalogue is online, local or remote (`library-sync.ts`), refetches the library once per new revision, and pushes it only when it differs from what the renderer last received. The ranking mode is shared through `rankingMode` in `/v1/preferences`: on each new revision and after a change in Settings, desktop compares its choice (`rankingModeEditedAt`) with the catalogue's, adopts the newer one (pushing `settings:changed`) or sends its own; an API without the route (404) leaves the local choice. Theme, accent and Discover filters stay per device. Desktop library writes send `editedAt`; a 409 leaves the newer edit in place and the write returns the current library.
 
@@ -664,7 +666,7 @@ Runtime poll: `POLL_MS = 250`, start timeout `30_000`. Rebuild 409 is treated as
 | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm run dev:api`                  | API with `tsx watch`                                                                                                                                                    |
 | `npm run build:catalog`            | HEAD dumps; skip parse when fingerprints match; otherwise reconcile titles then **wait** for credits. `--force` re-downloads dumps then reconciles (never wipe-rebuild) |
-| `npm run clients -w @rescore/api`  | `list`, `add <name>`, `revoke <name or id>` device keys in the data directory; for an API no desktop manages                                                         |
+| `npm run clients -w @rescore/api`  | `password [off]`, `list`, `add <name>`, `revoke <name or id>` device keys in the data directory; for an API no desktop manages                                          |
 | `npm run enrich:posters`           | TMDB backfill                                                                                                                                                           |
 | `npm run migrate -w @imdbrain/api` | apply SQLite migrations                                                                                                                                                 |
 | `npm test`                         | `@imdbrain/api` tests including `catalog.test.ts`                                                                                                                       |

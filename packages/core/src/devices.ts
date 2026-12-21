@@ -13,12 +13,3 @@ export interface PairingResult {
   key: string;
   network: NetworkAccess;
 }
-
-/**
- * What the Android app's pairing scan reads: the address to call and the key
- * to call it with.
- */
-export function pairingUri(url: string, key: string): string {
-  const query = new URLSearchParams({ url, key });
-  return `rescore://pair?${query.toString()}`;
-}
