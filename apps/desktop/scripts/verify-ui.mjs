@@ -53,6 +53,11 @@ await page.addInitScript(() => {
   });
   let settings = {
     catalogApiUrl: "http://127.0.0.1:3847",
+    catalogSource: location.search.includes("first-launch")
+      ? "remote"
+      : "this-pc",
+    remoteApiUrl: "",
+    remoteApiKey: "",
     rankingMode: "balanced",
     themeMode: "dark",
     accentColor: "#CEAA34",
@@ -140,6 +145,29 @@ await page.addInitScript(() => {
       await delay();
       if (control.failSave) throw new Error("Fixture save error");
       return (settings = { ...settings, ...patch });
+    },
+    signIn: async (address, password) => {
+      await delay();
+      if (password !== "fixture-password") throw new Error("Wrong password.");
+      return { remoteApiUrl: address, remoteApiKey: "fixture-device-key" };
+    },
+    onLibraryChanged: () => () => {},
+    onSettingsChanged: () => () => {},
+    reviews: async (id) => ({
+      id,
+      tmdbRating: null,
+      tmdbVotes: null,
+      totalReviews: 0,
+      reviews: [],
+      tmdbUrl: null,
+      fetchedAt: "2026-10-01T00:00:00Z",
+    }),
+    movieMeta: async () => ({}),
+    devices: {
+      list: async () => ({
+        devices: [],
+        network: { port: 3848, listening: false, urls: [] },
+      }),
     },
     listLibrary: async () => library,
     genres: async () => [
@@ -607,7 +635,7 @@ try {
   await rankingMode.click();
   await page
     .getByRole("option", {
-      name: "Surprise me — downrank genres you just watched",
+      name: "Surprise me — lean towards genres you seldom add",
       exact: true,
     })
     .click();
@@ -948,7 +976,7 @@ try {
   });
   await page.getByRole("heading", { name: "Discover", exact: true }).waitFor();
   await assertCentered(overlay);
-  await showWatched();
+  // Discover keeps its filters across a reload, so watched titles still show.
   await page
     .getByRole("list", { name: "Search results" })
     .getByRole("button", { name: /^Sample Title 0 / })
@@ -1073,7 +1101,7 @@ try {
       0,
     );
   }
-  check("Title preview is absent from For You, Library and Settings");
+  check("For You, Library and Settings open with no title preview");
   const bars = page.getByRole("progressbar");
   await page.evaluate(() => (window.__uiTest.healthMode = "complete"));
   await page.waitForFunction(
@@ -1237,6 +1265,53 @@ try {
   check(
     "Language includes original languages, offers none that are hidden, and reads them on its pill",
   );
+
+  const firstLaunch = `${server.resolvedUrls.local[0]}?first-launch=1`;
+  const setupHeading = page.getByRole("heading", {
+    name: "Catalogue configuration",
+    exact: true,
+  });
+  const navigation = page.getByRole("navigation", { name: "Primary" });
+  const setupError = (text) =>
+    page.getByRole("alert").filter({ hasText: text }).waitFor();
+  const connect = page.getByRole("button", { name: "Connect", exact: true });
+  await page.goto(firstLaunch);
+  await setupHeading.waitFor();
+  assert.equal(await navigation.count(), 0);
+  await connect.click();
+  await setupError("Enter the server's address");
+  await page.getByLabel("Server address").fill("rescore.example.com");
+  await connect.click();
+  await setupError("Enter the server's password.");
+  const password = page.getByLabel("Password", { exact: true });
+  await password.fill("not-the-password");
+  await connect.click();
+  await setupError("Wrong password.");
+  assert.equal(await page.evaluate(() => window.__uiTest.settingsWrites), 0);
+  await page.screenshot({ path: join(output, "first-launch.png") });
+  await password.fill("fixture-password");
+  await connect.click();
+  await navigation.waitFor();
+  assert.equal(await setupHeading.count(), 0);
+  const connected = await page.evaluate(() => window.api.getSettings());
+  assert.equal(connected.catalogSource, "remote");
+  assert.equal(connected.remoteApiUrl, "https://rescore.example.com");
+  assert.equal(connected.remoteApiKey, "fixture-device-key");
+  assert.ok(!JSON.stringify(connected).includes("fixture-password"));
+  check(
+    "First launch asks for a server, explains each refusal and saves only a successful sign-in",
+  );
+
+  await page.goto(firstLaunch);
+  await page
+    .getByRole("button", { name: "Use local API catalogue server" })
+    .click();
+  await navigation.waitFor();
+  assert.equal(
+    (await page.evaluate(() => window.api.getSettings())).catalogSource,
+    "this-pc",
+  );
+  check("First launch can use the catalogue on this PC instead");
 
   assert.deepEqual(runtimeErrors, []);
   check("No renderer runtime exceptions");

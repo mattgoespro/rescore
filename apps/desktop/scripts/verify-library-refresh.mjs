@@ -28,6 +28,9 @@ await page.addInitScript(() => {
   let library = [];
   let settings = {
     catalogApiUrl: "http://127.0.0.1:3847",
+    catalogSource: "this-pc",
+    remoteApiUrl: "",
+    remoteApiKey: "",
     rankingMode: "balanced",
     themeMode: "dark",
     accentColor: "#CEAA34",
@@ -64,6 +67,24 @@ await page.addInitScript(() => {
   window.api = {
     getSettings: async () => settings,
     setSettings: async (patch) => (settings = { ...settings, ...patch }),
+    onLibraryChanged: () => () => {},
+    onSettingsChanged: () => () => {},
+    reviews: async (id) => ({
+      id,
+      tmdbRating: null,
+      tmdbVotes: null,
+      totalReviews: 0,
+      reviews: [],
+      tmdbUrl: null,
+      fetchedAt: "2026-10-01T00:00:00Z",
+    }),
+    movieMeta: async () => ({}),
+    devices: {
+      list: async () => ({
+        devices: [],
+        network: { port: 3848, listening: false, urls: [] },
+      }),
+    },
     listLibrary: async () => library,
     genres: async () => [{ id: 1, name: "Drama" }],
     profile: async () => profile,
@@ -144,34 +165,44 @@ try {
     .getByRole("status")
     .filter({ hasText: "Rated Review Alpha" })
     .waitFor();
-  await page.waitForFunction(
-    (before) => window.__review.discoverCalls > before,
-    searchBefore,
-  );
+  await results
+    .getByRole("button", { name: /Review Alpha/ })
+    .waitFor({ state: "detached" });
   evidence.discover = {
     remainingAlpha: await results
       .getByRole("button", { name: /Review Alpha/ })
       .count(),
     calls: await page.evaluate(() => window.__review.discoverCalls),
-    hideWatched: await page
-      .getByRole("checkbox", { name: "Hide Watched" })
-      .isChecked(),
+    hidingChip: await page
+      .getByRole("button", { name: /Hiding Watched/ })
+      .count(),
   };
+  assert.equal(evidence.discover.hidingChip, 1);
   assert.equal(evidence.discover.remainingAlpha, 0);
+  // Discover hides the rated title from what it holds; it must not search again.
+  assert.equal(evidence.discover.calls, searchBefore);
   await page.getByRole("button", { name: "For you", exact: true }).click();
   const ranking = page.getByRole("list", { name: "Ranked titles" });
-  await ranking.getByRole("button", { name: /Review Beta/ }).click();
+  await ranking.getByRole("button", { name: /Review Beta/ }).waitFor();
   assert.equal(await inspector.count(), 0);
+  await ranking.getByRole("button", { name: /Review Beta/ }).click();
+  await inspector
+    .getByRole("heading", { name: "Review Beta", exact: true })
+    .waitFor();
   await page.getByRole("button", { name: "Discover", exact: true }).click();
-  await inspector.getByRole("heading", { name: "Review Beta R" }).waitFor();
+  await inspector
+    .getByRole("heading", { name: "Review Beta", exact: true })
+    .waitFor();
   await inspector.getByRole("radio", { name: "9 out of 10" }).click();
   await page
     .getByRole("status")
     .filter({ hasText: "Rated Review Beta" })
     .waitFor();
   // Removing then undoing from For You exercises an active library revision
-  // without relying on the inspector that now belongs exclusively to Search.
-  await inspector.getByRole("button", { name: "Remove", exact: true }).click();
+  // while no title is open there.
+  await inspector
+    .getByRole("button", { name: "Remove from library", exact: true })
+    .click();
   await page.getByRole("button", { name: "Undo", exact: true }).waitFor();
   await page.getByRole("button", { name: "For you", exact: true }).click();
   await ranking.getByRole("button", { name: /Review Beta/ }).waitFor();
@@ -197,7 +228,7 @@ try {
   assert.equal(await inspector.count(), 0);
   await page.screenshot({ path: join(directory, "updated-ranking.png") });
   console.log(
-    "PASS Search and For You reconcile library writes; only Search renders the inspector",
+    "PASS Search and For You reconcile library writes; For You opens the inspector only for a chosen title",
   );
   writeFileSync(
     join(directory, "renderer.json"),
