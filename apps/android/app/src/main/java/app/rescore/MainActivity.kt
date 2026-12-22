@@ -12,7 +12,10 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -21,8 +24,11 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CollectionsBookmark
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBarDefaults
+import androidx.compose.material3.NavigationRailDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
@@ -33,8 +39,9 @@ import androidx.compose.material3.adaptive.navigation.BackNavigationBehavior
 import androidx.compose.material3.adaptive.navigation.NavigableListDetailPaneScaffold
 import androidx.compose.material3.adaptive.navigation.ThreePaneScaffoldNavigator
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuite
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldLayout
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -51,6 +58,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -89,6 +97,9 @@ private enum class Tab(val label: String, val icon: ImageVector) {
 
 /** A page that covers the tabs until Back. */
 private enum class Page { SETTINGS, TASTE }
+
+/** The bottom bar above the system's own: the smallest comfortable touch target. */
+private val BAR_HEIGHT = 48.dp
 
 /** The system's own translucent scrim for three-button navigation, per theme. */
 private val LIGHT_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
@@ -199,18 +210,7 @@ private fun RescoreApp(app: AppContainer, settingsModel: SettingsViewModel) {
     // Back from another tab's list returns to Discover before leaving the app.
     BackHandler(enabled = page == null && tab != Tab.DISCOVER && !navigator.canNavigateBack()) { tab = Tab.DISCOVER }
 
-    NavigationSuiteScaffold(
-        layoutType = layout,
-        navigationSuiteItems = {
-            Tab.entries.forEach { item ->
-                item(
-                    selected = item == tab,
-                    onClick = { select(item) },
-                    icon = { Icon(item.icon, contentDescription = item.label) },
-                )
-            }
-        },
-    ) {
+    TabScaffold(layout, tab, ::select) {
         // The bar or rail keeps clear of the edge it sits on, the content of the
         // other sides, and each screen of the status bar, which a title's
         // backdrop runs under.
@@ -243,6 +243,49 @@ private fun RescoreApp(app: AppContainer, settingsModel: SettingsViewModel) {
             }
 
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
+        }
+    }
+}
+
+/**
+ * NavigationSuiteScaffold, but with a bottom bar sized to its icons: Material's
+ * is tall enough for labels, which these tabs do not show, and the scaffold
+ * offers no way to change it.
+ */
+@Composable
+private fun TabScaffold(
+    layout: NavigationSuiteType,
+    selected: Tab,
+    onSelect: (Tab) -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val bottomInsets = NavigationBarDefaults.windowInsets.only(WindowInsetsSides.Bottom)
+    val hasBar = layout == NavigationSuiteType.NavigationBar
+    val barHeight = BAR_HEIGHT + bottomInsets.asPaddingValues().calculateBottomPadding()
+    Surface(color = MaterialTheme.colorScheme.background) {
+        NavigationSuiteScaffoldLayout(
+            layoutType = layout,
+            navigationSuite = {
+                NavigationSuite(
+                    layoutType = layout,
+                    modifier = if (hasBar) Modifier.height(barHeight) else Modifier,
+                ) {
+                    Tab.entries.forEach { item ->
+                        item(
+                            selected = item == selected,
+                            onClick = { onSelect(item) },
+                            icon = { Icon(item.icon, contentDescription = item.label) },
+                        )
+                    }
+                }
+            },
+        ) {
+            val consumed = when (layout) {
+                NavigationSuiteType.NavigationBar -> bottomInsets
+                NavigationSuiteType.None -> WindowInsets()
+                else -> NavigationRailDefaults.windowInsets.only(WindowInsetsSides.Start)
+            }
+            Box(Modifier.consumeWindowInsets(consumed)) { content() }
         }
     }
 }
