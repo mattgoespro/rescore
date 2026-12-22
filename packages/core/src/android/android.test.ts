@@ -17,7 +17,7 @@ test("the Android app's generated Kotlin and ranking fixture match the core", ()
     assert.equal(
       committed,
       file.text,
-      `${file.path} is stale. Run npm run generate:android.`,
+      `${file.path} is stale. Run npm run generate-kotlin -w packages/core.`,
     );
   }
 });

@@ -21,7 +21,7 @@ android {
     // Release keeps one key forever, so a new build updates the installed app
     // (and keeps its connection) instead of needing an uninstall. It lives outside
     // the repo, apart from debug.keystore, which Android tooling may recreate.
-    // scripts/android.mjs reads the same path and names.
+    // scripts/android.ts reads the same path and names.
     signingConfigs {
         create("release") {
             storeFile = file(

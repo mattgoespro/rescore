@@ -1,6 +1,6 @@
 // Writes the Kotlin and test fixture the Android app takes from the core.
 // Run after changing wire schemas, Discover tables or the ranker:
-//   npm run generate:android
+//   npm run generate-kotlin -w packages/core
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";

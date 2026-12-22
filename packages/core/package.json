@@ -10,7 +10,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "tsx --test src/**/*.test.ts",
-    "generate:android": "tsx scripts/generate-android.ts"
+    "generate-kotlin": "tsx scripts/generate-android.ts"
   },
   "dependencies": {
     "zod": "^3.25.76"

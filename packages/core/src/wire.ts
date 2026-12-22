@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /*
  * The catalogue API's JSON, defined once. The API types its responses with
- * these, desktop reads them, and `npm run generate:android` writes the same
+ * these, desktop reads them, and `npm run generate-kotlin -w packages/core` writes the same
  * shapes as Kotlin classes for the Android app. Change a shape here and every
  * client follows; a stale Kotlin copy fails the core tests.
  */

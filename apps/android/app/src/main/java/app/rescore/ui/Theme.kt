@@ -42,6 +42,8 @@ private val Dark = darkColorScheme(
     onSecondaryContainer = Color(0xFFECECEC),
     outline = Color(0xFF737373),
     outlineVariant = Color(0xFF333333),
+    // The desktop's --imd-warn: review scores.
+    tertiary = Color(0xFFE3A63B),
     error = Color(0xFFE0716A),
     onError = Color(0xFF161616),
     errorContainer = Color(0xFF3D2322),
@@ -71,6 +73,7 @@ private val Light = lightColorScheme(
     onSecondaryContainer = Color(0xFF161616),
     outline = Color(0xFF808080),
     outlineVariant = Color(0xFFD6D6D6),
+    tertiary = Color(0xFF8F5A08),
     error = Color(0xFFB3352F),
     onError = Color.White,
     errorContainer = Color(0xFFF6DAD7),

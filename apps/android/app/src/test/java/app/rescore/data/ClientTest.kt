@@ -112,7 +112,7 @@ class ClientTest {
             signIn(OkHttpClient(), server.url("/").toString(), "secret", "Pixel")
             fail("expected a refusal")
         } catch (error: ApiException) {
-            assertEquals("This server has no password yet. Set one with npm run server:password.", error.message)
+            assertEquals("This server has no password yet. Set one with npx tsx scripts/server.ts password.", error.message)
         }
     }
 

@@ -20,7 +20,7 @@ import java.time.Instant
 
 /**
  * The shared TypeScript ranker wrote ranking-parity.json (npm run
- * generate:android); this port must give the same matches, reasons and profile.
+ * generate-kotlin); this port must give the same matches, reasons and profile.
  */
 class RankingParityTest {
     private val json = Json { ignoreUnknownKeys = true }

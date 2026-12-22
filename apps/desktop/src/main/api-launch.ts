@@ -5,9 +5,9 @@ export const NON_LOCAL_URL =
 export const PACKAGED_API_MISSING =
   "Cannot find the catalogue API runtime. Reinstall Rescore.";
 export const DEV_API_MISSING =
-  "Cannot find the catalogue API. Start it with npm run dev:api, then relaunch Rescore.";
+  "Cannot find the catalogue API. Start it with npm run dev -w apps/api, then relaunch Rescore.";
 export const DEV_RUNTIME_MISSING =
-  "Cannot start the catalogue API (Node or tsx is missing). Run npm install and npm run dev:api.";
+  "Cannot start the catalogue API (Node or tsx is missing). Run npm install and npm run dev -w apps/api.";
 
 export interface ApiLaunchContext {
   dev: boolean;

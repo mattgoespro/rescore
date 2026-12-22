@@ -34,7 +34,7 @@ export interface LinearModel {
 
 type Family = "linear" | "logistic";
 
-/** The models' tunables, which `npm run generate:android` also writes as Kotlin. */
+/** The models' tunables, which `npm run generate-kotlin -w packages/core` also writes as Kotlin. */
 export const TASTE_MODEL = {
   /** Leading cast a title is described by; the API's title pool sends as many. */
   castUsed: 6,

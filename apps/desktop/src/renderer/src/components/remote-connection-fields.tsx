@@ -67,8 +67,9 @@ export function RemoteConnectionFields({
       <p className="m-0 text-xs text-pretty text-muted">
         {isPassword ? (
           <>
-            Set it on a server with <code>npm run server:password</code>. If a
-            PC hosts the catalogue, use a device key from its Settings.
+            Set it on a server with{" "}
+            <code>npx tsx scripts/server.ts password</code>. If a PC hosts the
+            catalogue, use a device key from its Settings.
           </>
         ) : (
           "Pairing a device on the PC or server that hosts the catalogue shows its key once."

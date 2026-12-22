@@ -108,7 +108,7 @@ function trustedServiceSender(event: Electron.IpcMainInvokeEvent): boolean {
   try {
     const url = new URL(event.senderFrame.url);
     // Only `electron-vite dev` serves the renderer; a packaged app and
-    // `npm start` (electron-vite preview) load the built file.
+    // `npm start -w apps/desktop` (electron-vite preview) load the built file.
     if (!app.isPackaged && process.env.ELECTRON_RENDERER_URL)
       return url.origin === new URL(process.env.ELECTRON_RENDERER_URL).origin;
     return (

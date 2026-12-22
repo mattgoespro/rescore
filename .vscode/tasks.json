@@ -78,6 +78,7 @@
       "label": "Build Rescore for Windows",
       "type": "npm",
       "script": "build:win",
+      "path": "apps/desktop",
       "group": {
         "kind": "build",
         "isDefault": true

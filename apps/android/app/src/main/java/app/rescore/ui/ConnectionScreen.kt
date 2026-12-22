@@ -111,7 +111,7 @@ private fun ConnectionForm(
             visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-            supportingText = { Text("Set with npm run server:password") },
+            supportingText = { Text("Set with npx tsx scripts/server.ts password") },
         )
         ErrorText(state.signInError, Modifier.padding(0.dp))
         BigButton(

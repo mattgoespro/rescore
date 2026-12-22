@@ -1,6 +1,18 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { pickDevice, readyDevices } from "./android-device.mjs";
+import {
+  pickDevice,
+  readyDevices,
+  type DeviceChoice,
+} from "./android-device.ts";
+
+function errorOf(choice: DeviceChoice): string {
+  assert.ok(
+    "error" in choice,
+    `expected an error, got ${JSON.stringify(choice)}`,
+  );
+  return choice.error;
+}
 
 describe("pickDevice", () => {
   it("prefers a connected phone over an emulator", () => {
@@ -30,24 +42,24 @@ describe("pickDevice", () => {
 
   it("refuses an ANDROID_SERIAL that is not connected", () => {
     assert.match(
-      pickDevice(["emulator-5554"], "10ADAS26G1003QH").error,
+      errorOf(pickDevice(["emulator-5554"], "10ADAS26G1003QH")),
       /not connected/,
     );
   });
 
   it("refuses to choose between two phones or two emulators", () => {
     assert.match(
-      pickDevice(["phone-a", "phone-b", "emulator-5554"]).error,
+      errorOf(pickDevice(["phone-a", "phone-b", "emulator-5554"])),
       /Several devices connected \(phone-a, phone-b\)/,
     );
     assert.match(
-      pickDevice(["emulator-5554", "emulator-5556"]).error,
+      errorOf(pickDevice(["emulator-5554", "emulator-5556"])),
       /Several emulators/,
     );
   });
 
   it("says so when nothing is connected", () => {
-    assert.match(pickDevice([]).error, /No device connected/);
+    assert.match(errorOf(pickDevice([])), /No device connected/);
   });
 });
 

@@ -2,6 +2,7 @@ package app.rescore.ui
 
 import android.content.Intent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -36,6 +38,8 @@ import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,6 +48,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -55,7 +60,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -486,41 +500,102 @@ private fun ReviewCard(review: TitleReview, onOpen: (String) -> Unit) {
         java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
             .format(java.time.OffsetDateTime.parse(review.createdAt))
     }.getOrNull()
-    Surface(
-        Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+    val card = MaterialTheme.colorScheme.surfaceContainerLow
+    val edge = MaterialTheme.colorScheme.outlineVariant
+    val shape = RoundedCornerShape(8.dp)
+    // As IMDb lays a review out: the score and text in a card whose tail points down at the author.
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth()) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .background(card)
+                .border(1.dp, edge, shape)
+                .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = if (cut) 0.dp else 12.dp),
+        ) {
+            val scored = review.rating != null
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                val tint = if (scored) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant
+                Icon(Icons.Rounded.Star, contentDescription = null, modifier = Modifier.size(16.dp), tint = tint)
                 Text(
-                    review.author,
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    listOfNotNull(review.rating?.let { "${jsNumber(it)}/10" } ?: "No score", date).joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    review.rating?.let { "${jsNumber(it)}/10" } ?: "No score",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = tint,
                 )
             }
             Text(
                 review.content,
-                modifier = Modifier.padding(top = 6.dp),
+                modifier = Modifier
+                    .padding(top = 8.dp, end = 8.dp)
+                    .then(if (cut && !whole) Modifier.fadeOut() else Modifier),
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = if (whole) Int.MAX_VALUE else 6,
-                overflow = TextOverflow.Ellipsis,
+                overflow = TextOverflow.Clip,
                 onTextLayout = { if (!whole) cut = it.hasVisualOverflow },
             )
-            Row {
-                if (cut) QuietAction(if (whole) "Read less" else "Read more") { whole = !whole }
-                if (review.url.startsWith("https://")) QuietAction("On TMDb") { onOpen(review.url) }
+            if (cut) QuietAction(if (whole) "Read less" else "Read all", Modifier.offset(x = (-12).dp)) { whole = !whole }
+        }
+        // The tail, overlapping the card's bottom edge so its border opens into it.
+        Box(
+            Modifier
+                .padding(start = 18.dp)
+                .offset(y = (-1).dp)
+                .size(width = 14.dp, height = 8.dp)
+                .drawBehind {
+                    val tail = Path().apply {
+                        moveTo(0f, 0f)
+                        lineTo(size.width / 2, size.height)
+                        lineTo(size.width, 0f)
+                    }
+                    drawPath(tail, card)
+                    drawPath(tail, edge, style = Stroke(width = 1.dp.toPx()))
+                    drawLine(card, Offset(1.dp.toPx(), 0f), Offset(size.width - 1.dp.toPx(), 0f), strokeWidth = 1.dp.toPx())
+                },
+        )
+        Row(Modifier.padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(24.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    review.author.take(1).uppercase(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
             }
+            Text(
+                review.author,
+                modifier = Modifier.weight(1f, fill = false).padding(start = 8.dp),
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (date != null) Text(
+                " · $date",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+            if (review.url.startsWith("https://")) TextButton(
+                onClick = { onOpen(review.url) },
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+            ) { Text("On TMDb", style = MaterialTheme.typography.bodySmall) }
         }
     }
 }
+
+/** Fades the bottom of cut-short text out, as IMDb does before "Read all". */
+private fun Modifier.fadeOut(): Modifier = this
+    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+    .drawWithContent {
+        drawContent()
+        drawRect(Brush.verticalGradient(0.6f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
+    }
 
 /** A bar from the middle: right in the accent for what raises the match, left in grey for what lowers it. */
 @Composable

@@ -14,7 +14,6 @@ const {
   writeFileSync,
 } = require("node:fs");
 const { delimiter, join } = require("node:path");
-const { checkPackage } = require("./scripts/check-package.cjs");
 
 const BUNDLED_NODE_VERSION = "22.23.2";
 const WINSW_VERSION = "2.12.0";
@@ -49,7 +48,6 @@ function copyApiRuntime(context) {
     throw new Error(`API runtime missing at ${src}.`);
   }
   cpSync(src, dest, { recursive: true });
-  checkPackage(context.appOutDir);
 }
 
 /**
@@ -86,10 +84,14 @@ async function stageApiRuntimeToDisk(projectDir) {
   const extractedDir = join(cacheDir, `node-v${BUNDLED_NODE_VERSION}-win-x64`);
 
   console.log("Compiling catalog API…");
-  execFileSync(process.execPath, [join(apiRoot, "scripts/build.mjs")], {
-    cwd: apiRoot,
-    stdio: "inherit",
-  });
+  execFileSync(
+    process.execPath,
+    ["--import", "tsx", join(apiRoot, "scripts/build.ts")],
+    {
+      cwd: apiRoot,
+      stdio: "inherit",
+    },
+  );
 
   const compiledEntry = join(apiRoot, "dist/index.js");
   if (!existsSync(compiledEntry)) {

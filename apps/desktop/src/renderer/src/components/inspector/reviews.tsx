@@ -4,7 +4,7 @@ import { formatVotes } from "../../../../shared/types";
 import { btn, iconBtn } from "../../lib/ui";
 import { cn } from "../../lib/cn";
 import { errorMessage } from "../../lib/error-message";
-import { IconExternal } from "../icons";
+import { IconExternal, IconStar } from "../icons";
 
 /** Reviews shown before "Show more". */
 const FIRST_REVIEWS = 5;
@@ -90,7 +90,7 @@ export default function Reviews({ imdbId }: { imdbId: string }): JSX.Element {
         ) : null}
       </div>
       {shown.length ? (
-        <ul className="m-0 flex list-none flex-col gap-2 p-0">
+        <ul className="m-0 flex list-none flex-col gap-4 p-0">
           {shown.map((review) => (
             <ReviewItem key={review.url || review.createdAt} review={review} />
           ))}
@@ -119,48 +119,63 @@ function ReviewItem({ review }: { review: TitleReview }): JSX.Element {
         day: "numeric",
       })
     : null;
-  const meta = [
-    review.rating != null ? `${review.rating}/10` : "No score",
-    date,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const cut = long && !open;
   return (
-    <li className="flex flex-col gap-1 rounded-control bg-wash-6 px-3 py-2.5">
-      <div className="flex items-baseline justify-between gap-2 text-xs">
-        <span className="min-w-0 truncate font-semibold text-ink">
-          {review.author}
-        </span>
-        <span className="shrink-0 text-muted tabular">{meta}</span>
-      </div>
-      <p
-        className={cn(
-          "m-0 text-xs leading-copy whitespace-pre-line text-muted",
-          !open && "line-clamp-5",
-        )}
-      >
-        {review.content}
-      </p>
-      <div className="flex items-center gap-3 text-xs">
+    <li className="flex flex-col gap-2.5">
+      {/* The review, with a tail pointing down at its author, as IMDb lays it out. */}
+      <div className="relative rounded-control border border-line bg-raised px-3 pt-2.5 pb-2 after:absolute after:-bottom-1.25 after:left-3.5 after:size-2.5 after:rotate-45 after:border-r after:border-b after:border-line after:bg-raised">
+        <div
+          className={cn(
+            "mb-1.5 flex items-center gap-1 text-xs tabular",
+            review.rating != null ? "text-warn" : "text-muted",
+          )}
+        >
+          <IconStar className="size-3.5" />
+          {review.rating != null ? `${review.rating}/10` : "No score"}
+        </div>
+        <p
+          className={cn(
+            "m-0 text-xs leading-copy whitespace-pre-line text-ink",
+            cut &&
+              "line-clamp-6 mask-[linear-gradient(to_bottom,black_65%,transparent)]",
+          )}
+        >
+          {review.content}
+        </p>
         {long ? (
           <button
             type="button"
-            className="cursor-pointer border-0 bg-transparent p-0 font-semibold text-muted hover:text-ink"
+            className="mt-1 cursor-pointer border-0 bg-transparent p-0 text-xs font-semibold text-muted hover:text-ink"
             aria-expanded={open}
             onClick={() => setOpen((value) => !value)}
           >
             {open ? "Show less" : "Read all"}
           </button>
         ) : null}
+      </div>
+      <div className="flex min-w-0 items-center gap-1.5 pl-1 text-xs text-muted">
+        <span
+          className="grid size-5 shrink-0 place-items-center rounded-full bg-selected text-[11px] font-semibold text-accent-text"
+          aria-hidden="true"
+        >
+          {review.author.charAt(0).toUpperCase()}
+        </span>
+        <span className="min-w-0 truncate font-semibold text-accent-text">
+          {review.author}
+        </span>
+        {date ? <span className="shrink-0">· {date}</span> : null}
         {review.url.startsWith("https://") ? (
-          <a
-            className="font-semibold text-muted no-underline hover:text-ink"
-            href={review.url}
-            target="_blank"
-            rel="noreferrer"
-          >
-            On TMDb
-          </a>
+          <>
+            <span aria-hidden="true">·</span>
+            <a
+              className="shrink-0 text-accent-text no-underline hover:underline"
+              href={review.url}
+              target="_blank"
+              rel="noreferrer"
+            >
+              On TMDb
+            </a>
+          </>
         ) : null}
       </div>
     </li>

@@ -1,10 +1,10 @@
 # Code conventions
 
-Six review passes over `main` kept finding the same kinds of defect. This page lists each kind, with the rule and the existing helper or pattern to reuse. `npm run check` enforces what a tool can catch. The rest is for whoever writes or reviews a change.
+Six review passes over `main` kept finding the same kinds of defect. This page lists each kind, with the rule and the existing helper or pattern to reuse. Lint, typecheck and the tests enforce what a tool can catch. The rest is for whoever writes or reviews a change.
 
-## Enforced by `npm run check`
+## Enforced by lint, typecheck and tests
 
-`check` runs lint with zero warnings, the Prettier check, both typechecks and both test suites.
+`npm run lint` allows zero warnings; `npm run typecheck` and `npm test` cover every workspace.
 
 | Guard                                             | Where                                        | Stops                                                                 |
 | ------------------------------------------------- | -------------------------------------------- | --------------------------------------------------------------------- |

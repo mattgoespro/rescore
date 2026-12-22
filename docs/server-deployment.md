@@ -18,7 +18,7 @@ phone / desktop ─HTTPS 443─▶ Caddy ─▶ 127.0.0.1:3848  paired-device li
 - **Device keys** gate every request that comes through Caddy, except the password sign-in that issues them. `/v1/devices` answers on loopback only, so devices connect with the password or a key from `sudo rescore-clients` over SSH.
 - **ufw** allows 22, 80 and 443. SSH accepts keys only, and security updates install themselves.
 
-The server files are in `deploy/server/`; `scripts/deploy-server.mjs` copies and runs them using Windows' own OpenSSH.
+The server files are in `deploy/server/`; `scripts/deploy-server.ts` copies and runs them using Windows' own OpenSSH.
 
 ## First setup
 
@@ -31,7 +31,7 @@ The server files are in `deploy/server/`; `scripts/deploy-server.mjs` copies and
 2. **Set up the server:**
 
    ```powershell
-   npm run deploy:server -- setup <user>@<address>
+   npx tsx scripts/deploy-server.ts setup <user>@<address>
    ```
 
    The region defaults to this PC's catalogue service (`C:\ProgramData\Rescore\config.json`). Override it with `--region ZA`; use `--host <name>` for a domain you own whose DNS points at the server. Setup can be repeated safely, and refuses to run if your account has no SSH key, because it turns password login off. Root login is turned off unless root is the account you use.
@@ -39,7 +39,7 @@ The server files are in `deploy/server/`; `scripts/deploy-server.mjs` copies and
 3. **Release the API:**
 
    ```powershell
-   npm run deploy:server -- release <user>@<address>
+   npx tsx scripts/deploy-server.ts release <user>@<address>
    ```
 
    It builds the API, copies it over, installs its packages on the server, and switches `/opt/rescore/current` to it. If `/health` does not answer within a minute, it switches back. The last three releases are kept. A release contains the TMDb keys from `apps/api/src/tmdb-keys.local.ts`, so never copy it anywhere else.
@@ -61,7 +61,7 @@ The server files are in `deploy/server/`; `scripts/deploy-server.mjs` copies and
 Set one password on the server:
 
 ```powershell
-npm run server:password
+npx tsx scripts/server.ts password
 ```
 
 Then, on each new install, enter the server's address (`<host>`, without `https://`) and that password: both apps ask on the Catalogue configuration page when first opened, and later in Settings (Catalogue connection on the desktop, Connection on the phone). The app trades the password for a key of its own (`POST /v1/sign-in`) and keeps only the key.
@@ -88,7 +88,7 @@ The first device, or the password, opens the API's paired-device listener within
 
 ## Checking on it
 
-The `server:*` scripts reach the server through the SSH config Host `rescore`, or a target you name after `--`. Add the Host once to `%USERPROFILE%\.ssh\config`:
+The server scripts reach the server through the SSH config Host `rescore`, or a target named after the subcommand. Add the Host once to `%USERPROFILE%\.ssh\config`:
 
 ```
 Host rescore
@@ -96,39 +96,11 @@ Host rescore
   User alwyzon
 ```
 
-| Command                   | What it shows                                                                                                                                                                                                                                                                                                                                                    |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run server:status`   | Service and Caddy state, the health watchdog and its last restart, the release, memory (and the API's peak), data disk, where cataloguing stands, the public address refusing a request without a key, the certificate's expiry, and the API's warnings (stale backup, disk over 85%, unexpected restarts in the last day). Exits 1 if anything needs attention. |
-| `npm run server:progress` | The catalogue build and TMDb hydration, one line each time they move, until both finish. Ctrl+C stops it.                                                                                                                                                                                                                                                        |
-| `npm run server:logs`     | The API's log, followed.                                                                                                                                                                                                                                                                                                                                         |
-| `npm run server:password` | Asks for the password new devices sign in with, and sets it on the server.                                                                                                                                                                                                                                                                                       |
-| `npm run server:drill`    | Injects one fault and times the recovery (see Drills).                                                                                                                                                                                                                                                                                                           |
-
-`deploy:server` defaults to the same Host. `setup` then needs `--host`, because it cannot read the address from an alias.
-
-## Drills
-
-`npm run server:drill -- <scenario> [ssh target]` injects one fault, times how long the server takes to answer again on loopback and at the public address, and passes or fails against a limit. `npm run server:drill -- list` lists the scenarios. Before it starts, it checks that the server is answering and runs a backup unless one is under an hour old. It undoes its own fault on the way out, Ctrl+C included, and appends the result to `/var/lib/rescore/drills.log`.
-
-| Scenario         | What it does to the server                                             | Risk                                                   |
-| ---------------- | ---------------------------------------------------------------------- | ------------------------------------------------------ |
-| `crash`          | Kills the API                                                          | Seconds offline                                        |
-| `hang`           | Freezes the API until the watchdog restarts it, or 4 minutes pass      | Up to 4 minutes offline                                |
-| `clean-exit`     | Stops the API with SIGTERM, so it exits cleanly                        | Seconds offline                                        |
-| `oom`            | Lowers the API's memory limit until the kernel kills it, then lifts it | Seconds offline                                        |
-| `proxy`          | Kills Caddy                                                            | Seconds offline                                        |
-| `reboot`         | Reboots the server                                                     | A few minutes offline                                  |
-| `bad-release`    | Releases a copy of the current release that throws at start            | About 2 minutes offline while `release.sh` rolls back  |
-| `partition`      | Blocks HTTPS for 5 minutes; SSH stays open                             | 5 minutes offline; asks you to check the devices after |
-| `crash-on-write` | Kills the API while you rate titles on the desktop                     | Seconds offline; asks you to check every saved rating  |
-| `disk-full`      | Fills the data disk to 98% for a minute                                | Staging only                                           |
-| `restore`        | Restores the server from the newest backup                             | Staging only; needs `restore.sh`                       |
-
-Staging is the SSH Host `rescore-staging`; the script refuses `disk-full` and `restore` against any other. Run `crash`, `hang`, `clean-exit`, `proxy` and `bad-release` after changing the server files and monthly, and `restore` quarterly.
+Agents run the checks, releases and device commands through the `rescore-server` skill (`.claude/skills/rescore-server/SKILL.md`), which lists them. `deploy-server.ts setup` cannot read the address from a Host alias, so give it `--host`.
 
 ## Upkeep
 
-- **Releases:** run `npm run deploy:server -- release <user>@<address>` after changing the API.
+- **Releases:** release after changing the API (the `rescore-server` skill).
 - **Status:** `ssh <user>@<address> "systemctl status rescore caddy; sudo journalctl -u rescore -n 50"`.
 - **Backups:**
   - A daily timer writes the library, sync history, preferences, device keys and the hashed password to `/var/lib/rescore/backups`, and keeps 14 days.

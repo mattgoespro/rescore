@@ -1,1 +1,1 @@
-npm run build:win
+npm run build:win -w apps/desktop

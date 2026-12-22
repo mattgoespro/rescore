@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Prepares an Ubuntu 24.04 server for the Rescore catalogue API. Run as root
 # or with sudo, from the folder holding the other files in deploy/server;
-# repeat runs are safe. `npm run deploy:server -- setup` copies the files and runs it.
+# repeat runs are safe. `scripts/deploy-server.ts setup` copies the files and runs it.
 #
 #   bash setup.sh <public host> <region>
 #   bash setup.sh 203-0-113-7.sslip.io ZA
@@ -116,4 +116,4 @@ caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 systemctl enable caddy >/dev/null
 systemctl reload-or-restart caddy
 
-echo "Ready. Release the API with: npm run deploy:server -- release <ssh target>"
+echo "Ready. Release the API with: npx tsx scripts/deploy-server.ts release <ssh target>"

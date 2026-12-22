@@ -106,7 +106,7 @@ suspend fun signIn(http: OkHttpClient, url: String, password: String, name: Stri
             val message = runCatching { json.parseToJsonElement(text).jsonObject["error"]?.jsonPrimitive?.contentOrNull }.getOrNull()
             // The server's own words also offer device pairing, which this app does not have.
             if (status == 404 && message != null)
-                throw ApiException("This server has no password yet. Set one with npm run server:password.", status)
+                throw ApiException("This server has no password yet. Set one with npx tsx scripts/server.ts password.", status)
             throw ApiException(message ?: "Cannot sign in at $url ($status).", status)
         }
         val key = runCatching { json.decodeFromString<SignInResponse>(text).key }.getOrNull()

@@ -2,9 +2,9 @@
   "name": "@rescore/android",
   "version": "1.0.0",
   "private": true,
-  "description": "Rescore for Android, built with Gradle; scripts/android.mjs runs it from npm",
+  "description": "Rescore for Android, built with Gradle; scripts/android.ts runs it from npm",
   "scripts": {
-    "test": "node ../../scripts/android.mjs gradle :app:testDebugUnitTest",
-    "lint": "node ../../scripts/android.mjs gradle :app:lintDebug"
+    "test": "tsx ../../scripts/android.ts gradle :app:testDebugUnitTest",
+    "lint": "tsx ../../scripts/android.ts gradle :app:lintDebug"
   }
 }

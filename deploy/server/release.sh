@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs one API release and switches to it, or switches back if it does not
-# start. Run as root by `npm run deploy:server -- release`.
+# start. Run as root by `scripts/deploy-server.ts release`.
 #
 #   /opt/rescore/release.sh <release.tgz>
 set -euo pipefail

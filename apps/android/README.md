@@ -26,7 +26,7 @@ and catalogue rebuild and service controls, which stay on the PC that hosts the 
 
 The app opens on **Catalogue configuration** and shows nothing else until it is
 connected. Enter the server's address and its password (set with
-`npm run server:password`; see
+the `rescore-server` skill; see
 [`docs/server-deployment.md`](../../docs/server-deployment.md)). The phone
 trades the password for a key of its own and keeps only the key. Typing a
 device key by hand is not supported. Change the server later in **Settings →
@@ -83,15 +83,15 @@ its own key, `%USERPROFILE%\.android\rescore-release.keystore` (or the path in
 `RESCORE_RELEASE_KEYSTORE`), kept apart from `debug.keystore`, which Android
 tooling may recreate. Its alias and passwords are the debug key's
 (`androiddebugkey`, `android`); `build.gradle.kts` and
-`scripts/android-signing.mjs` both name them.
+`scripts/android-signing.ts` both name them.
 
 **Back the keystore up.** If it is lost, the next release install needs an
 uninstall and a new sign-in. Before Gradle runs, `android:release` checks the
 key that signed the Rescore on the device and stops if it is not the release
 key. It never uninstalls the app.
 
-`npm run test:android` runs the unit tests. The scripts run Gradle through
-`scripts/android.mjs`; Gradle directly (`.\gradlew.bat :app:assembleDebug` in
+`npm test -w apps/android` runs the unit tests. The scripts run Gradle through
+`scripts/android.ts`; Gradle directly (`.\gradlew.bat :app:assembleDebug` in
 this folder) works too.
 
 An emulator reaches the PC's loopback at `10.0.2.2`, so
@@ -101,7 +101,7 @@ the firewall.
 ## Shared with desktop
 
 Nothing here is a hand copy of the shared core (`packages/core`).
-`npm run generate:android` writes:
+`npm run generate-kotlin -w packages/core` writes:
 
 - `generated/Wire.kt`: the API's JSON as kotlinx.serialization classes, from
   `packages/core/src/wire.ts`.

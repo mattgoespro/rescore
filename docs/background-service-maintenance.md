@@ -34,6 +34,7 @@ Use the complete installed app folder or `win-unpacked` folder, including `resou
    ```
 
    Run only the operation you need and check `$LASTEXITCODE` for zero. `Enable` remains a compatible alias for `EnsureRunning`. Launching Rescore after removal registers the required service again.
+
 4. Verify `Get-Service -Name RescoreCatalogue`: a fresh Register produces `Stopped`; EnsureRunning produces `Running` after its authenticated health check.
 
 Moving an unpacked build or switching between installed and unpacked copies is handled automatically by registration/startup. The new app location adopts the shared catalogue through a staged upgrade. The old location cannot remove the adopted service. Normal updates also run automatically; the following command is only for an administrator deliberately updating without launching Rescore:
@@ -72,19 +73,6 @@ Explicit deletion removes shared `data-<ID>` directories, the original desktop c
 
 If another account reinstalls, or the original desktop profile is gone, registration reuses the retained shared catalogue instead of seeding an empty one.
 
-## Native lifecycle verification
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File apps/desktop/resources/service/test-native-launch.ps1
-Get-Content apps/desktop/build/service/windows-lifecycle-report.json
-```
-
-The launcher requests administrator approval for a Windows GUI executable and starts PowerShell without a console. The test loads production management functions and creates a uniquely named disposable Windows service and protected folder under Program Files. It uses packaged WinSW and Node, real service identities/ACLs, and the production SQLite transfer scripts. A local authenticated HTTP fixture replaces catalogue ingestion. It verifies fresh/identical setup, missing runtime/SCM recovery, first activation, repair, active upgrade, preserve/uninstall/reinstall, and explicit deletion. Its service and temporary protected folders are removed afterward; the actual Rescore service, catalogue, and Windows profile are untouched. A complete report establishes native service behavior, not interactive installer page clicks or reboot/sign-in behavior.
-
-Every Windows package is checked for Rescore identity, renderer/preload entries and assets, required service payload, and an x64 GUI maintenance helper before packaging proceeds. Run that check independently with `node apps/desktop/scripts/check-package.cjs`.
-
-Installer process checks target the exact installed desktop executable. The sibling `Rescore Catalogue` runtime must not match a desktop-folder text prefix. `test-installer-processes.ps1`, included in `test:service`, runs disposable native processes to verify desktop detection/termination while preserving the sibling service process.
-
 Rescore reads `%ProgramData%\Rescore\logs\RescoreService.out.log` itself: selecting the catalogue status opens the service log. While the log is open, the main process reads the file from the last byte it saw about once a second, reads the same way from `RescoreService.err.log`, and after a rollover adds what was unread in the rolled file and the new file's lines to the view, with a warning row if lines were skipped. It starts from the last 512 KB when it opens or falls further behind than that, keeping at most 200 stderr rows from such a read. A stderr file it cannot read is reported without stopping the rest of the log. Setup removes the `Rescore Logs.exe` viewer and Start Menu shortcut that earlier versions installed.
 
 Service stop requests cancel producers and downloads, flush queued work, and close SQLite. WinSW allows 30 seconds before forced termination. Crash recovery requests restarts after 10, 30, and 60 seconds, then stops restarting. Transient upkeep failures retry from 30 seconds up to 15 minutes; existing provider retry delays are retained. Missing/rejected credentials and permanent storage failures require intervention. Logs rotate at 10 MB with five retained files.
@@ -99,17 +87,7 @@ npx tsx --test apps/api/src/services/service-runtime.test.ts apps/api/src/servic
 
 The runtime fixture uses local IMDb/TMDb substitutes. It checks a standalone build, authentication, durable hydration reuse, clean shutdown, and cancellation during a stalled download. Ownership tests include forced process termination. Transfer tests preserve WAL contents, library values, cache, and the source copy. These tests do not register a Windows service.
 
-Read-only Windows helper checks, including the packaged WinSW executable:
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File apps/desktop/resources/service/test-helper.ps1 -Wrapper apps/desktop/build/service/WinSW-x64.exe
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File apps/desktop/resources/service/test-lifecycle.ps1
-npm run test:service --workspace=rescore
-```
-
-The aggregate service check compiles the production maintenance broker with an alternate test entry point that skips privilege detection, and uses a stub management script. It runs all lifecycle actions through the GUI broker and 32/64-bit PowerShell callers in a directory containing spaces and an apostrophe. Native `GetConsoleWindow` probes verify that the GUI helper, PowerShell worker, and a console executable invoked by the worker have no console attached. It also verifies missing-result failures and upgrade ordering. Lifecycle tests use temporary files and mocked SCM operations to verify activation, upgrades, interrupted/failed registration, preservation/deletion, missing profiles, and unrelated-installation protection. The NSIS file fixture compiles with the cached installer compiler and executes temporary uninstallers to check that updates retain `Catalogue` and stop on locked files without hanging. These checks do not change real services or user catalogues and do not exercise interactive UAC. Build once first if the NSIS compiler cache is absent.
-
-Build the installer with `npm run build:win`. Exercise the bundled API runtime using:
+Build the installer with `npm run build:win -w apps/desktop`. Exercise the bundled API runtime using:
 
 ```powershell
 $env:RESCORE_TEST_RUNTIME = (Resolve-Path dist/win-unpacked/resources/api).Path

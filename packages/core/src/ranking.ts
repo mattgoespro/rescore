@@ -51,7 +51,7 @@ interface Stat {
 
 /**
  * The ranker's tunables. The Android ranker reads the same values from the
- * Kotlin that `npm run generate:android` writes from this object.
+ * Kotlin that `npm run generate-kotlin -w packages/core` writes from this object.
  */
 export const RANKING = {
   /** Ratings needed before titles rank by taste. */

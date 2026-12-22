@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   apksignerDigests,
-  compareSigners,
   keytoolDigest,
   releaseKeystorePath,
-} from "./android-signing.mjs";
+  signerMismatch,
+} from "./android-signing.ts";
 
 const KEY = "112fd854846f96c3819295015ca6add5ae0dfee1ee3461ab05004c62ff6dac02";
 const OTHER = "aa".repeat(32);
@@ -42,20 +42,30 @@ describe("apksignerDigests", () => {
   });
 });
 
-describe("compareSigners", () => {
+describe("signerMismatch", () => {
   it("passes when the device's app has the release key", () => {
-    assert.deepEqual(compareSigners([KEY], KEY, "k"), {});
+    assert.equal(
+      signerMismatch({ installed: [KEY], releaseDigest: KEY, keystore: "k" }),
+      null,
+    );
   });
 
   it("passes when the app is not installed", () => {
-    assert.deepEqual(compareSigners([], KEY, "k"), {});
+    assert.equal(
+      signerMismatch({ installed: [], releaseDigest: KEY, keystore: "k" }),
+      null,
+    );
   });
 
   it("stops on another key, naming both", () => {
-    const { error } = compareSigners([OTHER], KEY, "C:/k.keystore");
-    assert.match(error, new RegExp(OTHER));
-    assert.match(error, new RegExp(KEY));
-    assert.match(error, /C:\/k\.keystore/);
+    const error = signerMismatch({
+      installed: [OTHER],
+      releaseDigest: KEY,
+      keystore: "C:/k.keystore",
+    });
+    assert.match(error ?? "", new RegExp(OTHER));
+    assert.match(error ?? "", new RegExp(KEY));
+    assert.match(error ?? "", /C:\/k\.keystore/);
   });
 });
 

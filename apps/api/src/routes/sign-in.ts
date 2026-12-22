@@ -59,7 +59,7 @@ export function signInRouter({
     if (!password.isSet()) {
       res.status(404).json({
         error:
-          "This catalogue has no password yet. On a server, set one with npm run server:password; on a PC, pair this device in Rescore Settings.",
+          "This catalogue has no password yet. On a server, set one with npx tsx scripts/server.ts password; on a PC, pair this device in Rescore Settings.",
       });
       return;
     }

@@ -9,7 +9,7 @@ import kotlin.math.min
 
 /*
  * Port of packages/core/src/ranking.ts, with its tunables generated into
- * RankingConstants. npm run generate:android writes ranking-parity.json from
+ * RankingConstants. npm run generate-kotlin -w packages/core writes ranking-parity.json from
  * the TypeScript ranker, and RankingParityTest checks this port against it.
  * StrictMath gives the fdlibm results JavaScript engines use.
  */

@@ -6,15 +6,10 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts",
-    "build": "node scripts/build.mjs",
+    "build": "tsx scripts/build.ts",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test src/**/*.test.ts",
-    "migrate": "tsx scripts/migrate.ts",
-    "build:catalog": "tsx scripts/build-catalog.ts",
-    "enrich:posters": "tsx scripts/enrich-posters.ts",
-    "clients": "tsx src/cli/clients.ts",
-    "smoke:tmdb": "tsx scripts/tmdb-throughput-smoke.ts",
-    "test:scripts": "node scripts/verify-scripts.mjs"
+    "clients": "tsx src/cli/clients.ts"
   },
   "dependencies": {
     "better-sqlite3": "^12.11.1",
