@@ -3,6 +3,7 @@ package app.rescore.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -89,8 +90,15 @@ fun DiscoverScreen(
     // A new search starts at the top. Otherwise the list stays on a title both
     // searches share, with the new search's better matches above it out of sight.
     val searchesSeen = remember { state.searches }
-    LaunchedEffect(state.searches) {
-        if (state.searches == searchesSeen) return@LaunchedEffect
+    val rescoredSeen = remember { state.rescored }
+    var scrolled by remember { mutableStateOf(false) }
+    val dragged by (if (grid) gridState.interactionSource else list.interactionSource).collectIsDraggedAsState()
+    LaunchedEffect(dragged) { if (dragged) scrolled = true }
+    LaunchedEffect(state.searches) { scrolled = false }
+    LaunchedEffect(state.searches, state.rescored) {
+        if (state.searches == searchesSeen && state.rescored == rescoredSeen) return@LaunchedEffect
+        // Matches that came late reorder the page; someone already reading it keeps their place.
+        if (scrolled) return@LaunchedEffect
         // Only the view on screen: the other has no layout, and scrolling it waits for one.
         if (grid) gridState.scrollToItem(0) else list.scrollToItem(0)
     }

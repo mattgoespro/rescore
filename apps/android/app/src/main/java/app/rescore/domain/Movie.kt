@@ -193,6 +193,20 @@ fun sortRanked(movies: List<RankedMovie>, sortBy: String): List<RankedMovie> {
     return movies.sortedWith(comparator)
 }
 
+/**
+ * This list with [scored] in the places its titles hold now, in [scored]'s
+ * order. Posters and synopses filled in meanwhile stay.
+ */
+fun List<RankedMovie>.withScores(scored: List<RankedMovie>): List<RankedMovie> {
+    val shown = associateBy { it.movie.imdbId }
+    val next = scored.filter { it.movie.imdbId in shown }.iterator()
+    val places = scored.mapTo(HashSet()) { it.movie.imdbId }
+    return map { ranked ->
+        if (ranked.movie.imdbId !in places) ranked
+        else next.next().let { it.copy(movie = shown.getValue(it.movie.imdbId).movie) }
+    }
+}
+
 fun formatRuntime(minutes: Int?): String? {
     if (minutes == null || minutes <= 0) return null
     val hours = minutes / 60

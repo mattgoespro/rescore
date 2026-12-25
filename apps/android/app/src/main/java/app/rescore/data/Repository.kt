@@ -29,6 +29,7 @@ import app.rescore.domain.unseenSample
 import app.rescore.generated.CatalogHealth
 import app.rescore.generated.LibraryEntryDto
 import app.rescore.generated.MediaFill
+import app.rescore.generated.TitlePool
 import app.rescore.generated.TitleReviews
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -39,6 +40,7 @@ import app.rescore.sync.SyncEngine
 import app.rescore.sync.view
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -62,6 +64,8 @@ private const val FOR_YOU_COUNT = 40
 /** The catalogue rebuilds its pool this often, as ratings move a little a day. */
 private const val POOL_FRESH_MS = 6 * 60 * 60_000L
 
+private fun millisSince(started: Long): Long = (System.nanoTime() - started) / 1_000_000
+
 private val exportFormat = Json { prettyPrint = true }
 
 data class DiscoverPage(val results: List<RankedMovie>, val nextCursor: String?, val canLoadMore: Boolean)
@@ -72,6 +76,8 @@ data class ForYouResult(
     val chosen: List<String>,
     val passed: List<String>,
     val movies: List<RankedMovie>,
+    /** The pool it was ranked from; see [Repository.refreshPool]. */
+    val poolRevision: Int,
 )
 
 data class ImportProgress(
@@ -95,21 +101,26 @@ class Repository(
     val shared: SharedData,
     private val sync: SyncEngine,
     private val currentConnection: suspend () -> Connection,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
+    private val note: (String) -> Unit = {},
 ) {
-    /** A taste, with the library and the number of pool titles it came from. */
-    private class Learned(val source: Map<String, LibraryEntry>, val poolSize: Int, val taste: Taste)
+    /** A taste, with the library and the pool titles it came from. */
+    private class Learned(val source: Map<String, LibraryEntry>, val movies: List<MovieSummary>, val taste: Taste)
 
-    private class Pool(val movies: List<MovieSummary>, val readAt: Long)
+    /** [revision] counts the pools held, so a list can tell it was ranked from an older one. */
+    private class Pool(val movies: List<MovieSummary>, val readAt: Long, val revision: Int)
 
     private val lock = Mutex()
     private var client: ApiClient? = null
     private var genres: List<Genre>? = null
     private var learned: Learned? = null
     private var pool: Pool? = null
+    private var pools = 0
 
     /** One screen learns at a time; the others wait and use what it learned. */
     private val learning = Mutex()
+    private val reading = Mutex()
+    private val refreshing = Mutex()
     private val _connection = MutableStateFlow(Connection("", ""))
 
     /** The catalogue calls go to; screens reload when it changes. */
@@ -156,57 +167,88 @@ class Repository(
     }
 
     /**
-     * Every title For You may recommend. Any copy on this phone will do unless
-     * [fresh], which asks the catalogue and falls back to the copy while it is
-     * out of reach.
+     * Every title For You may recommend: the copy in memory or on this phone,
+     * however old, else the catalogue's. [refreshPool] brings it up to date.
      */
-    private suspend fun pool(fresh: Boolean): List<MovieSummary> {
-        val held = lock.withLock { pool }
-        if (held != null && (!fresh || System.currentTimeMillis() - held.readAt < POOL_FRESH_MS)) return held.movies
+    private suspend fun pool(): Pool = reading.withLock {
+        lock.withLock { pool }?.let { return@withLock it }
         val api = api()
-        var asked = fresh
+        val started = System.nanoTime()
+        var asked = false
         val read = try {
-            api.titlePool(stored = !fresh)
-        } catch (error: ApiException) {
-            if (fresh && error.status != 0) throw error
-            asked = !fresh
-            try {
-                api.titlePool(stored = fresh)
-            } catch (_: ApiException) {
-                throw error
-            }
+            api.titlePool(stored = true)
+        } catch (_: ApiException) {
+            asked = true
+            api.titlePool(stored = false)
         }
+        hold(api, read, asked, started)
+    }
+
+    private suspend fun hold(api: ApiClient, read: TitlePool, asked: Boolean, started: Long): Pool {
         val movies = withContext(Dispatchers.Default) { poolMovies(read) }
-        lock.withLock { if (client === api) pool = Pool(movies, if (asked) System.currentTimeMillis() else 0) }
-        return movies
+        val next = lock.withLock {
+            Pool(movies, if (asked) System.currentTimeMillis() else 0, ++pools).also { if (client === api) pool = it }
+        }
+        note("pool ${if (asked) "from the catalogue" else "from this phone"}, ${movies.size} titles, ${millisSince(started)}ms")
+        return next
+    }
+
+    /**
+     * Asks the catalogue for a newer pool, unless it was asked lately. Returns
+     * the revision held now: a list ranked from another one is out of date.
+     */
+    suspend fun refreshPool(): Int = refreshing.withLock {
+        val held = pool()
+        if (System.currentTimeMillis() - held.readAt < POOL_FRESH_MS) return@withLock held.revision
+        val api = api()
+        val started = System.nanoTime()
+        val read = try {
+            api.changedTitlePool()
+        } catch (error: ApiException) {
+            // Out of reach: the copy on this phone has to do.
+            if (error.status == 0) return@withLock held.revision
+            throw error
+        }
+        if (read == null) {
+            lock.withLock { if (pool === held) pool = Pool(held.movies, System.currentTimeMillis(), held.revision) }
+            return@withLock held.revision
+        }
+        hold(api, read, asked = true, started).revision
     }
 
     /**
      * The taste learned from the library as it is now. Without the pool, as on
      * a phone that never reached the catalogue, the library alone has to do.
+     * Learning goes on when the caller is cancelled, so changing a filter
+     * does not start it over.
      */
-    private suspend fun taste(): Taste = learning.withLock {
+    private suspend fun taste(): Taste = scope.async { learning.withLock { learn() } }.await()
+
+    private suspend fun learn(): Taste {
         val library = library.value
         // Learned without the pool, taste is learned again once there is one.
-        val (held, poolSize) = lock.withLock { learned to pool?.movies?.size }
-        if (held != null && held.source === library && (poolSize == null || held.poolSize == poolSize))
-            return@withLock held.taste
+        val (held, known) = lock.withLock { learned to pool?.movies }
+        if (held != null && held.source === library && (known == null || held.movies === known)) return held.taste
         val movies = try {
-            pool(fresh = false)
+            pool().movies
         } catch (_: ApiException) {
             emptyList()
         }
-        val genres = try {
+        // The names seen last time will do; asking again could wait on a slow connection.
+        val names = sync.state.value.genres
+        val genres = if (names.isNotEmpty()) names.map { Genre(genreId(it), it) } else try {
             genres()
         } catch (_: ApiException) {
             emptyList()
         }
+        val started = System.nanoTime()
         // Enough arithmetic to freeze the screen if it ran on the main thread.
         val taste = withContext(Dispatchers.Default) {
             buildTaste(library.values.toList(), genres, unseenSample(movies, library::containsKey), System.currentTimeMillis())
         }
-        lock.withLock { learned = Learned(library, movies.size, taste) }
-        taste
+        lock.withLock { learned = Learned(library, movies, taste) }
+        note("taste from ${library.size} library titles, ${millisSince(started)}ms")
+        return taste
     }
 
     /** Brings the library up to date with the catalogue; the local copy stands if it is out of reach. */
@@ -215,30 +257,29 @@ class Repository(
         return library.value.values.toList()
     }
 
-    suspend fun discover(filters: DiscoverFilters, cursor: String?, mode: RankingMode): DiscoverPage {
-        val api = api()
-        val response = api.titles(discoverQueryParams(filters, shared, cursor))
+    /** A page of titles without matches, which [score] adds. */
+    suspend fun discover(filters: DiscoverFilters, cursor: String?): DiscoverPage {
+        val response = api().titles(discoverQueryParams(filters, shared, cursor))
         val fetched = response.data.map { RankedMovie(movieFromTitle(it)) }
         val nextCursor = response.pagination.nextCursor
-        val scored = score(fetched, mode)
-        val results = if (filters.sortBy == "match") sortRanked(scored, "match") else scored
-        return DiscoverPage(results, nextCursor, discoverHasAnotherPage(fetched.size, nextCursor))
+        return DiscoverPage(fetched, nextCursor, discoverHasAnotherPage(fetched.size, nextCursor))
     }
 
     /** The titles a search by name finds in the whole catalogue, past every filter. */
-    suspend fun searchTitles(query: String, mode: RankingMode): List<RankedMovie> =
-        score(api().titles(titleSearchParams(query)).data.map { RankedMovie(movieFromTitle(it)) }, mode)
+    suspend fun searchTitles(query: String): List<RankedMovie> =
+        api().titles(titleSearchParams(query)).data.map { RankedMovie(movieFromTitle(it)) }
 
     /** Each title with its match and reasons, once there are enough ratings to predict from. */
-    private suspend fun score(titles: List<RankedMovie>, mode: RankingMode): List<RankedMovie> {
+    suspend fun score(titles: List<RankedMovie>, mode: RankingMode): List<RankedMovie> {
         val taste = taste()
         if (!tasteReady(taste.profile.ratedCount)) return titles
         return withContext(Dispatchers.Default) { titles.map { scoreTitle(it.movie, taste, mode) } }
     }
 
+    /** For You from the pool this phone has; only a phone without one waits for the catalogue. */
     suspend fun forYou(mode: RankingMode): ForYouResult {
-        val titles = try {
-            pool(fresh = true)
+        val pool = try {
+            pool()
         } catch (error: ApiException) {
             if (error.status != 404) throw error
             throw ApiException(
@@ -251,10 +292,10 @@ class Repository(
             val (chosen, passed) = genreLeanings(taste)
             val library = library.value
             // Watchlist titles stay: they are unwatched and worth a reminder.
-            val open = titles.filter { movie -> library[movie.imdbId].let { it == null || it.status == WatchStatus.WATCHLIST } }
+            val open = pool.movies.filter { movie -> library[movie.imdbId].let { it == null || it.status == WatchStatus.WATCHLIST } }
             val movies = if (tasteReady(taste.profile.ratedCount)) rankTitles(open, taste, mode, FOR_YOU_COUNT)
             else open.take(FOR_YOU_COUNT).map { RankedMovie(it) }
-            ForYouResult(publicProfile(taste.profile), chosen, passed, movies)
+            ForYouResult(publicProfile(taste.profile), chosen, passed, movies, pool.revision)
         }
     }
 

@@ -10,6 +10,7 @@ import { v1Router } from "./routes/v1.js";
 import { devicesRouter } from "./routes/devices.js";
 import { signInRouter, type SignInOptions } from "./routes/sign-in.js";
 import { syncRouter } from "./routes/sync.js";
+import { PackedTitlePool } from "./services/packed-title-pool.js";
 import { runtimeAuth } from "./services/runtime-auth.js";
 import { syncDataset } from "./services/dataset.js";
 import type { CatalogDatabase } from "./services/catalog-db.js";
@@ -29,6 +30,8 @@ export interface AppOptions {
   stop?: () => void;
   /** Device pairing; only the local listener exposes it. */
   devices?: { keys: ClientKeys; remote: RemoteAccess };
+  /** The For You pool, shared so both listeners serve one copy. */
+  pool?: PackedTitlePool;
 }
 
 export function createApp(
@@ -83,7 +86,10 @@ export function createApp(
       devicesRouter(options.devices.keys, options.devices.remote),
     );
   app.use("/v1", syncRouter(catalog));
-  app.use("/v1", v1Router(catalog, store));
+  app.use(
+    "/v1",
+    v1Router(catalog, store, options.pool ?? new PackedTitlePool(catalog)),
+  );
   app.use("/v1/catalog/hydration", createHydrationEventsRouter());
   app.post("/sync", async (_req, res, next) => {
     try {

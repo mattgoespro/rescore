@@ -11,6 +11,7 @@ import { emit } from "../log/write.js";
 import { syncDataset } from "../services/dataset.js";
 import type { RatingsStore } from "../services/ratings-store.js";
 import { mediaHandler } from "./media.js";
+import type { PackedTitlePool } from "../services/packed-title-pool.js";
 import { forYouHandler, titlePoolHandler } from "./for-you.js";
 import { queryList } from "./query-list.js";
 import { publishSyncChange } from "./sync.js";
@@ -157,7 +158,11 @@ const libraryBody = z
     { message: "Watched titles require a personalRating when provided" },
   );
 
-export function v1Router(db: CatalogDatabase, ratings: RatingsStore): Router {
+export function v1Router(
+  db: CatalogDatabase,
+  ratings: RatingsStore,
+  pool: PackedTitlePool,
+): Router {
   const router = Router();
   router.get("/titles", (req, res) =>
     res.json(db.listTitles(listQuery.parse(req.query))),
@@ -182,7 +187,7 @@ export function v1Router(db: CatalogDatabase, ratings: RatingsStore): Router {
   });
   router.get("/facets", (_req, res) => res.json(db.facets()));
   router.get("/for-you", forYouHandler(db));
-  router.get("/for-you/pool", titlePoolHandler(db));
+  router.get("/for-you/pool", titlePoolHandler(pool));
   router.get("/media", mediaHandler);
 
   router.post("/catalog/rebuild", (req, res) => {

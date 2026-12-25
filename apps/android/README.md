@@ -55,10 +55,25 @@ the newer state. Edit times follow the catalogue's clock (from each response's
 `Date` header). Connecting to a different catalogue starts the copy over and
 drops edits queued for the old one; Settings says how many. The ranking mode travels the same way (a
 `rankingMode` preference): choose it on either app and the other follows; the
-newer choice wins. Theme and filters stay on each device. Discover, For You
-and the ratings.csv import still need the catalogue.
+newer choice wins. Theme and filters stay on each device. Discover and the
+ratings.csv import still need the catalogue.
 
+## Loading
 
+Titles never wait long for taste. Discover and title pages show at once and
+their matches follow if learning takes more than a moment; a page ordered by
+match then takes its order, unless you have started scrolling. For You opens
+from the title pool stored on the phone, then asks the catalogue for a newer
+one and ranks again if there is one. Only a phone without a stored pool waits
+for it.
+
+**Settings → Export request log** saves what each request took as the phone saw
+it: connection, first answer, total, size, network and any failure, plus the
+time spent reading the pool and learning taste. Posters are logged only when
+slow or failed. Paths are logged without their queries. The log lives in
+`files/requests.log` and keeps about 512 KB.
+
+## Build and install
 
 Needs Android Studio's JDK (or `JAVA_HOME`) and Android SDK Platform 37.1. From the
 repository root:

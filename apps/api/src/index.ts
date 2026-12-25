@@ -29,6 +29,10 @@ import {
   timeSlowCalls,
   watchEventLoopStalls,
 } from "./log/stall.js";
+import {
+  PackedTitlePool,
+  POOL_CHECK_MS,
+} from "./services/packed-title-pool.js";
 import { RatingsStore } from "./services/ratings-store.js";
 import { serviceConfig } from "./services/service-environment.js";
 import {
@@ -42,7 +46,7 @@ import {
   mediaWorkQueue,
   maintenanceWorkQueue,
 } from "./catalog/work-queue.js";
-import { catalogStatus } from "./services/ensure-catalog.js";
+import { catalogStatus, isCatalogBuilding } from "./services/ensure-catalog.js";
 import { retryDelay, permanentFailure } from "./services/service-retry.js";
 import { closeHydrationEventStreams } from "./routes/hydration-events.js";
 import { closeSyncEventStreams } from "./routes/sync.js";
@@ -78,6 +82,7 @@ try {
   // A full disk must not stop the API; the disk warning then says why.
 }
 const store = new RatingsStore(catalog);
+const pool = new PackedTitlePool(catalog);
 const clientKeys = new ClientKeys(CLIENTS_FILE);
 const password = new AccessPassword(PASSWORD_FILE);
 const remote = createRemoteAccess({
@@ -87,6 +92,7 @@ const remote = createRemoteAccess({
     createApp(store, catalog, {
       auth: clientKeyAuth(clientKeys),
       signIn: { keys: clientKeys, password },
+      pool,
     }),
 });
 const app = createApp(store, catalog, {
@@ -97,6 +103,7 @@ const app = createApp(store, catalog, {
     void shutdown("service control");
   },
   devices: { keys: clientKeys, remote },
+  pool,
 });
 openWhenNeeded(remote, {
   files: [CLIENTS_FILE, PASSWORD_FILE],
@@ -110,6 +117,7 @@ const onListen = (): void => {
     message: `Rescore catalogue API listening on http://127.0.0.1:${PORT}`,
   });
   watchEventLoopStalls(CATALOG_DB_PATH);
+  refreshPool();
 };
 // Other machines reach the catalogue only through the paired-device listener.
 const server = app.listen(PORT, "127.0.0.1", onListen);
@@ -186,6 +194,20 @@ const refreshTimer = setInterval(() => {
   });
 }, SYNC_INTERVAL_MS).unref();
 
+// Builds the For You pool ahead of the requests that need it.
+function refreshPool(): void {
+  if (shutdownSignal.aborted || isCatalogBuilding()) return;
+  pool.refresh().catch((error: unknown) => {
+    emit({
+      channel: "api",
+      phase: "pool",
+      level: "warn",
+      message: `Could not build the For You pool. ${failureText(error)}`,
+    });
+  });
+}
+const poolTimer = setInterval(refreshPool, POOL_CHECK_MS).unref();
+
 async function shutdown(signal: string): Promise<void> {
   if (shutdownSignal.aborted) return;
   emit({
@@ -195,6 +217,7 @@ async function shutdown(signal: string): Promise<void> {
     message: `Catalogue API stopping (${signal})`,
   });
   clearInterval(refreshTimer);
+  clearInterval(poolTimer);
   requestShutdown();
   closeHydrationEventStreams();
   closeSyncEventStreams();

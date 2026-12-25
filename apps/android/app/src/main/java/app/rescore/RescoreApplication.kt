@@ -2,8 +2,11 @@ package app.rescore
 
 import android.app.Application
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import app.rescore.data.Connection
 import app.rescore.data.Repository
+import app.rescore.data.RequestLog
 import app.rescore.data.SettingsStore
 import app.rescore.domain.SharedData
 import coil3.ImageLoader
@@ -28,6 +31,17 @@ import okhttp3.Cache
 import okhttp3.OkHttpClient
 import java.io.File
 
+private fun networkName(context: Context): String {
+    val manager = context.getSystemService(ConnectivityManager::class.java)
+    val network = manager.getNetworkCapabilities(manager.activeNetwork) ?: return "offline"
+    return when {
+        network.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> "vpn"
+        network.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
+        network.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "mobile"
+        else -> "other network"
+    }
+}
+
 /** Everything the screens share, built once per process. */
 class AppContainer(context: Context) {
     val settings = SettingsStore(context)
@@ -44,8 +58,9 @@ class AppContainer(context: Context) {
             chain.proceed(request.newBuilder().header("Authorization", "Bearer ${connection.key}").build())
         else chain.proceed(request)
     }
-    val http: OkHttpClient = OkHttpClient.Builder().addInterceptor(deviceKey).build()
     val scope = CoroutineScope(SupervisorJob())
+    val requestLog = RequestLog(File(context.filesDir, "requests.log"), scope, network = { networkName(context) })
+    val http: OkHttpClient = OkHttpClient.Builder().addInterceptor(deviceKey).eventListenerFactory(requestLog).build()
     private val syncFile = SyncFile(context)
 
     /** The phone's copy of the library and its queue of edits. */
@@ -77,9 +92,11 @@ class AppContainer(context: Context) {
         sync,
         { settings.settings.first().connection },
         scope,
+        requestLog::note,
     )
 
     init {
+        requestLog.note("Rescore started")
         scope.launch {
             settings.settings.map { it.connection }.distinctUntilChanged().collect {
                 connection = it

@@ -25,8 +25,10 @@ import app.rescore.data.ForYouResult
 import app.rescore.domain.WatchStatus
 import app.rescore.domain.SavedSearch
 import app.rescore.domain.defaultShelfSort
+import app.rescore.domain.sortRanked
 import app.rescore.domain.upsert
 import app.rescore.domain.visibleResults
+import app.rescore.domain.withScores
 import app.rescore.generated.SharedTables
 import app.rescore.generated.TitleReviews
 import java.time.Instant
@@ -48,6 +50,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 private fun Throwable.text(fallback: String): String = message?.takeIf { it.isNotBlank() } ?: fallback
 
@@ -77,6 +80,9 @@ private fun List<RankedMovie>.withMedia(fills: List<MediaFill>): List<RankedMovi
     }
 }
 
+/** How long titles wait for their matches; past this they show without and the matches follow. */
+private const val SCORE_WAIT_MS = 200L
+
 data class DiscoverState(
     val filters: DiscoverFilters,
     val results: List<RankedMovie> = emptyList(),
@@ -87,6 +93,8 @@ data class DiscoverState(
     val searched: Boolean = false,
     /** Counts first pages received, so the screen can start each new search at the top. */
     val searches: Int = 0,
+    /** Counts first pages whose matches came after them, which may have put them in a new order. */
+    val rescored: Int = 0,
     /** Titles a search by name found outside the filters, when none inside them matched. */
     val beyond: List<RankedMovie> = emptyList(),
 )
@@ -174,24 +182,37 @@ class DiscoverViewModel(private val app: AppContainer) : ViewModel() {
             try {
                 val mode = app.rankingMode.first()
                 val filters = _state.value.filters
-                val page = app.repository.discover(filters, null, mode)
+                val page = app.repository.discover(filters, null)
                 // A title searched for by name should turn up even when a filter hides it.
                 val missed = filters.query.isNotBlank() &&
                     visibleResults(page.results, app.repository.library.value, filters).isEmpty()
-                val beyond = if (missed) app.repository.searchTitles(filters.query, mode) else emptyList()
+                val beyond = if (missed) app.repository.searchTitles(filters.query) else emptyList()
+                val scoring = Scoring(filters, mode)
+                val soon = withTimeoutOrNull(SCORE_WAIT_MS) { scoring.page(page.results) to scoring.score(beyond) }
                 if (ticket != generation) return@launch
                 cursor = page.nextCursor
                 _state.update {
                     it.copy(
-                        results = page.results,
-                        beyond = beyond,
+                        results = soon?.first ?: page.results,
+                        beyond = soon?.second ?: beyond,
                         canLoadMore = page.canLoadMore,
                         loading = false,
                         searched = true,
                         searches = it.searches + 1,
                     )
                 }
-                fill(ticket)
+                launch { fill(ticket) }
+                if (soon == null) {
+                    val results = scoring.page(page.results)
+                    val outside = scoring.score(beyond)
+                    if (ticket == generation) _state.update {
+                        it.copy(
+                            results = it.results.withScores(results),
+                            beyond = it.beyond.withScores(outside),
+                            rescored = it.rescored + 1,
+                        )
+                    }
+                }
             } catch (error: Throwable) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
                 if (ticket == generation)
@@ -208,23 +229,41 @@ class DiscoverViewModel(private val app: AppContainer) : ViewModel() {
             _state.update { it.copy(appending = true) }
             try {
                 val mode = app.rankingMode.first()
-                val page = app.repository.discover(current.filters, cursor, mode)
+                val page = app.repository.discover(current.filters, cursor)
                 if (ticket != generation) return@launch
                 cursor = page.nextCursor
                 val seen = _state.value.results.map { it.movie.imdbId }.toSet()
+                val added = page.results.filter { it.movie.imdbId !in seen }
+                val scoring = Scoring(current.filters, mode)
+                val soon = withTimeoutOrNull(SCORE_WAIT_MS) { scoring.page(added) }
+                if (ticket != generation) return@launch
                 _state.update {
                     it.copy(
-                        results = it.results + page.results.filter { movie -> movie.movie.imdbId !in seen },
+                        results = it.results + (soon ?: added),
                         canLoadMore = page.canLoadMore,
                         appending = false,
                     )
                 }
-                fill(ticket)
+                launch { fill(ticket) }
+                if (soon == null) {
+                    val results = scoring.page(added)
+                    if (ticket == generation) _state.update { it.copy(results = it.results.withScores(results)) }
+                }
             } catch (error: Throwable) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
                 if (ticket == generation) _state.update { it.copy(appending = false, error = error.text("Could not load more.")) }
             }
         }
+    }
+
+    /** Adds matches to titles found with [filters]. */
+    private inner class Scoring(private val filters: DiscoverFilters, private val mode: RankingMode) {
+        suspend fun score(titles: List<RankedMovie>): List<RankedMovie> =
+            if (titles.isEmpty()) titles else app.repository.score(titles, mode)
+
+        /** A page of results, best match first when that is the chosen order. */
+        suspend fun page(titles: List<RankedMovie>): List<RankedMovie> =
+            score(titles).let { if (filters.sortBy == "match") sortRanked(it, "match") else it }
     }
 
     private suspend fun fill(ticket: Int) {
@@ -272,20 +311,33 @@ class ForYouViewModel(private val app: AppContainer) : ViewModel() {
             }
             _state.update { it.copy(loading = true, error = "") }
             try {
-                val result = app.repository.forYou(app.rankingMode.first())
+                val mode = app.rankingMode.first()
+                val result = app.repository.forYou(mode)
                 if (ticket != generation) return@launch
                 _state.update { it.copy(result = result, loading = false) }
-                val ids = needsMedia(result.movies)
-                if (ids.isNotEmpty()) {
-                    val fills = runCatching { app.repository.fillMedia(ids) }.getOrDefault(emptyList())
-                    if (ticket == generation)
-                        _state.update { state -> state.copy(result = state.result?.let { it.copy(movies = it.movies.withMedia(fills)) }) }
-                }
+                val filling = launch { fill(ticket, result) }
+                if (app.repository.refreshPool() == result.poolRevision) return@launch
+                val newer = app.repository.forYou(mode)
+                filling.join()
+                if (ticket != generation) return@launch
+                // Posters already on screen stay while the rest are asked for.
+                val known = _state.value.result?.movies.orEmpty().associate { it.movie.imdbId to it.movie }
+                val kept = newer.copy(movies = newer.movies.map { it.copy(movie = known[it.movie.imdbId] ?: it.movie) })
+                _state.update { it.copy(result = kept) }
+                fill(ticket, kept)
             } catch (error: Throwable) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
                 if (ticket == generation) _state.update { it.copy(loading = false, error = error.text("Could not rank titles.")) }
             }
         }
+    }
+
+    private suspend fun fill(ticket: Int, result: ForYouResult) {
+        val ids = needsMedia(result.movies)
+        if (ids.isEmpty()) return
+        val fills = runCatching { app.repository.fillMedia(ids) }.getOrDefault(emptyList())
+        if (ticket == generation)
+            _state.update { state -> state.copy(result = state.result?.let { it.copy(movies = it.movies.withMedia(fills)) }) }
     }
 }
 
@@ -399,14 +451,22 @@ class TitleViewModel(private val app: AppContainer) : ViewModel() {
         loading = viewModelScope.launch {
             _state.update { it.copy(loading = true, error = "") }
             try {
-                var movie = app.repository.title(id)
+                val movie = app.repository.title(id)
                     ?: throw IllegalStateException("This title is not in the catalogue.")
-                if (movie.posterPath == null && movie.posterStatus != "unavailable") {
+                val mode = app.rankingMode.first()
+                val soon = withTimeoutOrNull(SCORE_WAIT_MS) { app.repository.rank(movie, mode) }
+                if (imdbId.value != id) return@launch
+                _state.update { it.copy(ranked = soon ?: RankedMovie(movie), loading = false) }
+                if (movie.posterPath == null && movie.posterStatus != "unavailable") launch {
                     val fills = runCatching { app.repository.fillMedia(listOf(id)) }.getOrDefault(emptyList())
-                    movie = listOf(RankedMovie(movie)).withMedia(fills).first().movie
+                    if (imdbId.value == id)
+                        _state.update { state -> state.copy(ranked = state.ranked?.let { listOf(it).withMedia(fills).first() }) }
                 }
-                val ranked = app.repository.rank(movie, app.rankingMode.first())
-                if (imdbId.value == id) _state.update { it.copy(ranked = ranked, loading = false) }
+                if (soon == null) {
+                    val ranked = app.repository.rank(movie, mode)
+                    if (imdbId.value == id)
+                        _state.update { state -> state.copy(ranked = ranked.copy(movie = state.ranked?.movie ?: movie)) }
+                }
             } catch (error: Throwable) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
                 if (imdbId.value == id)
@@ -545,21 +605,37 @@ class SettingsViewModel(private val app: AppContainer) : ViewModel() {
     }
 
     /** Writes the library to a file the user chose; [done] hears how it went. */
-    fun exportLibrary(resolver: ContentResolver, uri: Uri, done: (String) -> Unit) {
+    fun exportLibrary(resolver: ContentResolver, uri: Uri, done: (String) -> Unit) =
+        export(resolver, uri, "Library exported.", "Could not export the library.", done) {
+            app.repository.exportJson(Instant.now().toString())
+        }
+
+    private fun export(
+        resolver: ContentResolver,
+        uri: Uri,
+        exported: String,
+        failed: String,
+        done: (String) -> Unit,
+        text: suspend () -> String,
+    ) {
         viewModelScope.launch {
             val message = try {
-                val text = app.repository.exportJson(Instant.now().toString())
+                val content = text()
                 withContext(Dispatchers.IO) {
-                    resolver.openOutputStream(uri, "wt")?.bufferedWriter()?.use { it.write(text) }
+                    resolver.openOutputStream(uri, "wt")?.bufferedWriter()?.use { it.write(content) }
                 } ?: throw IllegalStateException("Could not open that file.")
-                "Library exported."
+                exported
             } catch (error: Throwable) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
-                error.text("Could not export the library.")
+                error.text(failed)
             }
             done(message)
         }
     }
+
+    /** Writes the request log to a file the user chose; [done] hears how it went. */
+    fun exportRequestLog(resolver: ContentResolver, uri: Uri, done: (String) -> Unit) =
+        export(resolver, uri, "Request log exported.", "Could not export the request log.", done) { app.requestLog.read() }
 
     fun importCsv(resolver: ContentResolver, uri: Uri) {
         if (_state.value.importing) return

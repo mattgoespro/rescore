@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
 import { test } from "node:test";
 import { createApp } from "../app.js";
+import {
+  PackedTitlePool,
+  POOL_FRESH_MS,
+} from "../services/packed-title-pool.js";
 import { RatingsStore } from "../services/ratings-store.js";
 import { CatalogDatabase } from "./database.js";
 
@@ -68,6 +72,40 @@ test("/v1/for-you/pool is compressed and answers 304 to a client that has it", a
     assert.deepEqual(await plain.json(), body);
   } finally {
     server.close();
+    db.close();
+  }
+});
+
+test("an old pool is served while its replacement is built", async () => {
+  const db = seed();
+  db.setCatalogMeta({ builtAt: "2026-01-01", revision: "1", source: "test" });
+  let now = 0;
+  const pool = new PackedTitlePool(db, () => now);
+  try {
+    await pool.refresh();
+    const first = await pool.current();
+    await pool.refresh();
+    assert.equal(await pool.current(), first, "a fresh pool is kept");
+    db.upsertRatings(new Map([["tt3", { rating: 8, votes: 5_001 }]]));
+    now = POOL_FRESH_MS;
+    const replacing = pool.refresh();
+    assert.equal(await pool.current(), first, "nobody waits for the rebuild");
+    await replacing;
+    assert.notEqual((await pool.current()).etag, first.etag);
+  } finally {
+    db.close();
+  }
+});
+
+test("a pool read before the titles were ready is not kept", async () => {
+  const db = seed();
+  const pool = new PackedTitlePool(db);
+  try {
+    await pool.refresh();
+    const early = await pool.current();
+    db.setCatalogMeta({ builtAt: "2026-01-01", revision: "1", source: "test" });
+    assert.notEqual(await pool.current(), early);
+  } finally {
     db.close();
   }
 });

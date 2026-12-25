@@ -110,6 +110,9 @@ fun SettingsScreen(model: SettingsViewModel, onBack: () -> Unit) {
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) model.exportLibrary(context.contentResolver, uri) { notices.show(it) }
     }
+    val exportLog = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        if (uri != null) model.exportRequestLog(context.contentResolver, uri) { notices.show(it) }
+    }
     val exportLibrary = { export.launch("rescore-library.json") }
 
     if (connecting) {
@@ -131,6 +134,8 @@ fun SettingsScreen(model: SettingsViewModel, onBack: () -> Unit) {
         SectionTitle("Catalogue")
         RowGroup {
             ActionRow("Connection", settings.apiUrl.substringAfter("://"), Icons.Rounded.Dns) { connecting = true }
+            RowDivider()
+            ActionRow("Export request log", "Text file", Icons.Rounded.Download) { exportLog.launch("rescore-requests.txt") }
         }
 
         SectionTitle("App")

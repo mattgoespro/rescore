@@ -52,6 +52,8 @@ data class Connection(val url: String, val key: String) {
 /** What a proxy in front of the catalogue answers while the catalogue itself is down. */
 private val GATEWAY_ERRORS = 502..504
 
+private const val POOL_PATH = "v1/for-you/pool"
+
 /** The longest device name the catalogue takes. */
 private const val DEVICE_NAME_MAX = 60
 
@@ -177,7 +179,11 @@ class ApiClient(val connection: Connection, http: OkHttpClient, poolCache: Cache
      * phone, and fails when there is none.
      */
     suspend fun titlePool(stored: Boolean): TitlePool =
-        decode(execute("GET", "v1/for-you/pool", emptyList(), null, pools, if (stored) CacheControl.FORCE_CACHE else null))
+        decode(execute("GET", POOL_PATH, emptyList(), null, pools, if (stored) CacheControl.FORCE_CACHE else null))
+
+    /** The pool if it changed since this phone stored it, else null. */
+    suspend fun changedTitlePool(): TitlePool? =
+        request("GET", POOL_PATH, emptyList(), null, pools, skipUnchanged = true)?.let { decode(it) }
 
     suspend fun library(): List<LibraryEntryDto> = get<LibraryListResponse>("v1/library").data
 
@@ -297,7 +303,18 @@ class ApiClient(val connection: Connection, http: OkHttpClient, poolCache: Cache
         body: RequestBody?,
         client: OkHttpClient,
         cacheControl: CacheControl? = null,
-    ): String = withContext(Dispatchers.IO) {
+    ): String = checkNotNull(request(method, path, params, body, client, cacheControl))
+
+    /** The answer's text; null when [skipUnchanged] and the catalogue said the stored copy still holds. */
+    private suspend fun request(
+        method: String,
+        path: String,
+        params: List<Pair<String, String>>,
+        body: RequestBody?,
+        client: OkHttpClient,
+        cacheControl: CacheControl? = null,
+        skipUnchanged: Boolean = false,
+    ): String? = withContext(Dispatchers.IO) {
         val root = base ?: throw ApiException("Set the catalogue address in Settings.", 0)
         val url = root.newBuilder().apply {
             path.split('/').forEach { addPathSegment(it) }
@@ -310,29 +327,29 @@ class ApiClient(val connection: Connection, http: OkHttpClient, poolCache: Cache
             .method(method, body)
             .apply { if (cacheControl != null) cacheControl(cacheControl) }
             .build()
-        var attempt = 0
-        var text: String? = null
-        while (text == null) {
+        fun attempt(): String? = client.newCall(request).execute().use { response ->
+            noteServerTime(response)
+            if (skipUnchanged && response.networkResponse?.code == 304) return@use null
+            val text = response.body.string()
+            if (response.code == 401) throw refused()
+            if (!response.isSuccessful) {
+                val message = runCatching {
+                    json.parseToJsonElement(text).jsonObject["error"]?.jsonPrimitive?.contentOrNull
+                }.getOrNull()
+                if (message == null && response.code in GATEWAY_ERRORS) throw unreachable()
+                throw ApiException(message ?: "Catalogue request failed (${response.code})", response.code)
+            }
+            text
+        }
+        try {
+            attempt()
+        } catch (_: IOException) {
+            delay(400)
             try {
-                text = client.newCall(request).execute().use { response ->
-                    val body = response.body.string()
-                    noteServerTime(response)
-                    if (response.code == 401) throw refused()
-                    if (!response.isSuccessful) {
-                        val message = runCatching {
-                            json.parseToJsonElement(body).jsonObject["error"]?.jsonPrimitive?.contentOrNull
-                        }.getOrNull()
-                        if (message == null && response.code in GATEWAY_ERRORS) throw unreachable()
-                        throw ApiException(message ?: "Catalogue request failed (${response.code})", response.code)
-                    }
-                    body
-                }
-            } catch (error: IOException) {
-                if (++attempt >= 2)
-                    throw unreachable()
-                delay(400)
+                attempt()
+            } catch (_: IOException) {
+                throw unreachable()
             }
         }
-        text
     }
 }

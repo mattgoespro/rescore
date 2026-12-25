@@ -485,7 +485,7 @@ Network-down (`CatalogError.status === 0`) on discover returns empty `{ page: 1,
 
 ### 6.9 For You title pool (not ranking)
 
-`GET /v1/for-you/pool` returns `TitlePool` (`wire.ts`): every title with `imdb_votes >= 5000`, most-voted first, with only what the taste models read. Genres and people are listed once and titles refer to them by position; 24,000 titles make about 1.8 MB gzipped. The service builds it 250 titles at a time, yielding in between, and keeps it for 6 hours, or until credits become ready. Its `ETag` answers an unchanged `If-None-Match` with `304`.
+`GET /v1/for-you/pool` returns `TitlePool` (`wire.ts`): every title with `imdb_votes >= 5000`, most-voted first, with only what the taste models read. Genres and people are listed once and titles refer to them by position; 24,000 titles make about 1.8 MB gzipped. The service builds it 250 titles at a time, yielding in between, and replaces it every 6 hours and when credits become ready. A timer does that (`PackedTitlePool`), starting when the service starts, so requests get the last copy instead of waiting for a new one; only a pool from before the credits is not served. Its `ETag` answers an unchanged `If-None-Match` with `304`.
 
 The service does not know who asks, so the pool holds watched and skipped titles too. Each app learns taste from its library and a sample of the pool, ranks every pool title that is not watched or skipped, and shows the best 40. Desktop main keeps the pool in memory; Android keeps it on disk, so For You also works offline. An API without the route (`404`) makes For You ask for a server update.
 
